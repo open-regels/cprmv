@@ -102,8 +102,8 @@ normalised.
   of the copied body of `genmd()` and `genmethodsmd()`. Where the copies behave
   differently, the difference becomes a named parameter and is kept;
 - reading, completing defaults and writing are separate steps. Today `genpuml()` and
-  `genmd()` fill in missing cardinalities in the shared dictionaries while they write,
-  so the order of the calls in `main()` affects the output;
+  `genmd()` fill in missing cardinalities in the shared dictionaries while they write.
+  That goes well only because both use the same defaults;
 - small dataclasses for a class and a property, in place of nested dictionaries keyed
   by RDF terms;
 - the version (`0.4.3`, in four namespaces and seven paths today) is read from
@@ -244,6 +244,10 @@ Tried on a scratch copy on 4 December 2026, this changes `hasPart` and nothing e
   `class.RuleSet.puml` and `overview.puml` still differ from the committed ones in the
   order of the lines, and `class.RuleSet.puml` in the missing `object "Rule"` line, so
   those two are committed again as generated.
+
+In the same commit the generator finds the README of the `open-regels.nl` module. It
+looks for it in `open.regels.nl/` today, so that module's text is missing from
+`modules.md`.
 
 The test from the first pull request then compares every file with the committed one,
 and a separate test asserts both arrows, and that `isBasedOn` has none between
