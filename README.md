@@ -131,6 +131,10 @@ as Python modules in `serve_api/methods/`. After changing the RDF, run
 `make methods` in `serve_api/` to refresh `serve_api/data/`. The naming rules
 between the two are in [METHODS.md](METHODS.md).
 
+The specification's Markdown and diagrams are generated from the same RDF, and the
+`test` check compares them. Regenerate them as described in
+[html/README.md](html/README.md) ("Tests van shaclgen.py").
+
 ## From pull request to production
 
 Development and CI live on GitHub. Two long-lived branches each drive a tier:

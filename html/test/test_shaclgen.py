@@ -34,8 +34,15 @@ def test_namespaces_carry_the_version(shaclgen):
     assert str(shaclgen.CPRMVMETHODS) == f"https://cprmv.open-regels.nl/{shaclgen.VERSION}/methods/"
 
 
-def test_a_module_without_method_ttl_is_allowed(shaclgen, tmp_path):
+def test_a_module_without_method_ttl_is_allowed(shaclgen, tmp_path, capsys):
     assert shaclgen.load_method_module(Graph(), tmp_path / "method.ttl") is False
+    assert capsys.readouterr().err == ""
+
+
+def test_a_module_without_a_folder_is_reported(shaclgen, tmp_path, capsys):
+    # Most likely a typing error: the module would be missing from the specification.
+    assert shaclgen.load_method_module(Graph(), tmp_path / "typo" / "method.ttl") is False
+    assert str(tmp_path / "typo") in capsys.readouterr().err
 
 
 def test_a_method_ttl_that_does_not_parse_stops_the_build(shaclgen, tmp_path):
@@ -57,7 +64,7 @@ def test_a_missing_vocabulary_folder_is_named(tmp_path):
     (html / "package.json").write_text('{"version": "9.9.9"}', encoding="utf-8")
     run = subprocess.run([sys.executable, "shaclgen.py"], cwd=html, capture_output=True, text=True)
     assert run.returncode != 0
-    assert "9.9.9" in run.stderr
+    assert f"{Path('rdf') / '9.9.9'} does not exist" in run.stderr
 
 
 def test_it_does_not_matter_where_it_is_started(generated, tmp_path):

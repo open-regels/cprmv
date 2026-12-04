@@ -4,7 +4,7 @@
 ### note for PDF generation (manual for now)
 pandoc index.html -t latex -o cprmv.pdf
 
-NB deze repository gebruikt geen github workflows.
+NB de specificatie wordt niet door een github workflow gebouwd; de tests van `shaclgen.py` draaien wel in CI.
 
 Om de specificatie te builden:
 
@@ -19,6 +19,9 @@ python -m pytest html/test
 ```
 
 Nodig zijn `rdflib` en `pytest`, uit `serve_api/requirements-dev.txt`.
+
+Na een wijziging in `rdf/<versie>/` falen de tests tot de bestanden opnieuw gemaakt zijn: draai `python shaclgen.py` in `html/`, verwijder diagrammen in `puml/` die het script niet meer maakt, en commit het resultaat.
+Let op bij `class.Rule.puml`, `class.RuleSet.puml` en `overview.puml`: het script tekent de pijlen van `hasPart` nog niet. Kopieer deze drie na het draaien naar `test/expected/` en zet daarna in `puml/` de pijlen terug.
 
 --------
 ReSpec is een tool om html en pdf documenten te genereren op basis van markdown content.

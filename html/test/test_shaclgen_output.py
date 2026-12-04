@@ -53,7 +53,16 @@ LEFTOVERS = {
 
 REGENERATE = (
     "The committed files differ from what shaclgen.py makes of rdf/. If the change is "
-    "intended, run 'python shaclgen.py' in html/ and commit the result."
+    "intended, run 'python shaclgen.py' in html/, delete diagrams in html/puml/ that it no "
+    "longer writes, and commit the result. That run takes the hasPart arrows out of "
+    f"{', '.join(sorted(NOT_AS_COMMITTED))}: put those lines back before you commit."
+)
+
+PINNED = (
+    "These diagrams are compared with html/test/expected/, because the committed ones have "
+    "hasPart arrows that shaclgen.py does not draw yet. If the change is intended, run "
+    "'python shaclgen.py' in html/, copy these files from html/puml/ to html/test/expected/, "
+    "and then put the ': hasPart' arrows back in html/puml/."
 )
 
 
@@ -67,13 +76,30 @@ def test_the_generator_writes_the_committed_set_of_diagrams(generated):
     assert {p.name for p in (generated / "puml").glob("*.puml")} == committed - LEFTOVERS, REGENERATE
 
 
+def differing(generated, names, reference):
+    """The diagrams that are not the same in the reference folder, or not there."""
+    return [
+        name
+        for name in sorted(names)
+        if not (reference / name).exists() or text(generated / "puml" / name) != text(reference / name)
+    ]
+
+
 def test_diagrams_are_as_committed(generated):
-    differ = []
-    for diagram in sorted((generated / "puml").glob("*.puml")):
-        reference = EXPECTED if diagram.name in NOT_AS_COMMITTED else HTML / "puml"
-        if text(diagram) != text(reference / diagram.name):
-            differ.append(diagram.name)
-    assert differ == [], REGENERATE
+    names = {p.name for p in (generated / "puml").glob("*.puml")} - NOT_AS_COMMITTED
+    assert differing(generated, names, HTML / "puml") == [], REGENERATE
+
+
+def test_the_diagrams_with_hand_made_arrows_are_as_expected(generated):
+    assert differing(generated, NOT_AS_COMMITTED, EXPECTED) == [], PINNED
+
+
+def test_the_committed_diagrams_keep_the_haspart_arrows():
+    arrows = {
+        name: sum(line.endswith(" : hasPart") for line in text(HTML / "puml" / name).splitlines())
+        for name in NOT_AS_COMMITTED
+    }
+    assert arrows == {"class.Rule.puml": 1, "class.RuleSet.puml": 1, "overview.puml": 2}, PINNED
 
 
 @pytest.mark.parametrize("name", MARKDOWN)

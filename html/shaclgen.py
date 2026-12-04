@@ -82,6 +82,10 @@ DRAWN_ONLY_FROM = {
 }
 
 
+def warn(message):
+    print(f"Warning: {message}", file=sys.stderr)
+
+
 def write_text(path, content):
     """UTF-8 with LF on every machine, so the build gives the same files everywhere."""
     path.write_text(content, encoding="utf-8", newline="\n")
@@ -93,6 +97,8 @@ def load_method_module(graph, path):
     Some modules are only a README. A file that exists but does not parse stops the
     build: the specification would silently lose the module.
     """
+    if not path.parent.is_dir():
+        warn(f"{path.parent} does not exist, so the specification lacks this module")
     if not path.exists():
         return False
     try:
@@ -166,10 +172,6 @@ METHOD_RULES = ReadRules(
     read_or=False,
     unique_ranges=False,
 )
-
-
-def warn(message):
-    print(f"Warning: {message}", file=sys.stderr)
 
 
 def as_list(graph, node):
@@ -496,6 +498,8 @@ def write_class_diagrams(classes):
 
 
 def main():
+    if not RDF_DIR.is_dir():  # rdflib takes a missing C:/... path for a URL and says so
+        raise FileNotFoundError(f"{RDF_DIR} does not exist; the version is the one in {HTML_DIR / 'package.json'}")
     core = load_core()
     overview = [CPRMV.RuleSet, CPRMV.Rule, CPRMV.Instrument, CPRMV.Method, CPRMV.RuleMethod]
     write_text(HTML_DIR / "puml" / "overview.puml", render_diagram(core, only=overview, cpsv=True, package=True))
