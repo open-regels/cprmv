@@ -1,6 +1,6 @@
 # CPRMV test foundation: unit tests, a per-file branch-coverage floor, and end-to-end tests
 
-Status: design, for approval · 26 November 2026
+Status: design, for approval · 26 November 2026 · revised 4 December 2026 after Peter's review
 
 ## Intent
 
@@ -15,7 +15,7 @@ This work gives the API a test foundation that CI enforces:
 
 - **unit tests** for the routes in `src/serve.py` and the method modules in
   `methods/`, without depending on outside services;
-- a **per-file floor of 80% branch coverage**, so no file can be merged less
+- a **per-file floor of 90% branch coverage**, so no file can be merged less
   tested than that once it has reached it;
 - **end-to-end tests** at two levels: the real image in its real stack on every
   pull request, against recorded copies of the outside sources; and the deployed
@@ -50,7 +50,7 @@ This work gives the API a test foundation that CI enforces:
 1. Every route and every method module has unit tests that run offline, fast
    and deterministically.
 2. CI fails a pull request when any file under `serve_api/src/` or
-   `serve_api/methods/` is below 80% branch coverage, except files on a
+   `serve_api/methods/` is below 90% branch coverage, except files on a
    **ratchet list** (below). The list can only shrink, and a listed file's
    recorded coverage can only go up.
 3. On every pull request into `acc` or `main`, the **published-shape image** runs
@@ -64,9 +64,14 @@ This work gives the API a test foundation that CI enforces:
 
 ## Non-goals
 
+- Moving from pip-tools to uv (Peter's suggestion, 27 November 2026). The hash check
+  in `audit`, Renovate's `pip-compile` manager, the 14-day cooldown and the dependency
+  register gate all read or recompile the pip-tools files, so it is a change to the
+  supply-chain checks rather than to the tests. It gets its own issue.
 - Changing the API's behaviour. If a test finds a defect, it is reported and
   fixed in its own pull request, not folded into this work silently.
-- Tests for the ReSpec build in `html/` (issue #24 covers its build first).
+- Tests for the ReSpec build in `html/`. Those come with the specification build
+  (#41), which goes first.
 - Load or performance testing.
 - A live suite against stable (`main`). Stable runs the same image that
   passed acceptance and its own `deploy` check; a live run there can follow later.
@@ -83,7 +88,9 @@ This work gives the API a test foundation that CI enforces:
 
 ## Constraints
 
-- Python 3.14, the hashed `requirements-dev.txt`, and the pinned image. A new
+- Python 3.14: `pyproject.toml` gets `requires-python = ">=3.14"`, which it lacks
+  today (Peter's suggestion). The image and CI stay on 3.14.
+- The hashed `requirements-dev.txt`, and the pinned image. A new
   test dependency is added through `pyproject.toml` and recompiled with
   `make deps-linux`, so it is hashed like the rest.
 - The repository is public. Recorded responses are public government data; the
@@ -191,17 +198,21 @@ a line in the pull request saying which).
 
 - `pytest --cov=src --cov=methods --cov-branch --cov-report=json` in the `test`
   job, then `scripts/check-coverage.py`:
-  - every measured file must have **branch coverage ≥ 80%** (coverage.py's
+  - every measured file must have **branch coverage ≥ 90%** (coverage.py's
     branch percentage for the file: covered lines and branches over all);
   - except files in `serve_api/coverage-ratchet.json`, which maps a file to its
     recorded percentage; such a file must not fall below that number;
-  - a ratchet file at or above 80% must be removed from the list (the check
+  - a ratchet file at or above 90% must be removed from the list (the check
     fails and says so), so the list only shrinks;
-  - a file not on the list and new files must meet 80% from the start.
+  - a file not on the list and new files must meet 90% from the start.
 - The ratchet list is created in this work from the coverage at the end of it,
-  for whatever is still below 80%. Goal for this work: `serve.py` and the method
-  modules that do HTTP reach 80%; whatever does not is on the list with the
+  for whatever is still below 90%. Goal for this work: `serve.py` and the method
+  modules that do HTTP reach 90%; whatever does not is on the list with the
   reason in the pull request.
+- The floor was 80% in the first version and is 90% on Peter's suggestion
+  (4 December 2026). The ratchet list is what makes that workable: a file that does
+  not get there in this work is listed with its percentage, and nothing is tested
+  only to reach the number.
 - The script is plain Python (stdlib only), tested with its own unit tests on
   small coverage JSON inputs.
 
@@ -262,6 +273,11 @@ a line in the pull request saying which).
 
 ## Rollout
 
+This work starts after the specification build (#41). Its prerequisite for the DSO key
+is met: `/ref` no longer copies request headers into its redirect (issue #1, released
+in v2026.11.1, with a test in `serve_api/test/test_ref.py`). That file moves into
+`unit/` with the others.
+
 1. Pull request into `acc` with the fake, fixtures, unit tests, the coverage
    check and ratchet, and the `e2e` job. `test` enforces the floor from this
    pull request on. Early in the work the recorder and the DSO request list are
@@ -280,7 +296,7 @@ a line in the pull request saying which).
 - **The shim diverges from real `urlopen`** (an attribute the code later uses
   that the fake does not provide). Mitigation: the fake fails loudly on anything
   unexpected, and the live suite exercises the real path.
-- **A floor of 80% on `serve.py`** needs many route tests; if a part of it is
+- **A floor of 90% on `serve.py`** needs many route tests; if a part of it is
   dead code (several commented-out routes exist), deleting dead code is
   preferred over testing it, in its own commit.
 
