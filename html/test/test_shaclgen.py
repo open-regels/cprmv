@@ -1,4 +1,5 @@
 """The parts of html/shaclgen.py, on small inputs. The whole is in test_shaclgen_output.py."""
+import copy
 import shutil
 import subprocess
 import sys
@@ -6,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from rdflib import Graph, Namespace
+from rdflib.namespace import XSD
 
 HTML = Path(__file__).resolve().parents[1]
 EX = Namespace("https://example.org/")
@@ -60,16 +62,16 @@ def test_a_missing_vocabulary_folder_is_named(tmp_path):
 
 def test_it_does_not_matter_where_it_is_started(generated, tmp_path):
     # Its own copy: other tests read the shared one.
-    copy = tmp_path / "copy"
-    shutil.copytree(generated.parent, copy)
-    (copy / "html" / "ch03.md").unlink()
+    own = tmp_path / "copy"
+    shutil.copytree(generated.parent, own)
+    (own / "html" / "ch03.md").unlink()
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     run = subprocess.run(
-        [sys.executable, str(copy / "html" / "shaclgen.py")], cwd=elsewhere, capture_output=True, text=True
+        [sys.executable, str(own / "html" / "shaclgen.py")], cwd=elsewhere, capture_output=True, text=True
     )
     assert run.returncode == 0, run.stderr
-    assert (copy / "html" / "ch03.md").read_bytes() == (generated / "ch03.md").read_bytes()
+    assert (own / "html" / "ch03.md").read_bytes() == (generated / "ch03.md").read_bytes()
     assert list(elsewhere.iterdir()) == []
 
 
@@ -253,3 +255,57 @@ def test_a_documented_class_must_have_a_label_and_a_definition(shaclgen):
         shaclgen.label_of(uri, {uri: shaclgen.ClassInfo(definition="an A")})
     with pytest.raises(ValueError, match="#A has no skos:definition"):
         shaclgen.definition_of(uri, {uri: shaclgen.ClassInfo(label="A")})
+
+
+# writing
+
+
+def two_classes(shaclgen, prop):
+    core = shaclgen.CPRMV
+    return {
+        core.A: shaclgen.ClassInfo("A", "an A", parents=[core.B, EX.X], properties={core.p: prop}),
+        core.B: shaclgen.ClassInfo("B", "a B"),
+    }
+
+
+def test_a_value_that_is_not_a_class_is_shown_only_when_asked(shaclgen):
+    core = shaclgen.CPRMV
+    prop = shaclgen.Property("p", "a p", values=[core.B, EX.x])
+    classes = two_classes(shaclgen, prop)
+    known = ["| p |   | 0..1 | a p |", "| | | | <a>B</a> |"]
+    unknown = ["| | | | <a>https://example.org/x</a> |"]
+    assert shaclgen.property_rows(core.p, prop, classes, show_unknown_values=True) == known + unknown
+    assert shaclgen.property_rows(core.p, prop, classes, show_unknown_values=False) == known
+
+
+def test_class_section_links_a_known_parent_and_spells_out_an_unknown_one(shaclgen):
+    classes = two_classes(shaclgen, shaclgen.Property("p", "a p"))
+    section = shaclgen.class_section(shaclgen.CPRMV.A, classes, show_unknown_values=True)
+    assert "### <dfn>A</dfn>\n an A\n" in section
+    assert "subclass of: <a>B</a>\n" in section
+    assert "subclass of: [https://example.org/X](https://example.org/X)\n" in section
+
+
+def test_diagram_draws_a_range_as_an_arrow_with_cardinality(shaclgen):
+    core = shaclgen.CPRMV
+    classes = two_classes(shaclgen, shaclgen.Property("p", "a p", ranges=[core.B]))
+    lines = shaclgen.render_diagram(classes, only=[core.A], cpsv=False, package=False).split("\n")
+    assert '    A --> "0..*" B : p' in lines
+    assert '    object "B" as B' in lines
+    assert "        p" not in lines
+
+
+def test_diagram_draws_a_property_without_range_as_an_attribute(shaclgen):
+    core = shaclgen.CPRMV
+    classes = two_classes(shaclgen, shaclgen.Property("p", "a p", datatype=XSD.string))
+    lines = shaclgen.render_diagram(classes, only=[core.A], cpsv=False, package=False).split("\n")
+    assert "        p : xsd:string" in lines
+
+
+def test_rendering_changes_nothing(shaclgen):
+    core = shaclgen.CPRMV
+    classes = two_classes(shaclgen, shaclgen.Property(ranges=[core.B, EX.X]))
+    before = copy.deepcopy(classes)
+    shaclgen.render_classes(classes, "Title", core)
+    shaclgen.render_diagram(classes, cpsv=True, package=True)
+    assert classes == before

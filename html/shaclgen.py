@@ -1,14 +1,15 @@
-# Custom script for generating normative ReSpec documentation (markdown and plantuml)
-# from RDFS/OWL/SHACL definitions.
+# Generates the normative part of the ReSpec documentation from the vocabulary.
 #
-# Note that this script has been created only for CPRMV and only supports standards as far as
-# is neccesary for CPRMV
+# Reads   ../rdf/<version>/ : cprmv.ttl, cprmv.shacl.ttl, cprmvmethods.ttl and
+#         methods/*/method.ttl and README.md; <version> is the one in package.json.
+# Writes  ch03.md, methods.md, modules.md and api.md, and the PlantUML sources in puml/.
+#
+# It supports RDFS, OWL and SHACL only as far as CPRMV needs. The tests are in test/ and
+# compare the result with the committed files: python -m pytest html/test
 
-import io
 import json
 import re
 import sys
-from contextlib import redirect_stdout
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -72,6 +73,14 @@ RuleSet  -[dotted]-> service : "isOutputOf"
 output <|--  RuleSet
 frbrooWork <|--  RuleSet
 """
+
+# Properties whose arrows are drawn from one class only, to keep the diagrams readable.
+DRAWN_ONLY_FROM = {
+    CPRMV.refinesFrom: CPRMV.RuleMethod,
+    CPRMV.refinesTowards: CPRMV.RuleMethod,
+    CPRMV.isOutputOf: URIRef("http://purl.org/vocab/cpsv#PublicService"),
+}
+
 
 def write_text(path, content):
     """UTF-8 with LF on every machine, so the build gives the same files everywhere."""
@@ -340,206 +349,170 @@ def definition_of(uri, classes):
     return classes[uri].definition
 
 
-def genmd(classes, out='ch03.md', title='CPRMV Specification', namespace=CPRMV):
-    page = io.StringIO()
-    with redirect_stdout(page):
-        print(f"# {title}\n\n")
-        for c in classes.keys():
-            if c not in namespace:
-                continue
-            if URIRef(c) in CPRMV:
-                print(f"### <dfn>{URIRef(c).fragment}</dfn>\n {definition_of(c, classes)}\n\n")
-            else:
-                print(f"### <dfn>{label_of(c, classes)}</dfn>\n {definition_of(c, classes)}\n\n")
-            if classes[c].parents:
-                for pc in classes[c].parents:
-                    if pc in classes.keys():
-                        print(f"subclass of: <a>{label_of(pc, classes)}</a>\n\n")
-                    elif URIRef(pc) in CPRMV:
-                        print(f"subclass of: <a>{URIRef(pc).fragment}</a>\n\n")
-                    else:
-                        print(f"subclass of: [{pc}]({pc})\n\n")
-            print(f"<figure id='concepts'><img src='./media/class.{label_of(c, classes).replace('.','-').replace('_','-')}.png' alt='class diagram {label_of(c, classes)}' /><figcaption>class diagram {label_of(c, classes)}</figcaption></figure>")
-            print("properties:\n\n")
-            print("| Property | Type/Range | Cardinality | Definition |")
-            print("| --- | --- | --- | --- |")
-            for p in classes[c].properties:
-                prop = classes[c].properties[p]
-                label = f'unknown, no SKOS.prefLabel for property {p}' if prop.label is None else prop.label
-                definition = f'unknown, no SKOS.definition for property{p}' if prop.definition is None else prop.definition
-                if prop.ranges:
-                    rangeclasses = ','.join(' ' + (label_of(r, classes) if r in classes else r) for r in prop.ranges)
-                elif prop.datatype is not None:
-                    rangeclasses = prop.datatype.replace(str(XSD), 'xsd:')
-                else:
-                    rangeclasses = ' '
-                print(f"| {label} | {rangeclasses} | {prop.cardinality()} | {definition} |")
-                for value in prop.values:
-                    if value in classes:
-                        print(f"| | | | <a>{label_of(value, classes)}</a> |")
-                    else:
-                        print(f"| | | | <a>{value}</a> |")
-            print('\n\n')
-    write_text(HTML_DIR / out, page.getvalue())
+def property_rows(prop_uri, prop, classes, *, show_unknown_values):
+    """The table row of a property, followed by one row for every value the class has."""
+    label = f"unknown, no SKOS.prefLabel for property {prop_uri}" if prop.label is None else prop.label
+    definition = f"unknown, no SKOS.definition for property{prop_uri}" if prop.definition is None else prop.definition
+    if prop.ranges:
+        ranges = ",".join(f" {label_of(uri, classes) if uri in classes else uri}" for uri in prop.ranges)
+    elif prop.datatype is not None:
+        ranges = prop.datatype.replace(str(XSD), "xsd:")
+    else:
+        ranges = " "
+    rows = [f"| {label} | {ranges} | {prop.cardinality()} | {definition} |"]
+    for value in prop.values:
+        if value in classes:
+            rows.append(f"| | | | <a>{label_of(value, classes)}</a> |")
+        elif show_unknown_values:
+            rows.append(f"| | | | <a>{value}</a> |")
+    return rows
 
-def genmethodsmd(classes, out='ch03.md', title='CPRMV Specification', namespace=CPRMV, modules=[]):
-    page = io.StringIO()
-    with redirect_stdout(page):
-        print(f"# {title}\n\n")
-        for m in modules.keys():
-            mns, mname = split_uri(m)
-            defaultvalue = ''
-            try:
-                # This misses open-regels.nl, whose folder has a '-'. To be fixed where
-                # the specification is rebuilt: it adds that README to modules.md.
-                readme = RDF_DIR / 'methods' / mname.replace('-','.') / 'README.md'
-                defaultvalue = ''.join(readme.read_text(encoding='utf-8').splitlines(keepends=True)[2:])
-            except FileNotFoundError:
-                defaultvalue = ''
-            modulesectionwritten = False
-            for c in modules[m]:
-                if c not in namespace:
-                    continue
-                if c not in classes:
-                    continue
-                if modulesectionwritten == False:
-                    print(f"## {mname} (method module)\n\n{defaultvalue}\n\n")
-                    modulesectionwritten = True
-                if URIRef(c) in CPRMV:
-                    print(f"### <dfn>{URIRef(c).fragment}</dfn>\n {definition_of(c, classes)}\n\n")
-                else:
-                    print(f"### <dfn>{label_of(c, classes)}</dfn>\n {definition_of(c, classes)}\n\n")
-                if classes[c].parents:
-                    for pc in classes[c].parents:
-                        if pc in classes.keys():
-                            print(f"subclass of: <a>{label_of(pc, classes)}</a>\n\n")
-                        elif URIRef(pc) in CPRMV:
-                            print(f"subclass of: <a>{URIRef(pc).fragment}</a>\n\n")
-                        else:
-                            print(f"subclass of: [{pc}]({pc})\n\n")
-                print(f"<figure id='concepts'><img src='./media/class.{label_of(c, classes).replace('.','-').replace('_','-')}.png' alt='class diagram {label_of(c, classes)}' /><figcaption>class diagram {label_of(c, classes)}</figcaption></figure>")
-                print("properties:\n\n")
-                print("| Property | Type/Range | Cardinality | Definition |")
-                print("| --- | --- | --- | --- |")
-                for p in classes[c].properties:
-                    prop = classes[c].properties[p]
-                    label = f'unknown, no SKOS.prefLabel for property {p}' if prop.label is None else prop.label
-                    definition = f'unknown, no SKOS.definition for property{p}' if prop.definition is None else prop.definition
-                    if prop.ranges:
-                        rangeclasses = ','.join(' ' + (label_of(r, classes) if r in classes else r) for r in prop.ranges)
-                    elif prop.datatype is not None:
-                        rangeclasses = prop.datatype.replace(str(XSD), 'xsd:')
-                    else:
-                        rangeclasses = ' '
-                    print(f"| {label} | {rangeclasses} | {prop.cardinality()} | {definition} |")
-                    for value in prop.values:
-                        if value in classes:
-                            print(f"| | | | <a>{label_of(value, classes)}</a> |")
-                print('\n\n')
-    write_text(HTML_DIR / out, page.getvalue())
 
-def genpuml(
-    classes,
-    out='puml/overview.puml',
-    classhierarchy=[],
-    drawnonlyfrom={ CPRMV.refinesFrom : CPRMV.RuleMethod, CPRMV.refinesTowards : CPRMV.RuleMethod, CPRMV.isOutputOf : URIRef("http://purl.org/vocab/cpsv#PublicService")},
-    includeCPSV=True,
-    wrapInPackage=True
-    ):
-    page = io.StringIO()
-    with redirect_stdout(page):
-        print('```puml')
-        print('@startuml')
-        print('!pragma layout elk')
-        print('left to right direction')
-        print('')
-        if wrapInPackage:
-            print('package cprmv {')
-        rels = ''
-        infocus = []
-        require_objects = []
-        included_objects = []
-        for h in classhierarchy:
-            for c in classes.keys():
-                if str(h).startswith("*"):
-                    if str(c).endswith(str(h)[1:]):
-                        infocus.append(c)
-                elif c == h:
-                    infocus.append(c)
-        for c in classes.keys():
-            if len(infocus) > 0 and c not in infocus:
-                continue
-            cns, cname = split_uri(URIRef(c))
-            cnameobj = cname.replace('.','_').replace('-','_')
-            if classes[c].parents:
-                for pc in classes[c].parents:
-                    if pc in classes.keys():
-                        parentns, parentname = split_uri(URIRef(pc))
-                        parentnameobj = parentname.replace('.','_').replace('-','_')
-                        if parentname not in require_objects:
-                            require_objects.append(parentname)
-                        rels = rels + f"    {cnameobj} --|> {parentnameobj}\n"
-            included_objects.append(cname)
-            print(f"    object \"{cname}\" as {cnameobj} {{")
-            for p in classes[c].properties:
-                prop = classes[c].properties[p]
-                if not prop.ranges:
-                    t = ''
-                    if prop.datatype is not None:
-                        t = prop.datatype.replace(str(XSD), " : xsd:")
-                    print(f"        {URIRef(p).fragment}{t}")
-                else:
-                    for rangeclass in prop.ranges:
-                        rns, rname = split_uri(URIRef(rangeclass))
-                        rnameobj = rname.replace('.','_').replace('-','_')
-                        if p in drawnonlyfrom and c != drawnonlyfrom[p]:
-                           continue
-                        cardinality = f" \"{prop.cardinality()}\""
-                        rels = rels + f"    {cnameobj} -->{cardinality} {rnameobj} : {URIRef(p).fragment}\n"
-                        if rname not in require_objects:
-                            require_objects.append(rname)
-            print("    }")
-        for obj in require_objects:
-            if obj not in included_objects:
-                objname = obj.replace('.','_').replace('-','_')
-                print(f"    object \"{obj}\" as {objname}")
-        print(rels)
-        if wrapInPackage:
-            print('}')
-        if includeCPSV:
-            print(CPSVAP3_2_0_PUML)
-            print(CPRMV_CPSV_PUML)
-        print('@enduml')
-        print('```')
-    write_text(HTML_DIR / out, page.getvalue())
+def diagram_name(name):
+    """The name of a class in the file name of its diagram."""
+    return name.replace(".", "-").replace("_", "-")
 
-def genpumlforallclasses(classes):
-    for c in classes.keys():
-        ns, name = split_uri(c)
-        name = name.replace('.','-').replace('_','-')
-        if ns in [CPRMV, CPRMVMETHODS, CPRMVSERVE]:
-            genpuml(classes, out=f"puml/class.{name}.puml", classhierarchy=[c], includeCPSV=False, wrapInPackage=False)
+
+def class_section(uri, classes, *, show_unknown_values):
+    """The Markdown section of one class: definition, parents, diagram and properties."""
+    info = classes[uri]
+    label = label_of(uri, classes)
+    title = uri.fragment if uri in CPRMV else label
+    lines = [f"### <dfn>{title}</dfn>\n {definition_of(uri, classes)}\n\n"]
+    for parent in info.parents:
+        if parent in classes:
+            lines.append(f"subclass of: <a>{label_of(parent, classes)}</a>\n\n")
+        elif parent in CPRMV:
+            lines.append(f"subclass of: <a>{parent.fragment}</a>\n\n")
+        else:
+            lines.append(f"subclass of: [{parent}]({parent})\n\n")
+    caption = f"class diagram {label}"
+    lines.append(
+        f"<figure id='concepts'><img src='./media/class.{diagram_name(label)}.png' alt='{caption}' />"
+        f"<figcaption>{caption}</figcaption></figure>"
+    )
+    lines.append("properties:\n\n")
+    lines.append("| Property | Type/Range | Cardinality | Definition |")
+    lines.append("| --- | --- | --- | --- |")
+    for prop_uri, prop in info.properties.items():
+        lines.extend(property_rows(prop_uri, prop, classes, show_unknown_values=show_unknown_values))
+    lines.append("\n\n")
+    return "\n".join(lines) + "\n"
+
+
+def render_classes(classes, title, namespace):
+    """A chapter with the classes in a namespace."""
+    sections = [class_section(uri, classes, show_unknown_values=True) for uri in classes if uri in namespace]
+    return f"# {title}\n\n\n" + "".join(sections)
+
+
+def module_readme(module_name):
+    """The README of a method module without its title, or nothing."""
+    # This misses open-regels.nl, whose folder has a '-'. To be fixed where the
+    # specification is rebuilt: it adds that README to modules.md.
+    readme = RDF_DIR / "methods" / module_name.replace("-", ".") / "README.md"
+    try:
+        return "".join(readme.read_text(encoding="utf-8").splitlines(keepends=True)[2:])
+    except FileNotFoundError:
+        return ""
+
+
+def render_modules(modules, classes, title, namespace):
+    """A chapter with the methods in a namespace, grouped by module."""
+    text = f"# {title}\n\n\n"
+    for module, methods in modules.items():
+        documented = [uri for uri in methods if uri in namespace and uri in classes]
+        if not documented:
+            continue
+        name = split_uri(module)[1]
+        text += f"## {name} (method module)\n\n{module_readme(name)}\n\n\n"
+        text += "".join(class_section(uri, classes, show_unknown_values=False) for uri in documented)
+    return text
+
+
+def local_name(uri):
+    return split_uri(uri)[1]
+
+
+def alias(name):
+    """A class name as PlantUML accepts it for an object."""
+    return name.replace(".", "_").replace("-", "_")
+
+
+def matches(uri, pattern):
+    """A pattern is a class, or '*' and the end of its URI."""
+    return uri.endswith(pattern[1:]) if pattern.startswith("*") else uri == pattern
+
+
+def render_diagram(classes, *, only=(), cpsv, package):
+    """A PlantUML diagram of the classes that match a pattern in only; without a match, of all.
+
+    cpsv adds the relevant part of CPSV-AP; package draws a box around the CPRMV classes.
+    """
+    drawn = [uri for uri in classes if any(matches(uri, pattern) for pattern in only)] or list(classes)
+    lines = ["```puml", "@startuml", "!pragma layout elk", "left to right direction", ""]
+    if package:
+        lines.append("package cprmv {")
+    arrows = []
+    targets = []  # classes an arrow points to
+    for uri in drawn:
+        name = local_name(uri)
+        for parent in classes[uri].parents:
+            if parent in classes:
+                targets.append(local_name(parent))
+                arrows.append(f"    {alias(name)} --|> {alias(local_name(parent))}")
+        lines.append(f'    object "{name}" as {alias(name)} {{')
+        for prop_uri, prop in classes[uri].properties.items():
+            if not prop.ranges:
+                datatype = "" if prop.datatype is None else prop.datatype.replace(str(XSD), " : xsd:")
+                lines.append(f"        {prop_uri.fragment}{datatype}")
+            elif DRAWN_ONLY_FROM.get(prop_uri, uri) == uri:
+                for range_uri in prop.ranges:
+                    target = local_name(range_uri)
+                    targets.append(target)
+                    arrows.append(f'    {alias(name)} --> "{prop.cardinality()}" {alias(target)} : {prop_uri.fragment}')
+        lines.append("    }")
+    names = {local_name(uri) for uri in drawn}
+    for target in dict.fromkeys(targets):  # each once, in the order they were met
+        if target not in names:
+            lines.append(f'    object "{target}" as {alias(target)}')
+    lines.extend(arrows)
+    lines.append("")
+    if package:
+        lines.append("}")
+    if cpsv:
+        lines.extend([CPSVAP3_2_0_PUML, CPRMV_CPSV_PUML])
+    lines.extend(["@enduml", "```"])
+    return "\n".join(lines) + "\n"
+
+
+def write_class_diagrams(classes):
+    """One diagram for every class or method in the CPRMV namespaces."""
+    for uri in classes:
+        namespace, name = split_uri(uri)
+        if namespace in (str(CPRMV), str(CPRMVMETHODS), str(CPRMVSERVE)):
+            diagram = render_diagram(classes, only=[uri], cpsv=False, package=False)
+            write_text(HTML_DIR / "puml" / f"class.{diagram_name(name)}.puml", diagram)
+
 
 def main():
-    classes = load_core() # CPRMV namespace, chapter 3
-    genpuml(classes, classhierarchy=[CPRMV.RuleSet, CPRMV.Rule, CPRMV.Instrument, CPRMV.Method, CPRMV.RuleMethod])
-    genpuml(classes, out='puml/echelons-and-methods.puml', classhierarchy=["*Echelon", "*Method"], includeCPSV=False)
-    genpumlforallclasses(classes)
-    genmd(classes)
-    modules, mclasses = load_methods() # CPRMV Methods / Serve API namespaces, chapter 4 and 5
-    genpumlforallclasses(mclasses | classes)
-    moduleclasses = {} # classes referenced in cprmvmethod:module's
-    methodnsclasses = {} # classes not referenced in cprmvmethod:module's
-    for c in mclasses.keys():
-        for m in modules.keys():
-            if c in modules[m]:
-                moduleclasses[c] = mclasses[c]
-    for c in mclasses.keys():
-        if c not in moduleclasses:
-            methodnsclasses[c] = mclasses[c]
-    genmd(methodnsclasses | classes, 'methods.md', "CPRMV Methods", CPRMVMETHODS)
-    genmethodsmd(moduleclasses, 'modules.md', "CPRMV Method Modules", CPRMVMETHODS, modules)
-    genmethodsmd(moduleclasses, 'api.md', "CPRMV API", CPRMVSERVE, modules)
+    core = load_core()
+    overview = [CPRMV.RuleSet, CPRMV.Rule, CPRMV.Instrument, CPRMV.Method, CPRMV.RuleMethod]
+    write_text(HTML_DIR / "puml" / "overview.puml", render_diagram(core, only=overview, cpsv=True, package=True))
+    write_text(
+        HTML_DIR / "puml" / "echelons-and-methods.puml",
+        render_diagram(core, only=["*Echelon", "*Method"], cpsv=False, package=True),
+    )
+    write_text(HTML_DIR / "ch03.md", render_classes(core, "CPRMV Specification", CPRMV))
+
+    modules, methods = load_methods()
+    write_class_diagrams(methods | core)
+    in_a_module = {uri for uris in modules.values() for uri in uris}
+    listed = {uri: info for uri, info in methods.items() if uri in in_a_module}
+    unlisted = {uri: info for uri, info in methods.items() if uri not in in_a_module}
+    write_text(HTML_DIR / "methods.md", render_classes(unlisted | core, "CPRMV Methods", CPRMVMETHODS))
+    write_text(HTML_DIR / "modules.md", render_modules(modules, listed, "CPRMV Method Modules", CPRMVMETHODS))
+    write_text(HTML_DIR / "api.md", render_modules(modules, listed, "CPRMV API", CPRMVSERVE))
 
 
 if __name__ == "__main__":
