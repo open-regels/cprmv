@@ -5,10 +5,6 @@ in the checkout it would overwrite the committed files.
 
 Run from the repository root: python -m pytest html/test
 """
-import json
-import shutil
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -64,21 +60,6 @@ REGENERATE = (
 def text(path):
     # Line endings depend on the checkout, not on the generator.
     return path.read_bytes().decode("utf-8").replace("\r\n", "\n")
-
-
-@pytest.fixture(scope="session")
-def generated(tmp_path_factory):
-    """The html/ folder of a copy in which the generator has run."""
-    version = json.loads((HTML / "package.json").read_text(encoding="utf-8"))["version"]
-    root = tmp_path_factory.mktemp("spec")
-    html = root / "html"
-    (html / "puml").mkdir(parents=True)
-    for name in ("shaclgen.py", "package.json"):
-        shutil.copy(HTML / name, html)
-    shutil.copytree(HTML.parent / "rdf" / version, root / "rdf" / version)
-    run = subprocess.run([sys.executable, "shaclgen.py"], cwd=html, capture_output=True, text=True)
-    assert run.returncode == 0, run.stderr
-    return html
 
 
 def test_the_generator_writes_the_committed_set_of_diagrams(generated):

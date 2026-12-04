@@ -4,17 +4,34 @@
 # Note that this script has been created only for CPRMV and only supports standards as far as
 # is neccesary for CPRMV
 
+import io
+import json
+import re
 from contextlib import redirect_stdout
-from textwrap import wrap
+from pathlib import Path
+
 from rdflib import Graph, Namespace, BNode
 from rdflib.term import URIRef
 from rdflib.namespace import RDF, RDFS, OWL, SH, XSD, split_uri
 
+
+def read_version(package_json):
+    """The vocabulary version the specification is built for."""
+    version = json.loads(package_json.read_text(encoding="utf-8"))["version"]
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        raise ValueError(f"{package_json}: version {version!r} is not of the form x.y.z")
+    return version
+
+
+HTML_DIR = Path(__file__).resolve().parent
+VERSION = read_version(HTML_DIR / "package.json")
+RDF_DIR = HTML_DIR.parent / "rdf" / VERSION
+
 SKOS = Namespace('http://www.w3.org/2004/02/skos/core#')
-CPRMV = Namespace('https://standaarden.open-regels.nl/standards/cprmv/0.4.3#')
-CPRMVMETHODS = Namespace('https://cprmv.open-regels.nl/0.4.3/methods/')
-CPRMVBASE = Namespace('https://standaarden.open-regels.nl/standards/cprmv/0.4.3/')
-CPRMVSERVE = Namespace('https://cprmv.open-regels.nl/0.4.3/serve-api/')
+CPRMV = Namespace(f'https://standaarden.open-regels.nl/standards/cprmv/{VERSION}#')
+CPRMVMETHODS = Namespace(f'https://cprmv.open-regels.nl/{VERSION}/methods/')
+CPRMVBASE = Namespace(f'https://standaarden.open-regels.nl/standards/cprmv/{VERSION}/')
+CPRMVSERVE = Namespace(f'https://cprmv.open-regels.nl/{VERSION}/serve-api/')
 
 CPSVAP3_2_0_PUML = """
 
@@ -54,29 +71,48 @@ output <|--  RuleSet
 frbrooWork <|--  RuleSet
 """
 
+def write_text(path, content):
+    """UTF-8 with LF on every machine, so the build gives the same files everywhere."""
+    path.write_text(content, encoding="utf-8", newline="\n")
+
+
+def load_method_module(graph, path):
+    """Add a method module's method.ttl to the graph; False if the module has none.
+
+    Some modules are only a README. A file that exists but does not parse stops the
+    build: the specification would silently lose the module.
+    """
+    if not path.exists():
+        return False
+    try:
+        graph.parse(path, format="turtle")
+    except Exception as error:  # rdflib raises several unrelated types
+        raise ValueError(f"{path} is not valid Turtle: {error}") from error
+    return True
+
+
 def asList(kg, obj, prop = None):
-    #print(f"ASLIST CALL obj:{obj} prop:{prop}")
     if obj is None:
         return []
     if obj == RDF.nil:
         return []
     if isinstance(obj, BNode):
-        list = asList(kg, kg.value(obj, RDF.rest))
-        list.extend(asList(kg, kg.value(obj, RDF.first)))
-        list.extend(asList(kg, kg.value(obj, OWL.unionOf)))
+        items = asList(kg, kg.value(obj, RDF.rest))
+        items.extend(asList(kg, kg.value(obj, RDF.first)))
+        items.extend(asList(kg, kg.value(obj, OWL.unionOf)))
         if prop is not None:
-            list.extend(asList(kg, kg.value(obj, prop)))
-        if len(list) > 0:
-            return list
+            items.extend(asList(kg, kg.value(obj, prop)))
+        if len(items) > 0:
+            return items
     if prop is not None:
         return asList(kg, kg.value(obj, prop))
     return [obj]
 
 def loadmethods():
     vocabkg = Graph()
-    vocabkg.parse('../rdf/0.4.3/cprmv.ttl', format="turtle")
-    vocabkg.parse('../rdf/0.4.3/cprmv.shacl.ttl', format="turtle")
-    vocabkg.parse('../rdf/0.4.3/cprmvmethods.ttl', format="turtle")
+    vocabkg.parse(RDF_DIR / 'cprmv.ttl', format="turtle")
+    vocabkg.parse(RDF_DIR / 'cprmv.shacl.ttl', format="turtle")
+    vocabkg.parse(RDF_DIR / 'cprmvmethods.ttl', format="turtle")
 
     modules = {}
     classes = {}
@@ -100,11 +136,8 @@ def loadmethods():
         print(f"Importing CPRMV Methods for module: {subject}")
         spfx, sns, subject_local_name = vocabkg.namespace_manager.compute_qname(subject)
         method_module_foldername = subject_local_name.replace('core-','core.')
-        try:
-            vocabkg.parse('../rdf/0.4.3/methods/'+method_module_foldername+'/method.ttl', format="turtle")
-        except:
-            print("Could not load: ../rdf/0.4.3/methods/"+method_module_foldername+"/method.ttl using RDFlib")
-            continue
+        if not load_method_module(vocabkg, RDF_DIR / 'methods' / method_module_foldername / 'method.ttl'):
+            print(f"No method.ttl for module: {method_module_foldername}")
     for module in vocabkg.subjects(RDF.type, CPRMVMETHODS.module):
         print(f"Processing CPRMV Method module : {module}")
         modules[module] = []
@@ -132,14 +165,6 @@ def loadmethods():
                     print(f"Warning: using default value for skos:prefLabel : {subject_local_name}")
                     classes[subject][SKOS.prefLabel] = subject_local_name
             defaultvalue = None
-            #try:
-            #    print(f"Attempting to use content of ../rdf/0.4.3/methods/{method_module_foldername}/README.md as SKOS.definition...")
-            #    with open('../rdf/0.4.3/methods/'+method_module_foldername+'/README.md', 'r') as readmefile:
-            #        defaultvalue = readmefile.read()
-            #        defaultvalue = ''.join(defaultvalue.splitlines(keepends=True)[2:])
-            #    print(f"Warning: using as default value for skos:definition : contents of the README.md file for this CPRMV Method")
-            #    classes[subject][SKOS.definition] = defaultvalue
-            #except:
             if SKOS.definition not in classes[subject].keys():
                 print(f"Warning: CPRMV Method class {subject} does not define a skos:definition...")
                 defaultvalue = vocabkg.value(subject, CPRMV.comment)
@@ -151,7 +176,6 @@ def loadmethods():
                     classes[subject][SKOS.definition] = subject_local_name
             if RDFS.subClassOf not in classes[subject].keys():
                 print(f"Warning: CPRMV Method class {subject} does not define a RDFS.subClassOf... using default: last RDF:type declaration found (if any)")
-                lastSubClassOf = None
                 for obj in vocabkg.objects(subject, RDF.type):
                     print(f"FOUND RDF:Type {obj}")
                     if RDFS.subClassOf not in classes[subject].keys():
@@ -174,12 +198,12 @@ def loadmethods():
                     print(f"Warning: property {prop} does not define a skos:prefLabel...")
                 if SKOS.definition not in classes[domain]['properties'][prop].keys():
                     print(f"Warning: property {prop} does not define a skos:definition...")
-                for range in asList(vocabkg, prop, RDFS.range):
-                    if range in classes.keys():
+                for rangeclass in asList(vocabkg, prop, RDFS.range):
+                    if rangeclass in classes.keys():
                         if RDFS.range not in classes[domain]['properties'][prop]:
                             classes[domain]['properties'][prop][RDFS.range] = []
-                        classes[domain]['properties'][prop][RDFS.range].append(range)
-                        print(f"range class : {range}")
+                        classes[domain]['properties'][prop][RDFS.range].append(rangeclass)
+                        print(f"range class : {rangeclass}")
                 classes[domain]['properties'][prop]['value list'] = asList(vocabkg, vocabkg.value(domain, prop))
 
     for shape in vocabkg.subjects(RDF.type, SH.NodeShape):
@@ -205,8 +229,8 @@ def loadmethods():
 
 def load():
     vocabkg = Graph()
-    vocabkg.parse('../rdf/0.4.3/cprmv.ttl', format="turtle")
-    vocabkg.parse('../rdf/0.4.3/cprmv.shacl.ttl', format="turtle")
+    vocabkg.parse(RDF_DIR / 'cprmv.ttl', format="turtle")
+    vocabkg.parse(RDF_DIR / 'cprmv.shacl.ttl', format="turtle")
 
     classes = {}
 
@@ -227,7 +251,6 @@ def load():
     for prop in vocabkg.subjects(RDF.type, OWL.ObjectProperty):
         print(f"Processing property {prop}")
         for domain in asList(vocabkg, prop, RDFS.domain):
-            #print(f"property {prop} has a rdfs.domain class: {domain}")
             if domain in classes.keys():
                 print(f"found information for {domain}.{prop}")
                 classes[domain]['properties'][prop] = {}
@@ -238,13 +261,13 @@ def load():
                         print(f"Warning: property {prop} does not define a skos:prefLabel...")
                 if SKOS.definition not in classes[domain]['properties'][prop].keys():
                         print(f"Warning: property {prop} does not define a skos:definition...")
-                for range in asList(vocabkg, prop, RDFS.range):
-                    if range not in classes.keys() and range not in OWL:
+                for rangeclass in asList(vocabkg, prop, RDFS.range):
+                    if rangeclass not in classes.keys() and rangeclass not in OWL:
                         if RDFS.range not in classes[domain]['properties'][prop]:
                             classes[domain]['properties'][prop][RDFS.range] = []
-                        if range not in classes[domain]['properties'][prop][RDFS.range]:
-                            classes[domain]['properties'][prop][RDFS.range].append(range)
-                            print(f"range class : {range}")
+                        if rangeclass not in classes[domain]['properties'][prop][RDFS.range]:
+                            classes[domain]['properties'][prop][RDFS.range].append(rangeclass)
+                            print(f"range class : {rangeclass}")
                 classes[domain]['properties'][prop]['value list'] = asList(vocabkg, vocabkg.value(domain, prop))
 
     for shape in vocabkg.subjects(RDF.type, SH.NodeShape):
@@ -281,18 +304,103 @@ def load():
 
     return classes
 
-def genmd(classes, out='ch03.md', title='CPRMV Specification', filter=CPRMV):
+def genmd(classes, out='ch03.md', title='CPRMV Specification', namespace=CPRMV):
     for c in classes.keys():
-        if c not in filter:
+        if c not in namespace:
             continue
         print(f"generating documentation for class: {c} ")
         print(f"with SKOS:prefLabel: {classes[c][SKOS.prefLabel]}")
-    with open(out, 'w') as f:
-        with redirect_stdout(f):
-            print(f"# {title}\n\n")
-            for c in classes.keys():
-                if c not in filter:
+    page = io.StringIO()
+    with redirect_stdout(page):
+        print(f"# {title}\n\n")
+        for c in classes.keys():
+            if c not in namespace:
+                continue
+            if URIRef(c) in CPRMV:
+                print(f"### <dfn>{URIRef(c).fragment}</dfn>\n {classes[c][SKOS.definition]}\n\n")
+            else:
+                print(f"### <dfn>{classes[c][SKOS.prefLabel]}</dfn>\n {classes[c][SKOS.definition]}\n\n")
+            if RDFS.subClassOf in classes[c].keys():
+                for pc in classes[c][RDFS.subClassOf]:
+                    if pc in classes.keys():
+                        print(f"subclass of: <a>{classes[pc][SKOS.prefLabel]}</a>\n\n")
+                    elif URIRef(pc) in CPRMV:
+                        print(f"subclass of: <a>{URIRef(pc).fragment}</a>\n\n")
+                    else:
+                        print(f"subclass of: [{pc}]({pc})\n\n")
+            print(f"<figure id='concepts'><img src='./media/class.{classes[c][SKOS.prefLabel].replace('.','-').replace('_','-')}.png' alt='class diagram {classes[c][SKOS.prefLabel]}' /><figcaption>class diagram {classes[c][SKOS.prefLabel]}</figcaption></figure>")
+            print("properties:\n\n")
+            print("| Property | Type/Range | Cardinality | Definition |")
+            print("| --- | --- | --- | --- |")
+            for p in classes[c]['properties'].keys():
+                prop = classes[c]['properties'][p]
+                if SKOS.prefLabel not in prop.keys():
+                    prop[SKOS.prefLabel] = 'unknown, no SKOS.prefLabel for property '+p
+                if SKOS.definition not in prop.keys():
+                    prop[SKOS.definition] = 'unknown, no SKOS.definition for property'+p
+                rangeclasses = ''
+                if (RDFS.range not in prop.keys()) or (len(prop[RDFS.range]) == 0):
+                    rangeclasses = ' '
+                    if SH.datatype in prop.keys():
+                        rangeclasses = prop[SH.datatype]
+                        rangeclasses = rangeclasses.replace(str(XSD), "xsd:")
+                    if SH.maxCount not in prop.keys():
+                           prop[SH.maxCount] = 1
+                else:
+                    delim = ''
+                    for rangeclass in prop[RDFS.range]:
+                        if rangeclass not in classes.keys():
+                            rangeclasses = rangeclasses + delim + ' ' + rangeclass
+                        else:
+                            rangeclasses = rangeclasses + delim + ' ' + classes[rangeclass][SKOS.prefLabel]
+                        delim = ','
+                    if SH.maxCount not in prop.keys():
+                        prop[SH.maxCount] = '*'
+                if SH.minCount not in prop.keys():
+                    prop[SH.minCount] = 0
+                print(f"| {prop[SKOS.prefLabel]} | {rangeclasses} | {prop[SH.minCount]}..{prop[SH.maxCount]} | {prop[SKOS.definition]} |")
+                if ('value list' in prop.keys()) and (prop['value list']) is not None:
+                    for value in prop['value list']:
+                        if value in classes.keys():
+                            print(f"| | | | <a>{classes[value][SKOS.prefLabel]}</a> |")
+                        else:
+                            print(f"| | | | <a>{value}</a> |")
+            print('\n\n')
+    write_text(HTML_DIR / out, page.getvalue())
+
+def genmethodsmd(classes, out='ch03.md', title='CPRMV Specification', namespace=CPRMV, modules=[]):
+    for m in modules.keys():
+        mns, mname = split_uri(m)
+        for c in modules[m]:
+            if c not in namespace:
+                continue
+            if c not in classes:
+                continue
+            print(f"generating documentation for method module: {mname} ")
+            print(f"generating documentation for method class: {c} ")
+            print(f"with SKOS:prefLabel: {classes[c][SKOS.prefLabel]}")
+    page = io.StringIO()
+    with redirect_stdout(page):
+        print(f"# {title}\n\n")
+        for m in modules.keys():
+            mns, mname = split_uri(m)
+            defaultvalue = ''
+            try:
+                # This misses open-regels.nl, whose folder has a '-'. To be fixed where
+                # the specification is rebuilt: it adds that README to modules.md.
+                readme = RDF_DIR / 'methods' / mname.replace('-','.') / 'README.md'
+                defaultvalue = ''.join(readme.read_text(encoding='utf-8').splitlines(keepends=True)[2:])
+            except FileNotFoundError:
+                defaultvalue = ''
+            modulesectionwritten = False
+            for c in modules[m]:
+                if c not in namespace:
                     continue
+                if c not in classes:
+                    continue
+                if modulesectionwritten == False:
+                    print(f"## {mname} (method module)\n\n{defaultvalue}\n\n")
+                    modulesectionwritten = True
                 if URIRef(c) in CPRMV:
                     print(f"### <dfn>{URIRef(c).fragment}</dfn>\n {classes[c][SKOS.definition]}\n\n")
                 else:
@@ -315,195 +423,114 @@ def genmd(classes, out='ch03.md', title='CPRMV Specification', filter=CPRMV):
                         prop[SKOS.prefLabel] = 'unknown, no SKOS.prefLabel for property '+p
                     if SKOS.definition not in prop.keys():
                         prop[SKOS.definition] = 'unknown, no SKOS.definition for property'+p
-                    range = ''
+                    rangeclasses = ''
                     if (RDFS.range not in prop.keys()) or (len(prop[RDFS.range]) == 0):
-                        range = ' '
+                        rangeclasses = ' '
                         if SH.datatype in prop.keys():
-                            range = prop[SH.datatype]
-                            range = range.replace(str(XSD), "xsd:")
+                            rangeclasses = prop[SH.datatype]
+                            rangeclasses = rangeclasses.replace(str(XSD), "xsd:")
                         if SH.maxCount not in prop.keys():
-                               prop[SH.maxCount] = 1
+                            prop[SH.maxCount] = 1
                     else:
                         delim = ''
                         for rangeclass in prop[RDFS.range]:
                             if rangeclass not in classes.keys():
-                                range = range + delim + ' ' + rangeclass
+                                rangeclasses = rangeclasses + delim + ' ' + rangeclass
                             else:
-                                range = range + delim + ' ' + classes[rangeclass][SKOS.prefLabel]
+                                rangeclasses = rangeclasses + delim + ' ' + classes[rangeclass][SKOS.prefLabel]
                             delim = ','
                         if SH.maxCount not in prop.keys():
                             prop[SH.maxCount] = '*'
                     if SH.minCount not in prop.keys():
                         prop[SH.minCount] = 0
-                    print(f"| {prop[SKOS.prefLabel]} | {range} | {prop[SH.minCount]}..{prop[SH.maxCount]} | {prop[SKOS.definition]} |")
+                    print(f"| {prop[SKOS.prefLabel]} | {rangeclasses} | {prop[SH.minCount]}..{prop[SH.maxCount]} | {prop[SKOS.definition]} |")
                     if ('value list' in prop.keys()) and (prop['value list']) is not None:
                         for value in prop['value list']:
                             if value in classes.keys():
                                 print(f"| | | | <a>{classes[value][SKOS.prefLabel]}</a> |")
-                            else:
-                                print(f"| | | | <a>{value}</a> |")
                 print('\n\n')
-
-def genmethodsmd(classes, out='ch03.md', title='CPRMV Specification', filter=CPRMV, modules=[]):
-    for m in modules.keys():
-        mns, mname = split_uri(m)
-        for c in modules[m]:
-            if c not in filter:
-                continue
-            if c not in classes:
-                continue
-            print(f"generating documentation for method module: {mname} ")
-            print(f"generating documentation for method class: {c} ")
-            print(f"with SKOS:prefLabel: {classes[c][SKOS.prefLabel]}")
-    with open(out, 'w') as f:
-        with redirect_stdout(f):
-            print(f"# {title}\n\n")
-            for m in modules.keys():
-                mns, mname = split_uri(m)
-                defaultvalue = ''
-                try:
-                    with open('../rdf/0.4.3/methods/'+mname.replace('-','.')+'/README.md', 'r') as readmefile:
-                        defaultvalue = readmefile.read()
-                        defaultvalue = ''.join(defaultvalue.splitlines(keepends=True)[2:])
-                except:
-                    defaultvalue = ''
-                modulesectionwritten = False
-                for c in modules[m]:
-                    if c not in filter:
-                        continue
-                    if c not in classes:
-                        continue
-                    if modulesectionwritten == False:
-                        print(f"## {mname} (method module)\n\n{defaultvalue}\n\n")
-                        modulesectionwritten = True
-                    if URIRef(c) in CPRMV:
-                        print(f"### <dfn>{URIRef(c).fragment}</dfn>\n {classes[c][SKOS.definition]}\n\n")
-                    else:
-                        print(f"### <dfn>{classes[c][SKOS.prefLabel]}</dfn>\n {classes[c][SKOS.definition]}\n\n")
-                    if RDFS.subClassOf in classes[c].keys():
-                        for pc in classes[c][RDFS.subClassOf]:
-                            if pc in classes.keys():
-                                print(f"subclass of: <a>{classes[pc][SKOS.prefLabel]}</a>\n\n")
-                            elif URIRef(pc) in CPRMV:
-                                print(f"subclass of: <a>{URIRef(pc).fragment}</a>\n\n")
-                            else:
-                                print(f"subclass of: [{pc}]({pc})\n\n")
-                    print(f"<figure id='concepts'><img src='./media/class.{classes[c][SKOS.prefLabel].replace('.','-').replace('_','-')}.png' alt='class diagram {classes[c][SKOS.prefLabel]}' /><figcaption>class diagram {classes[c][SKOS.prefLabel]}</figcaption></figure>")
-                    print("properties:\n\n")
-                    print("| Property | Type/Range | Cardinality | Definition |")
-                    print("| --- | --- | --- | --- |")
-                    for p in classes[c]['properties'].keys():
-                        prop = classes[c]['properties'][p]
-                        if SKOS.prefLabel not in prop.keys():
-                            prop[SKOS.prefLabel] = 'unknown, no SKOS.prefLabel for property '+p
-                        if SKOS.definition not in prop.keys():
-                            prop[SKOS.definition] = 'unknown, no SKOS.definition for property'+p
-                        range = ''
-                        if (RDFS.range not in prop.keys()) or (len(prop[RDFS.range]) == 0):
-                            range = ' '
-                            if SH.datatype in prop.keys():
-                                range = prop[SH.datatype]
-                                range = range.replace(str(XSD), "xsd:")
-                            if SH.maxCount not in prop.keys():
-                                prop[SH.maxCount] = 1
-                        else:
-                            delim = ''
-                            for rangeclass in prop[RDFS.range]:
-                                if rangeclass not in classes.keys():
-                                    range = range + delim + ' ' + rangeclass
-                                else:
-                                    range = range + delim + ' ' + classes[rangeclass][SKOS.prefLabel]
-                                delim = ','
-                            if SH.maxCount not in prop.keys():
-                                prop[SH.maxCount] = '*'
-                        if SH.minCount not in prop.keys():
-                            prop[SH.minCount] = 0
-                        print(f"| {prop[SKOS.prefLabel]} | {range} | {prop[SH.minCount]}..{prop[SH.maxCount]} | {prop[SKOS.definition]} |")
-                        if ('value list' in prop.keys()) and (prop['value list']) is not None:
-                            for value in prop['value list']:
-                                if value in classes.keys():
-                                    print(f"| | | | <a>{classes[value][SKOS.prefLabel]}</a> |")
-                    print('\n\n')
+    write_text(HTML_DIR / out, page.getvalue())
 
 def genpuml(
     classes,
     out='puml/overview.puml',
     classhierarchy=[],
-    filter={ CPRMV.refinesFrom : CPRMV.RuleMethod, CPRMV.refinesTowards : CPRMV.RuleMethod, CPRMV.isOutputOf : URIRef("http://purl.org/vocab/cpsv#PublicService")},
+    drawnonlyfrom={ CPRMV.refinesFrom : CPRMV.RuleMethod, CPRMV.refinesTowards : CPRMV.RuleMethod, CPRMV.isOutputOf : URIRef("http://purl.org/vocab/cpsv#PublicService")},
     includeCPSV=True,
     wrapInPackage=True
     ):
-    with open(out, 'w') as f:
-        with redirect_stdout(f):
-            n = 0
-            print('```puml')
-            print('@startuml')
-            print('!pragma layout elk')
-            print('left to right direction')
-            print('')
-            if wrapInPackage:
-                print('package cprmv {')
-            rels = ''
-            infocus = []
-            require_objects = []
-            included_objects = []
-            for h in classhierarchy:
-                for c in classes.keys():
-                    if str(h).startswith("*"):
-                        if str(c).endswith(str(h)[1:]):
-                            infocus.append(c)
-                    elif c == h:
-                        infocus.append(c)
+    page = io.StringIO()
+    with redirect_stdout(page):
+        n = 0
+        print('```puml')
+        print('@startuml')
+        print('!pragma layout elk')
+        print('left to right direction')
+        print('')
+        if wrapInPackage:
+            print('package cprmv {')
+        rels = ''
+        infocus = []
+        require_objects = []
+        included_objects = []
+        for h in classhierarchy:
             for c in classes.keys():
-                if len(infocus) > 0 and c not in infocus:
-                    continue
-                cns, cname = split_uri(URIRef(c))
-                cnameobj = cname.replace('.','_').replace('-','_')
-                if RDFS.subClassOf in classes[c].keys():
-                    for pc in classes[c][RDFS.subClassOf]:
-                        if pc in classes.keys():
-                            parentns, parentname = split_uri(URIRef(pc))
-                            parentnameobj = parentname.replace('.','_').replace('-','_')
-                            if parentname not in require_objects:
-                                require_objects.append(parentname)
-                            rels = rels + f"    {cnameobj} --|> {parentnameobj}\n"
-                included_objects.append(cname)
-                print(f"    object \"{cname}\" as {cnameobj} {{")
-                for p in classes[c]['properties'].keys():
-                    prop = classes[c]['properties'][p]
-                    if (RDFS.range not in prop.keys()) or (len(prop[RDFS.range]) == 0):
-                        t = ''
-                        if SH.datatype in prop.keys():
-                            t = prop[SH.datatype]
-                            t = t.replace(str(XSD), " : xsd:")
-                        print(f"        {URIRef(p).fragment}{t}")
-                    else:
-                        for rangeclass in prop[RDFS.range]:
-                            rns, rname = split_uri(URIRef(rangeclass))
-                            rnameobj = rname.replace('.','_').replace('-','_')
-                            if p in filter and c != filter[p]:
-                               continue
-                            if SH.minCount not in prop.keys():
-                                prop[SH.minCount] = 0
-                            if SH.maxCount not in prop.keys():
-                                prop[SH.maxCount] = '*'
-                            cardinality = f" \"{prop[SH.minCount]}..{prop[SH.maxCount]}\""
-                            rels = rels + f"    {cnameobj} -->{cardinality} {rnameobj} : {URIRef(p).fragment}\n"
-                            if rname not in require_objects:
-                                require_objects.append(rname)
-                print("    }")
-            for obj in require_objects:
-                if obj not in included_objects:
-                    objname = obj.replace('.','_').replace('-','_')
-                    print(f"    object \"{obj}\" as {objname}")
-            print(rels)
-            if wrapInPackage:
-                print('}')
-            if includeCPSV:
-                print(CPSVAP3_2_0_PUML)
-                print(CPRMV_CPSV_PUML)
-            print('@enduml')
-            print('```')
+                if str(h).startswith("*"):
+                    if str(c).endswith(str(h)[1:]):
+                        infocus.append(c)
+                elif c == h:
+                    infocus.append(c)
+        for c in classes.keys():
+            if len(infocus) > 0 and c not in infocus:
+                continue
+            cns, cname = split_uri(URIRef(c))
+            cnameobj = cname.replace('.','_').replace('-','_')
+            if RDFS.subClassOf in classes[c].keys():
+                for pc in classes[c][RDFS.subClassOf]:
+                    if pc in classes.keys():
+                        parentns, parentname = split_uri(URIRef(pc))
+                        parentnameobj = parentname.replace('.','_').replace('-','_')
+                        if parentname not in require_objects:
+                            require_objects.append(parentname)
+                        rels = rels + f"    {cnameobj} --|> {parentnameobj}\n"
+            included_objects.append(cname)
+            print(f"    object \"{cname}\" as {cnameobj} {{")
+            for p in classes[c]['properties'].keys():
+                prop = classes[c]['properties'][p]
+                if (RDFS.range not in prop.keys()) or (len(prop[RDFS.range]) == 0):
+                    t = ''
+                    if SH.datatype in prop.keys():
+                        t = prop[SH.datatype]
+                        t = t.replace(str(XSD), " : xsd:")
+                    print(f"        {URIRef(p).fragment}{t}")
+                else:
+                    for rangeclass in prop[RDFS.range]:
+                        rns, rname = split_uri(URIRef(rangeclass))
+                        rnameobj = rname.replace('.','_').replace('-','_')
+                        if p in drawnonlyfrom and c != drawnonlyfrom[p]:
+                           continue
+                        if SH.minCount not in prop.keys():
+                            prop[SH.minCount] = 0
+                        if SH.maxCount not in prop.keys():
+                            prop[SH.maxCount] = '*'
+                        cardinality = f" \"{prop[SH.minCount]}..{prop[SH.maxCount]}\""
+                        rels = rels + f"    {cnameobj} -->{cardinality} {rnameobj} : {URIRef(p).fragment}\n"
+                        if rname not in require_objects:
+                            require_objects.append(rname)
+            print("    }")
+        for obj in require_objects:
+            if obj not in included_objects:
+                objname = obj.replace('.','_').replace('-','_')
+                print(f"    object \"{obj}\" as {objname}")
+        print(rels)
+        if wrapInPackage:
+            print('}')
+        if includeCPSV:
+            print(CPSVAP3_2_0_PUML)
+            print(CPRMV_CPSV_PUML)
+        print('@enduml')
+        print('```')
+    write_text(HTML_DIR / out, page.getvalue())
 
 def genpumlforallclasses(classes):
     for c in classes.keys():
@@ -535,4 +562,7 @@ def main():
     genmd(methodnsclasses | classes, 'methods.md', "CPRMV Methods", CPRMVMETHODS)
     genmethodsmd(moduleclasses, 'modules.md', "CPRMV Method Modules", CPRMVMETHODS, modules)
     genmethodsmd(moduleclasses, 'api.md', "CPRMV API", CPRMVSERVE, modules)
-main()
+
+
+if __name__ == "__main__":
+    main()
