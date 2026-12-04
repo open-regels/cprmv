@@ -7,7 +7,9 @@
 import io
 import json
 import re
+import sys
 from contextlib import redirect_stdout
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from rdflib import Graph, Namespace, BNode
@@ -91,225 +93,254 @@ def load_method_module(graph, path):
     return True
 
 
-def asList(kg, obj, prop = None):
-    if obj is None:
+@dataclass
+class Property:
+    """A property as it is used on one class."""
+
+    label: str | None = None
+    definition: str | None = None
+    ranges: list[URIRef] = field(default_factory=list)
+    datatype: URIRef | None = None
+    min_count: int | None = None
+    max_count: int | None = None
+    values: list = field(default_factory=list)  # what the class itself has for it
+
+    def cardinality(self):
+        """Without counts in a shape: optional, and only a property with a range repeats."""
+        default_max = "*" if self.ranges else 1
+        return (
+            f"{0 if self.min_count is None else self.min_count}"
+            f"..{default_max if self.max_count is None else self.max_count}"
+        )
+
+
+@dataclass
+class ClassInfo:
+    """A class of the vocabulary, or a method."""
+
+    label: str | None = None
+    definition: str | None = None
+    parents: list[URIRef] = field(default_factory=list)
+    properties: dict[URIRef, Property] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class ReadRules:
+    """What differs between reading the core vocabulary and reading the methods."""
+
+    # Read the classes and properties in the CPRMV namespace.
+    core_terms: bool
+    # rdfs:range counts when it is NOT one of the classes read (and not from OWL);
+    # when False, only when it is one of them. True came with commit edb6e63, and is why
+    # hasPart has no range: no shape gives it one. To be fixed where the specification
+    # is rebuilt, because it changes the output.
+    ranges_outside_classes: bool
+    # A shape may add a property that has no rdfs:domain among the classes read.
+    shapes_add_properties: bool
+    # Read the classes inside sh:or.
+    read_or: bool
+    # List each range once.
+    unique_ranges: bool
+
+
+CORE_RULES = ReadRules(
+    core_terms=True,
+    ranges_outside_classes=True,
+    shapes_add_properties=True,
+    read_or=True,
+    unique_ranges=True,
+)
+METHOD_RULES = ReadRules(
+    core_terms=False,
+    ranges_outside_classes=False,
+    shapes_add_properties=False,
+    read_or=False,
+    unique_ranges=False,
+)
+
+
+def warn(message):
+    print(f"Warning: {message}", file=sys.stderr)
+
+
+def as_list(graph, node):
+    """The members of an RDF list or an owl:unionOf, last one first; or the node itself."""
+    if node is None or node == RDF.nil:
         return []
-    if obj == RDF.nil:
-        return []
-    if isinstance(obj, BNode):
-        items = asList(kg, kg.value(obj, RDF.rest))
-        items.extend(asList(kg, kg.value(obj, RDF.first)))
-        items.extend(asList(kg, kg.value(obj, OWL.unionOf)))
-        if prop is not None:
-            items.extend(asList(kg, kg.value(obj, prop)))
-        if len(items) > 0:
+    if isinstance(node, BNode):
+        items = as_list(graph, graph.value(node, RDF.rest))
+        items.extend(as_list(graph, graph.value(node, RDF.first)))
+        items.extend(as_list(graph, graph.value(node, OWL.unionOf)))
+        if items:
             return items
-    if prop is not None:
-        return asList(kg, kg.value(obj, prop))
-    return [obj]
+    return [node]
 
-def loadmethods():
-    vocabkg = Graph()
-    vocabkg.parse(RDF_DIR / 'cprmv.ttl', format="turtle")
-    vocabkg.parse(RDF_DIR / 'cprmv.shacl.ttl', format="turtle")
-    vocabkg.parse(RDF_DIR / 'cprmvmethods.ttl', format="turtle")
 
-    modules = {}
+def last(graph, subject, predicate):
+    """The last value rdflib returns: of several labels, the one that is used."""
+    value = None
+    for value in graph.objects(subject, predicate):
+        pass
+    return value
+
+
+def read_class(graph, uri):
+    return ClassInfo(
+        label=last(graph, uri, SKOS.prefLabel),
+        definition=last(graph, uri, SKOS.definition),
+        parents=list(graph.objects(uri, RDFS.subClassOf)),
+    )
+
+
+def read_property(graph, uri):
+    return Property(label=last(graph, uri, SKOS.prefLabel), definition=last(graph, uri, SKOS.definition))
+
+
+def warn_if_undocumented(uri, info):
+    if info.label is None:
+        warn(f"{uri} does not define a skos:prefLabel")
+    if info.definition is None:
+        warn(f"{uri} does not define a skos:definition")
+
+
+def add_range(prop, uri, rules):
+    if not (rules.unique_ranges and uri in prop.ranges):
+        prop.ranges.append(uri)
+
+
+def read_classes(graph, rules):
+    """Everything declared as an owl:Class, without its properties."""
     classes = {}
-
-    for subject in vocabkg.subjects(RDF.type, OWL.Class):
-        if subject not in CPRMV: # only classes not part of the CPRMV core vocabulary itself
-            classes[subject] = { 'properties' : {}}
-            for p, o in vocabkg.predicate_objects(subject):
-                if p in [SKOS.prefLabel, SKOS.definition]: # properties that can only be defined once for a method
-                    classes[subject][p] = o
-                if p in [RDFS.subClassOf]: # properties that can be defined multiple times for a method
-                    if p not in classes[subject].keys():
-                        classes[subject][p] = []
-                    classes[subject][p].append(o)
-            if SKOS.prefLabel not in classes[subject].keys():
-                print(f"Warning: class {subject} does not define a skos:prefLabel...")
-            if SKOS.definition not in classes[subject].keys():
-                print(f"Warning: class {subject} does not define a skos:definition...")
-            print(f"added class {subject}")
-    for subject in vocabkg.objects(CPRMVBASE.methods, OWL.imports): # method module folders in rdf specification
-        print(f"Importing CPRMV Methods for module: {subject}")
-        spfx, sns, subject_local_name = vocabkg.namespace_manager.compute_qname(subject)
-        method_module_foldername = subject_local_name.replace('core-','core.')
-        if not load_method_module(vocabkg, RDF_DIR / 'methods' / method_module_foldername / 'method.ttl'):
-            print(f"No method.ttl for module: {method_module_foldername}")
-    for module in vocabkg.subjects(RDF.type, CPRMVMETHODS.module):
-        print(f"Processing CPRMV Method module : {module}")
-        modules[module] = []
-        spfx, sns, subject_local_name = vocabkg.namespace_manager.compute_qname(module)
-        method_module_foldername = subject_local_name.replace('core-','core.')
-        for subject in asList(vocabkg, module, CPRMVMETHODS.hasMethods):
-            print(f"Importing CPRMV Method : {subject}")
-            spfx, sns, subject_local_name = vocabkg.namespace_manager.compute_qname(subject)
-            modules[module].append(subject)
-            classes[subject] = { 'properties' : {}}
-            for p, o in vocabkg.predicate_objects(subject):
-                if p in [SKOS.prefLabel, SKOS.definition]: # properties that can only be defined once for a method
-                    classes[subject][p] = o
-                if p in [RDFS.subClassOf]: # properties that can be defined multiple times for a method
-                    if p not in classes[subject].keys():
-                        classes[subject][p] = []
-                    classes[subject][p].append(o)
-            if SKOS.prefLabel not in classes[subject].keys():
-                print(f"Warning: CPRMV Method class {subject} does not define a skos:prefLabel...")
-                defaultvalue = vocabkg.value(subject, CPRMV.id)
-                if defaultvalue is not None:
-                    print(f"Warning: using default value for skos:prefLabel : cprmv:id = {vocabkg.value(subject, CPRMV.id)}") # Note this was CPRMV.label
-                    classes[subject][SKOS.prefLabel] = defaultvalue
-                else:
-                    print(f"Warning: using default value for skos:prefLabel : {subject_local_name}")
-                    classes[subject][SKOS.prefLabel] = subject_local_name
-            defaultvalue = None
-            if SKOS.definition not in classes[subject].keys():
-                print(f"Warning: CPRMV Method class {subject} does not define a skos:definition...")
-                defaultvalue = vocabkg.value(subject, CPRMV.comment)
-                if defaultvalue is not None:
-                    print(f"Warning: using default value for skos:definition : cprmv:comment = {vocabkg.value(subject, CPRMV.comment)}")
-                    classes[subject][SKOS.definition] = defaultvalue
-                else:
-                    print(f"Warning: using default value for skos:definition : local name = {subject_local_name}")
-                    classes[subject][SKOS.definition] = subject_local_name
-            if RDFS.subClassOf not in classes[subject].keys():
-                print(f"Warning: CPRMV Method class {subject} does not define a RDFS.subClassOf... using default: last RDF:type declaration found (if any)")
-                for obj in vocabkg.objects(subject, RDF.type):
-                    print(f"FOUND RDF:Type {obj}")
-                    if RDFS.subClassOf not in classes[subject].keys():
-                        classes[subject][RDFS.subClassOf] = []
-                    classes[subject][RDFS.subClassOf].append(obj)
-            print(f"added class {subject}")
-    for prop in vocabkg.subjects(RDF.type, OWL.ObjectProperty):
-        if prop in CPRMV: # we already processes these as part of the CPRMV specification
+    for uri in graph.subjects(RDF.type, OWL.Class):
+        if uri in CPRMV and not rules.core_terms:
             continue
-        print(f"Processing property {prop}")
-        for domain in asList(vocabkg, prop, RDFS.domain):
-            print(f"property {prop} has a rdfs.domain class: {domain}")
-            if domain in classes.keys():
-                print(f"found information for {domain}.{prop}")
-                classes[domain]['properties'][prop] = {}
-                for p, o in vocabkg.predicate_objects(prop):
-                    if p in [SKOS.prefLabel, SKOS.definition, RDFS.subPropertyOf]:
-                        classes[domain]['properties'][prop][p] = o
-                if SKOS.prefLabel not in classes[domain]['properties'][prop].keys():
-                    print(f"Warning: property {prop} does not define a skos:prefLabel...")
-                if SKOS.definition not in classes[domain]['properties'][prop].keys():
-                    print(f"Warning: property {prop} does not define a skos:definition...")
-                for rangeclass in asList(vocabkg, prop, RDFS.range):
-                    if rangeclass in classes.keys():
-                        if RDFS.range not in classes[domain]['properties'][prop]:
-                            classes[domain]['properties'][prop][RDFS.range] = []
-                        classes[domain]['properties'][prop][RDFS.range].append(rangeclass)
-                        print(f"range class : {rangeclass}")
-                classes[domain]['properties'][prop]['value list'] = asList(vocabkg, vocabkg.value(domain, prop))
-
-    for shape in vocabkg.subjects(RDF.type, SH.NodeShape):
-        target = vocabkg.value(shape, SH.targetClass)
-        if target in classes.keys():
-            for prop in vocabkg.objects(shape, SH.property):
-                path = vocabkg.value(prop, SH.path)
-                if path is not None:
-                    if path in classes[target]['properties'].keys():
-                        print(f"processing additional information from shapes for {target}.{path}")
-                        for p, o in vocabkg.predicate_objects(prop):
-                            if p in [SH.minCount, SH.maxCount, SH.datatype, SH['class']]:
-                                classes[target]['properties'][path][p] = o
-                            if p in [SH['class']]:
-                                classes[target]['properties'][path][p] = o
-                                for c in asList(vocabkg, prop, p):
-                                    if c in classes.keys():
-                                        if RDFS.range not in classes[target]['properties'][path]:
-                                            classes[target]['properties'][path][RDFS.range] = []
-                                        classes[target]['properties'][path][RDFS.range].append(c)
-                                        print(f"range class : {c}")
-    return modules, classes
-
-def load():
-    vocabkg = Graph()
-    vocabkg.parse(RDF_DIR / 'cprmv.ttl', format="turtle")
-    vocabkg.parse(RDF_DIR / 'cprmv.shacl.ttl', format="turtle")
-
-    classes = {}
-
-    for subject in vocabkg.subjects(RDF.type, OWL.Class):
-        classes[subject] = { 'properties' : {}}
-        for p, o in vocabkg.predicate_objects(subject):
-            if p in [SKOS.prefLabel, SKOS.definition]: # properties that can only be defined once for a method
-                classes[subject][p] = o
-            if p in [RDFS.subClassOf]: # properties that can be defined multiple times for a method
-                if p not in classes[subject].keys():
-                    classes[subject][p] = []
-                classes[subject][p].append(o)
-        if SKOS.prefLabel not in classes[subject].keys():
-            print(f"Warning: class {subject} does not define a skos:prefLabel...")
-        if SKOS.definition not in classes[subject].keys():
-            print(f"Warning: class {subject} does not define a skos:definition...")
-        print(f"added class {subject}")
-    for prop in vocabkg.subjects(RDF.type, OWL.ObjectProperty):
-        print(f"Processing property {prop}")
-        for domain in asList(vocabkg, prop, RDFS.domain):
-            if domain in classes.keys():
-                print(f"found information for {domain}.{prop}")
-                classes[domain]['properties'][prop] = {}
-                for p, o in vocabkg.predicate_objects(prop):
-                    if p in [SKOS.prefLabel, SKOS.definition, RDFS.subPropertyOf]:
-                        classes[domain]['properties'][prop][p] = o
-                if SKOS.prefLabel not in classes[domain]['properties'][prop].keys():
-                        print(f"Warning: property {prop} does not define a skos:prefLabel...")
-                if SKOS.definition not in classes[domain]['properties'][prop].keys():
-                        print(f"Warning: property {prop} does not define a skos:definition...")
-                for rangeclass in asList(vocabkg, prop, RDFS.range):
-                    if rangeclass not in classes.keys() and rangeclass not in OWL:
-                        if RDFS.range not in classes[domain]['properties'][prop]:
-                            classes[domain]['properties'][prop][RDFS.range] = []
-                        if rangeclass not in classes[domain]['properties'][prop][RDFS.range]:
-                            classes[domain]['properties'][prop][RDFS.range].append(rangeclass)
-                            print(f"range class : {rangeclass}")
-                classes[domain]['properties'][prop]['value list'] = asList(vocabkg, vocabkg.value(domain, prop))
-
-    for shape in vocabkg.subjects(RDF.type, SH.NodeShape):
-        target = vocabkg.value(shape, SH.targetClass)
-        if target in classes.keys():
-            for prop in vocabkg.objects(shape, SH.property):
-                path = vocabkg.value(prop, SH.path)
-                if path is not None and not isinstance(path, BNode): # we do not support complex path definitions
-                    print(f"processing additional information from shapes for {target}.{path}")
-                    if path not in classes[target]['properties'].keys():
-                        classes[target]['properties'][path] = {}
-                        for p, o in vocabkg.predicate_objects(path):
-                            if p in [SKOS.prefLabel, SKOS.definition, RDFS.subPropertyOf]:
-                                classes[target]['properties'][path][p] = o
-                    for p, o in vocabkg.predicate_objects(prop):
-                        if p in [SH.minCount, SH.maxCount, SH.datatype]:
-                            classes[target]['properties'][path][p] = o
-                        if p == SH['class']:
-                            for c in asList(vocabkg, o):
-                                if RDFS.range not in classes[target]['properties'][path]:
-                                    classes[target]['properties'][path][RDFS.range] = []
-                                if c not in classes[target]['properties'][path][RDFS.range]:
-                                    classes[target]['properties'][path][RDFS.range].append(c)
-                                    print(f"range class : {c}")
-                        if p == SH['or']:
-                            for c in asList(vocabkg, o):
-                                for p2, c2 in vocabkg.predicate_objects(c):
-                                    if p2 == SH['class']:
-                                        if RDFS.range not in classes[target]['properties'][path]:
-                                            classes[target]['properties'][path][RDFS.range] = []
-                                        if c2 not in classes[target]['properties'][path][RDFS.range]:
-                                            classes[target]['properties'][path][RDFS.range].append(c2)
-                                            print(f"range class : {c2}")
-
+        classes[uri] = read_class(graph, uri)
+        warn_if_undocumented(uri, classes[uri])
     return classes
 
-def genmd(classes, out='ch03.md', title='CPRMV Specification', namespace=CPRMV):
-    for c in classes.keys():
-        if c not in namespace:
+
+def read_properties(graph, classes, rules):
+    """Put every owl:ObjectProperty on the classes in its rdfs:domain."""
+    for uri in graph.subjects(RDF.type, OWL.ObjectProperty):
+        if uri in CPRMV and not rules.core_terms:
             continue
-        print(f"generating documentation for class: {c} ")
-        print(f"with SKOS:prefLabel: {classes[c][SKOS.prefLabel]}")
+        for domain in as_list(graph, graph.value(uri, RDFS.domain)):
+            if domain not in classes:
+                continue
+            prop = read_property(graph, uri)
+            warn_if_undocumented(uri, prop)
+            for range_uri in as_list(graph, graph.value(uri, RDFS.range)):
+                if rules.ranges_outside_classes:
+                    counts = range_uri not in classes and range_uri not in OWL
+                else:
+                    counts = range_uri in classes
+                if counts:
+                    add_range(prop, range_uri, rules)
+            prop.values = as_list(graph, graph.value(domain, uri))
+            classes[domain].properties[uri] = prop
+
+
+def read_shapes(graph, classes, rules):
+    """Add the counts, datatypes and classes that the SHACL shapes give."""
+    for shape in graph.subjects(RDF.type, SH.NodeShape):
+        target = graph.value(shape, SH.targetClass)
+        if target not in classes:
+            continue
+        properties = classes[target].properties
+        for constraint in graph.objects(shape, SH.property):
+            path = graph.value(constraint, SH.path)
+            if path is None or isinstance(path, BNode):  # complex paths are not supported
+                continue
+            if path not in properties:
+                if not rules.shapes_add_properties:
+                    continue
+                properties[path] = read_property(graph, path)
+            prop = properties[path]
+            min_count = last(graph, constraint, SH.minCount)
+            max_count = last(graph, constraint, SH.maxCount)
+            datatype = last(graph, constraint, SH.datatype)
+            if min_count is not None:
+                prop.min_count = int(min_count)
+            if max_count is not None:
+                prop.max_count = int(max_count)
+            if datatype is not None:
+                prop.datatype = datatype
+            for value in graph.objects(constraint, SH["class"]):
+                for uri in as_list(graph, value):
+                    if rules.core_terms or uri in classes:
+                        add_range(prop, uri, rules)
+            if rules.read_or:
+                for alternatives in graph.objects(constraint, SH["or"]):
+                    for alternative in as_list(graph, alternatives):
+                        for uri in graph.objects(alternative, SH["class"]):
+                            add_range(prop, uri, rules)
+
+
+def read_methods(graph):
+    """The method modules with their methods, and the methods as classes.
+
+    A method is documented as a class, with defaults for what it does not define.
+    """
+    modules = {}
+    methods = {}
+    for module in graph.subjects(RDF.type, CPRMVMETHODS.module):
+        modules[module] = []
+        for uri in as_list(graph, graph.value(module, CPRMVMETHODS.hasMethods)):
+            modules[module].append(uri)
+            local_name = graph.namespace_manager.compute_qname(uri)[2]
+            info = read_class(graph, uri)
+            if info.label is None:
+                info.label = graph.value(uri, CPRMV.id, default=local_name)
+            if info.definition is None:
+                info.definition = graph.value(uri, CPRMV.comment, default=local_name)
+            if not info.parents:
+                info.parents = list(graph.objects(uri, RDF.type))
+            methods[uri] = info
+    return modules, methods
+
+
+def load_core():
+    """The classes of the CPRMV vocabulary itself."""
+    graph = Graph()
+    graph.parse(RDF_DIR / "cprmv.ttl", format="turtle")
+    graph.parse(RDF_DIR / "cprmv.shacl.ttl", format="turtle")
+    classes = read_classes(graph, CORE_RULES)
+    read_properties(graph, classes, CORE_RULES)
+    read_shapes(graph, classes, CORE_RULES)
+    return classes
+
+
+def load_methods():
+    """The method modules, and the classes and methods outside the CPRMV namespace."""
+    graph = Graph()
+    for name in ("cprmv.ttl", "cprmv.shacl.ttl", "cprmvmethods.ttl"):
+        graph.parse(RDF_DIR / name, format="turtle")
+    # Before the modules are added: a class in a method.ttl is documented only if its
+    # module lists it as a method.
+    classes = read_classes(graph, METHOD_RULES)
+    for module in graph.objects(CPRMVBASE.methods, OWL.imports):
+        folder = graph.namespace_manager.compute_qname(module)[2].replace("core-", "core.")
+        load_method_module(graph, RDF_DIR / "methods" / folder / "method.ttl")
+    modules, methods = read_methods(graph)
+    classes |= methods
+    read_properties(graph, classes, METHOD_RULES)
+    read_shapes(graph, classes, METHOD_RULES)
+    return modules, classes
+
+
+def label_of(uri, classes):
+    if classes[uri].label is None:
+        raise ValueError(f"{uri} has no skos:prefLabel, so it cannot be documented")
+    return classes[uri].label
+
+
+def definition_of(uri, classes):
+    if classes[uri].definition is None:
+        raise ValueError(f"{uri} has no skos:definition, so it cannot be documented")
+    return classes[uri].definition
+
+
+def genmd(classes, out='ch03.md', title='CPRMV Specification', namespace=CPRMV):
     page = io.StringIO()
     with redirect_stdout(page):
         print(f"# {title}\n\n")
@@ -317,68 +348,41 @@ def genmd(classes, out='ch03.md', title='CPRMV Specification', namespace=CPRMV):
             if c not in namespace:
                 continue
             if URIRef(c) in CPRMV:
-                print(f"### <dfn>{URIRef(c).fragment}</dfn>\n {classes[c][SKOS.definition]}\n\n")
+                print(f"### <dfn>{URIRef(c).fragment}</dfn>\n {definition_of(c, classes)}\n\n")
             else:
-                print(f"### <dfn>{classes[c][SKOS.prefLabel]}</dfn>\n {classes[c][SKOS.definition]}\n\n")
-            if RDFS.subClassOf in classes[c].keys():
-                for pc in classes[c][RDFS.subClassOf]:
+                print(f"### <dfn>{label_of(c, classes)}</dfn>\n {definition_of(c, classes)}\n\n")
+            if classes[c].parents:
+                for pc in classes[c].parents:
                     if pc in classes.keys():
-                        print(f"subclass of: <a>{classes[pc][SKOS.prefLabel]}</a>\n\n")
+                        print(f"subclass of: <a>{label_of(pc, classes)}</a>\n\n")
                     elif URIRef(pc) in CPRMV:
                         print(f"subclass of: <a>{URIRef(pc).fragment}</a>\n\n")
                     else:
                         print(f"subclass of: [{pc}]({pc})\n\n")
-            print(f"<figure id='concepts'><img src='./media/class.{classes[c][SKOS.prefLabel].replace('.','-').replace('_','-')}.png' alt='class diagram {classes[c][SKOS.prefLabel]}' /><figcaption>class diagram {classes[c][SKOS.prefLabel]}</figcaption></figure>")
+            print(f"<figure id='concepts'><img src='./media/class.{label_of(c, classes).replace('.','-').replace('_','-')}.png' alt='class diagram {label_of(c, classes)}' /><figcaption>class diagram {label_of(c, classes)}</figcaption></figure>")
             print("properties:\n\n")
             print("| Property | Type/Range | Cardinality | Definition |")
             print("| --- | --- | --- | --- |")
-            for p in classes[c]['properties'].keys():
-                prop = classes[c]['properties'][p]
-                if SKOS.prefLabel not in prop.keys():
-                    prop[SKOS.prefLabel] = 'unknown, no SKOS.prefLabel for property '+p
-                if SKOS.definition not in prop.keys():
-                    prop[SKOS.definition] = 'unknown, no SKOS.definition for property'+p
-                rangeclasses = ''
-                if (RDFS.range not in prop.keys()) or (len(prop[RDFS.range]) == 0):
-                    rangeclasses = ' '
-                    if SH.datatype in prop.keys():
-                        rangeclasses = prop[SH.datatype]
-                        rangeclasses = rangeclasses.replace(str(XSD), "xsd:")
-                    if SH.maxCount not in prop.keys():
-                           prop[SH.maxCount] = 1
+            for p in classes[c].properties:
+                prop = classes[c].properties[p]
+                label = f'unknown, no SKOS.prefLabel for property {p}' if prop.label is None else prop.label
+                definition = f'unknown, no SKOS.definition for property{p}' if prop.definition is None else prop.definition
+                if prop.ranges:
+                    rangeclasses = ','.join(' ' + (label_of(r, classes) if r in classes else r) for r in prop.ranges)
+                elif prop.datatype is not None:
+                    rangeclasses = prop.datatype.replace(str(XSD), 'xsd:')
                 else:
-                    delim = ''
-                    for rangeclass in prop[RDFS.range]:
-                        if rangeclass not in classes.keys():
-                            rangeclasses = rangeclasses + delim + ' ' + rangeclass
-                        else:
-                            rangeclasses = rangeclasses + delim + ' ' + classes[rangeclass][SKOS.prefLabel]
-                        delim = ','
-                    if SH.maxCount not in prop.keys():
-                        prop[SH.maxCount] = '*'
-                if SH.minCount not in prop.keys():
-                    prop[SH.minCount] = 0
-                print(f"| {prop[SKOS.prefLabel]} | {rangeclasses} | {prop[SH.minCount]}..{prop[SH.maxCount]} | {prop[SKOS.definition]} |")
-                if ('value list' in prop.keys()) and (prop['value list']) is not None:
-                    for value in prop['value list']:
-                        if value in classes.keys():
-                            print(f"| | | | <a>{classes[value][SKOS.prefLabel]}</a> |")
-                        else:
-                            print(f"| | | | <a>{value}</a> |")
+                    rangeclasses = ' '
+                print(f"| {label} | {rangeclasses} | {prop.cardinality()} | {definition} |")
+                for value in prop.values:
+                    if value in classes:
+                        print(f"| | | | <a>{label_of(value, classes)}</a> |")
+                    else:
+                        print(f"| | | | <a>{value}</a> |")
             print('\n\n')
     write_text(HTML_DIR / out, page.getvalue())
 
 def genmethodsmd(classes, out='ch03.md', title='CPRMV Specification', namespace=CPRMV, modules=[]):
-    for m in modules.keys():
-        mns, mname = split_uri(m)
-        for c in modules[m]:
-            if c not in namespace:
-                continue
-            if c not in classes:
-                continue
-            print(f"generating documentation for method module: {mname} ")
-            print(f"generating documentation for method class: {c} ")
-            print(f"with SKOS:prefLabel: {classes[c][SKOS.prefLabel]}")
     page = io.StringIO()
     with redirect_stdout(page):
         print(f"# {title}\n\n")
@@ -402,52 +406,35 @@ def genmethodsmd(classes, out='ch03.md', title='CPRMV Specification', namespace=
                     print(f"## {mname} (method module)\n\n{defaultvalue}\n\n")
                     modulesectionwritten = True
                 if URIRef(c) in CPRMV:
-                    print(f"### <dfn>{URIRef(c).fragment}</dfn>\n {classes[c][SKOS.definition]}\n\n")
+                    print(f"### <dfn>{URIRef(c).fragment}</dfn>\n {definition_of(c, classes)}\n\n")
                 else:
-                    print(f"### <dfn>{classes[c][SKOS.prefLabel]}</dfn>\n {classes[c][SKOS.definition]}\n\n")
-                if RDFS.subClassOf in classes[c].keys():
-                    for pc in classes[c][RDFS.subClassOf]:
+                    print(f"### <dfn>{label_of(c, classes)}</dfn>\n {definition_of(c, classes)}\n\n")
+                if classes[c].parents:
+                    for pc in classes[c].parents:
                         if pc in classes.keys():
-                            print(f"subclass of: <a>{classes[pc][SKOS.prefLabel]}</a>\n\n")
+                            print(f"subclass of: <a>{label_of(pc, classes)}</a>\n\n")
                         elif URIRef(pc) in CPRMV:
                             print(f"subclass of: <a>{URIRef(pc).fragment}</a>\n\n")
                         else:
                             print(f"subclass of: [{pc}]({pc})\n\n")
-                print(f"<figure id='concepts'><img src='./media/class.{classes[c][SKOS.prefLabel].replace('.','-').replace('_','-')}.png' alt='class diagram {classes[c][SKOS.prefLabel]}' /><figcaption>class diagram {classes[c][SKOS.prefLabel]}</figcaption></figure>")
+                print(f"<figure id='concepts'><img src='./media/class.{label_of(c, classes).replace('.','-').replace('_','-')}.png' alt='class diagram {label_of(c, classes)}' /><figcaption>class diagram {label_of(c, classes)}</figcaption></figure>")
                 print("properties:\n\n")
                 print("| Property | Type/Range | Cardinality | Definition |")
                 print("| --- | --- | --- | --- |")
-                for p in classes[c]['properties'].keys():
-                    prop = classes[c]['properties'][p]
-                    if SKOS.prefLabel not in prop.keys():
-                        prop[SKOS.prefLabel] = 'unknown, no SKOS.prefLabel for property '+p
-                    if SKOS.definition not in prop.keys():
-                        prop[SKOS.definition] = 'unknown, no SKOS.definition for property'+p
-                    rangeclasses = ''
-                    if (RDFS.range not in prop.keys()) or (len(prop[RDFS.range]) == 0):
-                        rangeclasses = ' '
-                        if SH.datatype in prop.keys():
-                            rangeclasses = prop[SH.datatype]
-                            rangeclasses = rangeclasses.replace(str(XSD), "xsd:")
-                        if SH.maxCount not in prop.keys():
-                            prop[SH.maxCount] = 1
+                for p in classes[c].properties:
+                    prop = classes[c].properties[p]
+                    label = f'unknown, no SKOS.prefLabel for property {p}' if prop.label is None else prop.label
+                    definition = f'unknown, no SKOS.definition for property{p}' if prop.definition is None else prop.definition
+                    if prop.ranges:
+                        rangeclasses = ','.join(' ' + (label_of(r, classes) if r in classes else r) for r in prop.ranges)
+                    elif prop.datatype is not None:
+                        rangeclasses = prop.datatype.replace(str(XSD), 'xsd:')
                     else:
-                        delim = ''
-                        for rangeclass in prop[RDFS.range]:
-                            if rangeclass not in classes.keys():
-                                rangeclasses = rangeclasses + delim + ' ' + rangeclass
-                            else:
-                                rangeclasses = rangeclasses + delim + ' ' + classes[rangeclass][SKOS.prefLabel]
-                            delim = ','
-                        if SH.maxCount not in prop.keys():
-                            prop[SH.maxCount] = '*'
-                    if SH.minCount not in prop.keys():
-                        prop[SH.minCount] = 0
-                    print(f"| {prop[SKOS.prefLabel]} | {rangeclasses} | {prop[SH.minCount]}..{prop[SH.maxCount]} | {prop[SKOS.definition]} |")
-                    if ('value list' in prop.keys()) and (prop['value list']) is not None:
-                        for value in prop['value list']:
-                            if value in classes.keys():
-                                print(f"| | | | <a>{classes[value][SKOS.prefLabel]}</a> |")
+                        rangeclasses = ' '
+                    print(f"| {label} | {rangeclasses} | {prop.cardinality()} | {definition} |")
+                    for value in prop.values:
+                        if value in classes:
+                            print(f"| | | | <a>{label_of(value, classes)}</a> |")
                 print('\n\n')
     write_text(HTML_DIR / out, page.getvalue())
 
@@ -461,7 +448,6 @@ def genpuml(
     ):
     page = io.StringIO()
     with redirect_stdout(page):
-        n = 0
         print('```puml')
         print('@startuml')
         print('!pragma layout elk')
@@ -485,8 +471,8 @@ def genpuml(
                 continue
             cns, cname = split_uri(URIRef(c))
             cnameobj = cname.replace('.','_').replace('-','_')
-            if RDFS.subClassOf in classes[c].keys():
-                for pc in classes[c][RDFS.subClassOf]:
+            if classes[c].parents:
+                for pc in classes[c].parents:
                     if pc in classes.keys():
                         parentns, parentname = split_uri(URIRef(pc))
                         parentnameobj = parentname.replace('.','_').replace('-','_')
@@ -495,25 +481,20 @@ def genpuml(
                         rels = rels + f"    {cnameobj} --|> {parentnameobj}\n"
             included_objects.append(cname)
             print(f"    object \"{cname}\" as {cnameobj} {{")
-            for p in classes[c]['properties'].keys():
-                prop = classes[c]['properties'][p]
-                if (RDFS.range not in prop.keys()) or (len(prop[RDFS.range]) == 0):
+            for p in classes[c].properties:
+                prop = classes[c].properties[p]
+                if not prop.ranges:
                     t = ''
-                    if SH.datatype in prop.keys():
-                        t = prop[SH.datatype]
-                        t = t.replace(str(XSD), " : xsd:")
+                    if prop.datatype is not None:
+                        t = prop.datatype.replace(str(XSD), " : xsd:")
                     print(f"        {URIRef(p).fragment}{t}")
                 else:
-                    for rangeclass in prop[RDFS.range]:
+                    for rangeclass in prop.ranges:
                         rns, rname = split_uri(URIRef(rangeclass))
                         rnameobj = rname.replace('.','_').replace('-','_')
                         if p in drawnonlyfrom and c != drawnonlyfrom[p]:
                            continue
-                        if SH.minCount not in prop.keys():
-                            prop[SH.minCount] = 0
-                        if SH.maxCount not in prop.keys():
-                            prop[SH.maxCount] = '*'
-                        cardinality = f" \"{prop[SH.minCount]}..{prop[SH.maxCount]}\""
+                        cardinality = f" \"{prop.cardinality()}\""
                         rels = rels + f"    {cnameobj} -->{cardinality} {rnameobj} : {URIRef(p).fragment}\n"
                         if rname not in require_objects:
                             require_objects.append(rname)
@@ -536,19 +517,16 @@ def genpumlforallclasses(classes):
     for c in classes.keys():
         ns, name = split_uri(c)
         name = name.replace('.','-').replace('_','-')
-        print(f"Generating class diagram for {ns} {name}...")
         if ns in [CPRMV, CPRMVMETHODS, CPRMVSERVE]:
             genpuml(classes, out=f"puml/class.{name}.puml", classhierarchy=[c], includeCPSV=False, wrapInPackage=False)
-        else:
-            print(f"skipping , because it is not defined in the CPRMV namespace: {str(CPRMV)} as its namespace is: {ns}...")
 
 def main():
-    classes = load() # CPRMV namespace, chapter 3
+    classes = load_core() # CPRMV namespace, chapter 3
     genpuml(classes, classhierarchy=[CPRMV.RuleSet, CPRMV.Rule, CPRMV.Instrument, CPRMV.Method, CPRMV.RuleMethod])
     genpuml(classes, out='puml/echelons-and-methods.puml', classhierarchy=["*Echelon", "*Method"], includeCPSV=False)
     genpumlforallclasses(classes)
     genmd(classes)
-    modules, mclasses = loadmethods() # CPRMV Methods / Serve API namespaces, chapter 4 and 5
+    modules, mclasses = load_methods() # CPRMV Methods / Serve API namespaces, chapter 4 and 5
     genpumlforallclasses(mclasses | classes)
     moduleclasses = {} # classes referenced in cprmvmethod:module's
     methodnsclasses = {} # classes not referenced in cprmvmethod:module's

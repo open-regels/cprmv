@@ -5,9 +5,10 @@ import sys
 from pathlib import Path
 
 import pytest
-from rdflib import Graph
+from rdflib import Graph, Namespace
 
 HTML = Path(__file__).resolve().parents[1]
+EX = Namespace("https://example.org/")
 
 
 # version, paths and files
@@ -70,3 +71,185 @@ def test_it_does_not_matter_where_it_is_started(generated, tmp_path):
     assert run.returncode == 0, run.stderr
     assert (copy / "html" / "ch03.md").read_bytes() == (generated / "ch03.md").read_bytes()
     assert list(elsewhere.iterdir()) == []
+
+
+# the model
+
+
+def test_cardinality_defaults(shaclgen):
+    # Without a range at most one, with a range any number; explicit counts win.
+    assert shaclgen.Property().cardinality() == "0..1"
+    assert shaclgen.Property(ranges=[EX.B]).cardinality() == "0..*"
+    assert shaclgen.Property(ranges=[EX.B], min_count=1, max_count=1).cardinality() == "1..1"
+
+
+# reading the vocabulary
+
+
+def vocabulary(shaclgen, turtle):
+    graph = Graph()
+    graph.parse(
+        data=f"""
+        @prefix cprmv: <{shaclgen.CPRMV}> .
+        @prefix m: <{shaclgen.CPRMVMETHODS}> .
+        @prefix ex: <{EX}> .
+        @prefix owl: <http://www.w3.org/2002/07/owl#> .
+        @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+        @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+        @prefix sh: <http://www.w3.org/ns/shacl#> .
+        @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+        cprmv:A a owl:Class ; skos:prefLabel "A" ; skos:definition "an A" .
+        cprmv:B a owl:Class ; skos:prefLabel "B" ; skos:definition "a B" .
+        m:A a owl:Class ; skos:prefLabel "method A" ; skos:definition "a method A" .
+        m:B a owl:Class ; skos:prefLabel "method B" ; skos:definition "a method B" .
+        {turtle}
+        """,
+        format="turtle",
+    )
+    return graph
+
+
+def read(shaclgen, rules, turtle):
+    graph = vocabulary(shaclgen, turtle)
+    classes = shaclgen.read_classes(graph, rules)
+    shaclgen.read_properties(graph, classes, rules)
+    shaclgen.read_shapes(graph, classes, rules)
+    return classes
+
+
+def read_core(shaclgen, turtle):
+    return read(shaclgen, shaclgen.CORE_RULES, turtle)
+
+
+def read_method_terms(shaclgen, turtle):
+    return read(shaclgen, shaclgen.METHOD_RULES, turtle)
+
+
+def test_core_takes_a_range_class_from_the_shape(shaclgen):
+    core = shaclgen.CPRMV
+    classes = read_core(shaclgen, """
+        cprmv:p a owl:ObjectProperty ; rdfs:domain cprmv:A .
+        [] a sh:NodeShape ; sh:targetClass cprmv:A ;
+            sh:property [ sh:path cprmv:p ; sh:class cprmv:B ; sh:minCount 1 ; sh:maxCount 2 ] .
+    """)
+    prop = classes[core.A].properties[core.p]
+    assert prop.ranges == [core.B]
+    assert prop.cardinality() == "1..2"
+
+
+def test_core_takes_range_classes_from_sh_or(shaclgen):
+    core = shaclgen.CPRMV
+    classes = read_core(shaclgen, """
+        cprmv:p a owl:ObjectProperty ; rdfs:domain cprmv:A .
+        [] a sh:NodeShape ; sh:targetClass cprmv:A ;
+            sh:property [ sh:path cprmv:p ; sh:or ( [ sh:class cprmv:A ] [ sh:class cprmv:B ] ) ] .
+    """)
+    assert sorted(classes[core.A].properties[core.p].ranges) == [core.A, core.B]
+
+
+def test_core_ignores_rdfs_range_to_its_own_classes(shaclgen):
+    core = shaclgen.CPRMV
+    classes = read_core(shaclgen, "cprmv:p a owl:ObjectProperty ; rdfs:domain cprmv:A ; rdfs:range cprmv:B .")
+    assert classes[core.A].properties[core.p].ranges == []
+
+
+def test_core_keeps_rdfs_range_to_an_outside_class(shaclgen):
+    core = shaclgen.CPRMV
+    classes = read_core(shaclgen, """
+        cprmv:p a owl:ObjectProperty ; rdfs:domain cprmv:A ; rdfs:range ex:X .
+        cprmv:q a owl:ObjectProperty ; rdfs:domain cprmv:A ; rdfs:range owl:Thing .
+    """)
+    assert classes[core.A].properties[core.p].ranges == [EX.X]
+    assert classes[core.A].properties[core.q].ranges == []
+
+
+def test_core_skips_a_sequence_path(shaclgen):
+    core = shaclgen.CPRMV
+    classes = read_core(shaclgen, """
+        [] a sh:NodeShape ; sh:targetClass cprmv:A ;
+            sh:property [ sh:path ( cprmv:p rdf:first ) ; sh:class cprmv:B ] .
+    """)
+    assert classes[core.A].properties == {}
+
+
+def test_core_adds_a_property_known_only_from_a_shape(shaclgen):
+    core = shaclgen.CPRMV
+    classes = read_core(shaclgen, """
+        ex:p skos:prefLabel "p" ; skos:definition "a p" .
+        [] a sh:NodeShape ; sh:targetClass cprmv:A ; sh:property [ sh:path ex:p ; sh:minCount 1 ] .
+    """)
+    prop = classes[core.A].properties[EX.p]
+    assert (str(prop.label), str(prop.definition), prop.min_count) == ("p", "a p", 1)
+
+
+def test_methods_keep_rdfs_range_to_their_own_classes(shaclgen):
+    methods = shaclgen.CPRMVMETHODS
+    classes = read_method_terms(shaclgen, """
+        m:p a owl:ObjectProperty ; rdfs:domain m:A ; rdfs:range m:B .
+        m:q a owl:ObjectProperty ; rdfs:domain m:A ; rdfs:range ex:X .
+    """)
+    assert shaclgen.CPRMV.A not in classes
+    assert classes[methods.A].properties[methods.p].ranges == [methods.B]
+    assert classes[methods.A].properties[methods.q].ranges == []
+
+
+def test_methods_do_not_add_properties_from_shapes(shaclgen):
+    methods = shaclgen.CPRMVMETHODS
+    classes = read_method_terms(shaclgen, """
+        m:p a owl:ObjectProperty ; rdfs:domain m:A .
+        [] a sh:NodeShape ; sh:targetClass m:A ;
+            sh:property [ sh:path m:p ; sh:minCount 1 ; sh:class m:B ] , [ sh:path m:unknown ; sh:minCount 1 ] .
+    """)
+    assert list(classes[methods.A].properties) == [methods.p]
+    assert classes[methods.A].properties[methods.p].min_count == 1
+    assert classes[methods.A].properties[methods.p].ranges == [methods.B]
+
+
+def test_a_union_domain_puts_the_property_on_both_classes(shaclgen):
+    core = shaclgen.CPRMV
+    classes = read_core(shaclgen, """
+        cprmv:p a owl:ObjectProperty ; rdfs:domain ( owl:unionOf ( cprmv:A cprmv:B ) ) .
+        cprmv:q a owl:ObjectProperty ; rdfs:domain [ owl:unionOf ( cprmv:A cprmv:B ) ] .
+    """)
+    for uri in (core.A, core.B):
+        assert set(classes[uri].properties) == {core.p, core.q}
+
+
+METHOD = "m:mod a m:module ; m:hasMethods ( m:x ) ."
+
+
+def test_method_label_falls_back_to_id_then_local_name(shaclgen):
+    x = shaclgen.CPRMVMETHODS.x
+    modules, classes = shaclgen.read_methods(vocabulary(shaclgen, METHOD + ' m:x cprmv:id "x-id" .'))
+    assert modules == {shaclgen.CPRMVMETHODS.mod: [x]}
+    assert str(classes[x].label) == "x-id"
+    _, classes = shaclgen.read_methods(vocabulary(shaclgen, METHOD))
+    assert str(classes[x].label) == "x"
+
+
+def test_method_definition_falls_back_to_comment_then_local_name(shaclgen):
+    x = shaclgen.CPRMVMETHODS.x
+    _, classes = shaclgen.read_methods(vocabulary(shaclgen, METHOD + ' m:x cprmv:comment "about x" .'))
+    assert str(classes[x].definition) == "about x"
+    _, classes = shaclgen.read_methods(vocabulary(shaclgen, METHOD))
+    assert str(classes[x].definition) == "x"
+    # An empty comment is an answer: that method has no definition to show.
+    _, classes = shaclgen.read_methods(vocabulary(shaclgen, METHOD + ' m:x cprmv:comment "" .'))
+    assert str(classes[x].definition) == ""
+
+
+def test_method_without_subclassof_uses_its_rdf_types(shaclgen):
+    x = shaclgen.CPRMVMETHODS.x
+    _, classes = shaclgen.read_methods(vocabulary(shaclgen, METHOD + " m:x a m:A ."))
+    assert classes[x].parents == [shaclgen.CPRMVMETHODS.A]
+    _, classes = shaclgen.read_methods(vocabulary(shaclgen, METHOD + " m:x a m:A ; rdfs:subClassOf m:B ."))
+    assert classes[x].parents == [shaclgen.CPRMVMETHODS.B]
+
+
+def test_a_documented_class_must_have_a_label_and_a_definition(shaclgen):
+    # Not the text "None" in the specification.
+    uri = shaclgen.CPRMV.A
+    with pytest.raises(ValueError, match="#A has no skos:prefLabel"):
+        shaclgen.label_of(uri, {uri: shaclgen.ClassInfo(definition="an A")})
+    with pytest.raises(ValueError, match="#A has no skos:definition"):
+        shaclgen.definition_of(uri, {uri: shaclgen.ClassInfo(label="A")})
