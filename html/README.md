@@ -10,6 +10,16 @@ Om de specificatie te builden:
 
 npx respec --localhost --src index.html --out ./static/snapshot.html
 
+### Tests van shaclgen.py
+`shaclgen.py` maakt de diagrammen in `puml/` en `ch03.md`, `methods.md`, `modules.md` en `api.md` uit `../rdf/<versie>/`.
+De tests draaien het script op een tijdelijke kopie en vergelijken het resultaat met wat er gecommit is. CI draait ze ook. Vanuit de root van de repository:
+
+```
+python -m pytest html/test
+```
+
+Nodig zijn `rdflib` en `pytest`, uit `serve_api/requirements-dev.txt`.
+
 --------
 ReSpec is een tool om html en pdf documenten te genereren op basis van markdown content.
 
