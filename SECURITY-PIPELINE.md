@@ -104,7 +104,7 @@ Dashboard approval) needs the requirements recompiled on the new Python
 | `requirements-review` | `zizmor.yml`        | The register gate (see "Dependency register gate"): script tests and the register's shape on every run; on a pull request that changes `serve_api/requirements.txt`, `requirements-dev.txt`, `pyproject.toml` or `dependency-register.json`, the requirements diff, new direct dependencies against the register, and the 14-day cooldown. One comment (`<!-- requirements-review -->`), posted by `requirements-review-comment`. Required once the owner has added it (see "Branch rulesets") |
 | `dependency-review` | `dependency-review.yml` | Quarterly (2 January, April, July, October), on demand, and on a pull request that changes the review, the gate scripts, their tests, the register or the serve_api requirements (no issue is opened then): the evidence for every direct dependency, opened as one issue per quarter labelled `dependencies`; not a merge check |
 | `scan`             | `semgrep.yml`          | Semgrep Code and Supply Chain                                                                                                  |
-| `dependency-audit` | `dependency-audit.yml` | Daily `pip-audit` of `acc` and `main`; not a merge check. Also runs on a pull request that changes the audit itself            |
+| `dependency-audit` | `dependency-audit.yml` | Daily `pip-audit` of the Python requirements and `npm audit` of `html/package-lock.json` (the ReSpec build toolchain), on `acc` and `main`; not a merge check. Also runs on a pull request that changes the audit or that lockfile |
 | `test`             | `ci.yml`               | `py_compile`, import, `pytest`, the specification generator's tests (`html/test`), shellcheck, bats                                                                             |
 | `release-sbom`     | `sbom.yml`             | Not a required check. Tests the SBOM script; on push to `main` the release in `serve_api/RELEASE` must exist and have its SBOM; on a pull request that changes it, it must match `requirements.txt`; uploads the SBOM as a 90-day artifact |
 | `build`            | `ci.yml`               | Image build and `/health` smoke test; read-only token, runs on pull requests too                                       |
@@ -114,7 +114,7 @@ Dashboard approval) needs the requirements recompiled on the new Python
 The shell scripts are shellchecked and tested with bats-core in `test`:
 `scripts/ci-tier.sh` (the branch to tier mapping), `scripts/read-release.sh` (reads and validates
 `serve_api/RELEASE` for `build` and `publish`), `scripts/read-version.sh` (reads and validates the version in
-`serve_api/pyproject.toml` for the image's label and the `<version>` tag), `scripts/wait-for-deploy.sh` (the `deploy` poll), `scripts/smoke-health.sh`
+`serve_api/pyproject.toml` for the image's label and the `<version>` tag), `scripts/audit-requirements.sh` and `scripts/audit-npm-lock.sh` (the daily audit; their tests query the advisory databases), `scripts/wait-for-deploy.sh` (the `deploy` poll), `scripts/smoke-health.sh`
 (the `/health` check of the built image, run in `build` and, on the pushed digest, in `publish`) and
 `deployment/vm/reconciler/reconcile.sh` (the reconciler on the VM).
 
@@ -298,9 +298,11 @@ merges stop until the repository owner edits the rulesets.
 
 ## Dependency audit rule
 
-The audit runs `pip-audit` over the pinned requirements, on `acc` and `main`, every
-day at 05:17 UTC and on demand (`scripts/audit-requirements.sh`). It opens, updates
-and closes a tracking issue labelled `security` and `ci`.
+The audit runs `pip-audit` over the pinned requirements
+(`scripts/audit-requirements.sh`) and `npm audit` over the ReSpec build's lockfile
+(`scripts/audit-npm-lock.sh`), on `acc` and `main`, every day at 05:17 UTC and on
+demand. It opens, updates and closes one tracking issue ("Daily dependency audit:
+failing advisory") labelled `security` and `ci`.
 
 - **Shipped (`serve_api/requirements.txt`): any known advisory fails.** `pip-audit`
   does not grade severity, so this is stricter than lvg's high/critical rule.
@@ -310,6 +312,14 @@ and closes a tracking issue labelled `security` and `ci`.
 - **The audit failing to run is a failure** (exit 2), never "clean": a package
   `pip-audit` skips in the shipped file, empty or unparsable output, or a tool or
   network error.
+- **ReSpec build toolchain (`html/package-lock.json`): high and critical fail,
+  moderate and low are reported.** It is not shipped (the specification is committed
+  as built HTML), but `npm ci && npm run build` installs and runs it on the machine
+  that builds the specification, so the lvg rule applies. `npm audit
+  --package-lock-only` reads the lockfile and installs nothing; npm is the one on the
+  runner image, not pinned, as for shellcheck. The same exit rules apply: a missing
+  lockfile or an unparsable report is a failure. There is no accepted list for npm:
+  a high advisory is fixed, or this rule is changed here.
 - **Accepted advisories** are listed one ID per line in
   `scripts/pip-audit-accepted.txt` and passed to `pip-audit` as `--ignore-vuln`.
   Each needs a row in the table below.
