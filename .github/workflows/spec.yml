@@ -1,0 +1,103 @@
+name: Specification
+
+# Builds the ReSpec specification from its sources (html/, rdf/) in the pinned image
+# of html/build.Dockerfile, exactly as sh scripts/build-spec.sh does locally, and
+# fails when the result differs from what is committed. The PDF is left out of the
+# comparison: pandoc and LaTeX embed the build time. The built specification of the
+# version in html/package.json is kept as the artifact `specification`.
+on:
+  pull_request:
+    branches:
+      - acc
+      - main
+    paths:
+      - "html/**"
+      - "rdf/**"
+      - "serve_api/data/**"
+      - "serve_api/respec/**"
+      - "serve_api/requirements.txt"
+      - "scripts/build-spec.sh"
+      - ".github/workflows/spec.yml"
+  push:
+    branches:
+      - acc
+      - main
+    paths:
+      - "html/**"
+      - "rdf/**"
+      - "serve_api/data/**"
+      - "serve_api/respec/**"
+      - "serve_api/requirements.txt"
+      - "scripts/build-spec.sh"
+      - ".github/workflows/spec.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spec-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  spec:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the build image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: html/build.Dockerfile
+          load: true
+          push: false
+          tags: cprmv-spec-build:local
+          # Its own scope, so this image and the API image in ci.yml do not evict
+          # each other's layers.
+          cache-from: type=gha,scope=spec-build
+          # Only pushes write the cache, so a pull request cannot poison it.
+          cache-to: ${{ github.event_name == 'push' && 'type=gha,scope=spec-build,mode=max' || '' }}
+      - name: Build the specification
+        run: sh scripts/build-spec.sh --skip-image
+      - name: Compare with what is committed
+        run: |
+          changed=$(git status --porcelain -- . ':!*.pdf')
+          if [ -z "$changed" ]; then
+            echo "The committed specification is what the sources build."
+            exit 0
+          fi
+          echo "$changed"
+          frozen=$(git status --porcelain -- . ':!*.pdf' | grep -E ' (html/public|serve_api/respec|serve_api/data|rdf)/[0-9]+\.[0-9]+\.[0-9]+/' \
+            | grep -v -F "/$(node -p "require('./html/package.json').version")/" || true)
+          if [ -n "$frozen" ]; then
+            echo "::error::The build wrote the published specification of an earlier version:"
+            echo "$frozen"
+            exit 1
+          fi
+          echo "::error::The committed specification differs from what the sources build. Run 'sh scripts/build-spec.sh' and commit the result. If you changed nothing in html/ or rdf/, the Logius ReSpec profile may have changed."
+          exit 1
+      - name: Check the PDF
+        id: version
+        run: |
+          version=$(node -p "require('./html/package.json').version")
+          pdf="html/public/$version/cprmv.pdf"
+          size=$(stat -c %s "$pdf")
+          echo "$pdf: $size bytes"
+          if [ "$size" -le 100000 ]; then
+            echo "::error::$pdf is $size bytes; a complete specification is far larger."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Keep the built specification
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: specification
+          path: html/public/${{ steps.version.outputs.version }}/
+          retention-days: 30
