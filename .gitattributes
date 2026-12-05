@@ -25,3 +25,6 @@ html/ch03.md text eol=lf
 html/methods.md text eol=lf
 html/modules.md text eol=lf
 html/api.md text eol=lf
+# Committed with CRLF in html/template/ since the start, and copied byte for byte into
+# every built version by html/build.sh: no conversion, so all copies stay identical.
+fixup.js -text
