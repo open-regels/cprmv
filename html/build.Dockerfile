@@ -22,10 +22,18 @@ RUN apt-get update \
         texlive-latex-recommended \
     && rm -rf /var/lib/apt/lists/*
 
-# pandoc 3: Debian bookworm's 2.17 cannot embed the SVG logo in the PDF.
-RUN curl -fsSL -o /tmp/pandoc.deb \
-        https://github.com/jgm/pandoc/releases/download/3.8.3/pandoc-3.8.3-1-amd64.deb \
-    && echo "d7fac78b58b8c8da39254955eff321233ab97d74e8b2d461c0f0719a1fb5f357  /tmp/pandoc.deb" | sha256sum -c - \
+# pandoc 3: Debian bookworm's 2.17 cannot embed the SVG logo in the PDF. The base is
+# a multi-architecture image, so an Apple Silicon Mac builds for arm64: the package
+# of the build's own architecture, each with its checksum.
+RUN arch=$(dpkg --print-architecture) \
+    && case $arch in \
+        amd64) sum=d7fac78b58b8c8da39254955eff321233ab97d74e8b2d461c0f0719a1fb5f357 ;; \
+        arm64) sum=566334d71769d15dfabf6514882ad6a41d57c0400ded1b6677bd72de7ec66a3d ;; \
+        *) echo "no pandoc package pinned for $arch" >&2; exit 1 ;; \
+       esac \
+    && curl -fsSL -o /tmp/pandoc.deb \
+        "https://github.com/jgm/pandoc/releases/download/3.8.3/pandoc-3.8.3-1-$arch.deb" \
+    && echo "$sum  /tmp/pandoc.deb" | sha256sum -c - \
     && dpkg -i /tmp/pandoc.deb \
     && rm /tmp/pandoc.deb
 

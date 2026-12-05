@@ -12,9 +12,9 @@ set -eu
 
 image=cprmv-spec-build:local
 build_image=1
-case ${1:-} in
-  '') ;;
-  --skip-image) build_image= ;;
+case $#:${1:-} in
+  0:) ;;
+  1:--skip-image) build_image= ;;
   *) echo "usage: build-spec.sh [--skip-image]" >&2; exit 2 ;;
 esac
 

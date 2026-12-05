@@ -37,7 +37,8 @@ fixture() {
   dir=$(fixture below-high)
   run sh "$SCRIPT" test "$dir"
   [ "$status" -eq 0 ]
-  ! grep -q 'High and critical' "$AUDIT_REPORT_FILE"
+  # `|| false`: a bare `! grep` never fails the test, as set -e ignores negation.
+  ! grep -q 'High and critical' "$AUDIT_REPORT_FILE" || false
   sed -n '/Moderate and low/,$p' "$AUDIT_REPORT_FILE" | grep -q 'follow-redirects'
 }
 

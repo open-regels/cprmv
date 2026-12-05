@@ -17,6 +17,7 @@ on:
       - "serve_api/respec/**"
       - "serve_api/requirements.txt"
       - "scripts/build-spec.sh"
+      - ".gitattributes"
       - ".github/workflows/spec.yml"
   push:
     branches:
@@ -29,6 +30,7 @@ on:
       - "serve_api/respec/**"
       - "serve_api/requirements.txt"
       - "scripts/build-spec.sh"
+      - ".gitattributes"
       - ".github/workflows/spec.yml"
   workflow_dispatch:
 
