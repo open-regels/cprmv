@@ -82,9 +82,9 @@ jobs:
         # because Renovate does not manage an inline pip argument.
         run: pip install pip-audit==2.10.1
       - name: Shell tests
-        # jq, git, curl and flock (util-linux) are on the runner image. The
+        # jq, git, curl, flock (util-linux) and npm are on the runner image. The
         # reconciler tests commit in temporary repositories, so git needs an
-        # identity.
+        # identity. scripts/test/audit-npm-lock.bats queries the npm registry.
         run: |
           git config --global user.email ci@example.invalid
           git config --global user.name ci

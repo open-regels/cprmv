@@ -116,7 +116,7 @@ cprmv:hasPart a owl:ObjectProperty;
     skos:prefLabel "hasPart"@en;
     skos:definition "denotes the ordered list of Rule's as the parts a Rule(Set) can have and together with the cprmv:definition and cprmv:postDefinition properties (in case of Rule's') define the Rule(Set) by concatenating the definition, the definitions of the cprmv:Rule's that are part of it (recursively in order) and their postDefinition's"@en;
     rdfs:domain (owl:unionOf (cprmv:Rule cprmv:RuleSet));
-    rdfs:range (owl:unionOf (cprmv:Rule cprmv:RuleSet)).
+    rdfs:range cprmv:Rule.
 
 cprmv:definition a owl:ObjectProperty;
     skos:prefLabel "definition"@en;

@@ -1,14 +1,15 @@
 ## ReSpec template instructies
 
 
-### note for PDF generation (manual for now)
-pandoc index.html -t latex -o cprmv.pdf
+### De specificatie bouwen
+Vanuit de root van de repository, met Docker (ook in Git Bash op Windows):
 
-NB de specificatie wordt niet door een github workflow gebouwd; de tests van `shaclgen.py` draaien wel in CI.
+```
+sh scripts/build-spec.sh
+```
 
-Om de specificatie te builden:
-
-npx respec --localhost --src index.html --out ./static/snapshot.html
+Dit bouwt de image van `build.Dockerfile`, met alle tools op een vaste versie, en draait daarin `build.sh`: de Markdown en diagrammen opnieuw uit `../rdf/<versie>/`, de HTML, de PNG's en de PDF, naar `public/<versie>/` en `../serve_api/respec/`. Zie "Build the ReSpec" in de README in de root.
+De check `spec` in CI bouwt hetzelfde en faalt als het resultaat afwijkt van wat er gecommit is.
 
 ### Tests van shaclgen.py
 `shaclgen.py` maakt de diagrammen in `puml/` en `ch03.md`, `methods.md`, `modules.md` en `api.md` uit `../rdf/<versie>/`.
@@ -21,7 +22,6 @@ python -m pytest html/test
 Nodig zijn `rdflib` en `pytest`, uit `serve_api/requirements-dev.txt`.
 
 Na een wijziging in `rdf/<versie>/` falen de tests tot de bestanden opnieuw gemaakt zijn: draai `python shaclgen.py` in `html/`, verwijder diagrammen in `puml/` die het script niet meer maakt, en commit het resultaat.
-Let op bij `class.Rule.puml`, `class.RuleSet.puml` en `overview.puml`: het script tekent de pijlen van `hasPart` nog niet. Kopieer deze drie na het draaien naar `test/expected/` en zet daarna in `puml/` de pijlen terug.
 
 --------
 ReSpec is een tool om html en pdf documenten te genereren op basis van markdown content.

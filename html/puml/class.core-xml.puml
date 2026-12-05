@@ -4,7 +4,7 @@
 left to right direction
 
     object "core-xml" as core_xml {
-        
+        xslt
     }
     object "SerialisationMethod" as SerialisationMethod
     core_xml --|> SerialisationMethod

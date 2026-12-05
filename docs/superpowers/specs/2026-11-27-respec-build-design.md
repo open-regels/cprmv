@@ -1,7 +1,10 @@
 # CPRMV: building the specification in a pinned container
 
 Status: approved by Bas on 28 November 2026, with two requests: `hasPart` as an arrow,
-and a refactor of `shaclgen.py`. Revised 4 December 2026 for both.
+and a refactor of `shaclgen.py`. Revised 4 December 2026 for both, and 5 December
+2026 after the first pull request (#56) was merged and after vocabulary version
+0.4.4 (#59, #61): this change builds **0.4.4**, and leaves everything published for
+0.4.3 as it is (see "Vocabulary 0.4.4").
 
 Closes #24 and the remaining items of #21. Companion to the daily `npm audit` of
 `html/package-lock.json` (branch `chore/npm-audit`), which merges with or after
@@ -68,8 +71,10 @@ which one changes the specification:
 
 1. **The generator:** tests that pin what `shaclgen.py` writes today, then the
    refactor. No output changes. It needs only Python and rdflib, not the container.
+   Merged as #56.
 2. **The container:** everything else in this document, with the `hasPart` fix as its
-   own commit, the new baseline and the daily `npm audit` (`chore/npm-audit`).
+   own commit, the first 0.4.4 build and the daily `npm audit` (`chore/npm-audit`).
+   It starts after the bump to 0.4.4 (#61) is on `acc`.
 
 The `hasPart` fix is in the second because it changes the HTML, which can only be
 rebuilt and checked once the container exists.
@@ -129,7 +134,8 @@ a POSIX script, shellchecked in CI like the other scripts:
 2. remove the generated files (`puml/*.puml`, `media/class.*.png` and the generated
    Markdown), so that a renamed class leaves nothing behind, then
    `python3 shaclgen.py` (Markdown and `puml/`);
-3. `npx respec --no-sandbox --localhost --src index.html --out public/<version>/index.html`;
+3. `npx respec --no-sandbox --localhost --src index.html --out public/<version>/index.html`
+   (`public/0.4.4/` now; the folders of earlier versions are never written);
 4. strip the `file://` prefixes with `sed -E … > tmp && mv` (the #24 fix);
 5. PlantUML to `media/`; replace `public/<version>/media/` with `media/` and copy
    `template/` into `public/<version>/`;
@@ -154,12 +160,8 @@ One image with every tool, pinned the way the API image is:
 - pandoc 3.8.3 from its GitHub release `.deb`, verified against a SHA-256 in the
   Dockerfile (Debian bookworm ships 2.17, which cannot build the PDF);
 - the PlantUML jar (the version in `package.json` today) at a SHA-256;
-- Python: `html/requirements.in` (`rdflib`), compiled with hashes to
-  `html/requirements.txt` by the same pip-tools setup as `serve_api/`, installed
-  with `--require-hashes` into a virtualenv. Renovate's `pip-compile` pattern and
-  the daily audit gain that file. The dependency register gate (#49, newer than this
-  design) judges `serve_api/` only; the implementation plan settles how it covers
-  this file;
+- Python: rdflib from `serve_api/requirements.txt`, installed with
+  `--require-hashes` into a virtualenv (see "After the first pull request");
 - `npm ci` with `PUPPETEER_SKIP_DOWNLOAD=1` and
   `PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium`, so puppeteer does not download a
   browser at install time.
@@ -199,6 +201,9 @@ touch `html/**`, `rdf/**`, the build files or the workflow:
 4. upload `public/<version>/` as a 30-day artifact, so a reviewer can look at the
    result without building.
 
+The comparison covers the published folders of earlier versions too: a build that
+changed `html/public/0.4.3/` or `serve_api/respec/0.4.3/` fails it.
+
 Pins as elsewhere (checkout, the Docker actions, `persist-credentials: false`,
 read-only token). It is not a required check at first: it needs the network
 (Logius' ReSpec profile, fetched during the render) and is slower than the
@@ -220,19 +225,22 @@ and the fix is to rebuild and commit. The failure message says so.
   approval; it is made here by hand, with the render comparison above as the
   assessment.
 
-### The first baseline
+### The first baseline: the 0.4.4 specification
 
-The pull request regenerates every output once in the container and commits it:
-all PNGs and the PDF.
+The pull request builds 0.4.4 once in the container and commits it:
+`html/public/0.4.4/` and `serve_api/respec/0.4.4/` (new), the top level of
+`serve_api/respec/` (now 0.4.4), and all PNGs in `html/media/`.
 
 **`hasPart` is an arrow to `Rule`** (decided 4 December 2026, and Bas's request):
 `RuleSet --> "0..*" Rule : hasPart` and `Rule --> "0..*" Rule : hasPart`. The fix is
 its own commit, before the baseline is taken, and has two parts:
 
-- **the vocabulary:** `rdfs:range` of `cprmv:hasPart` in `rdf/0.4.3/cprmv.ttl` becomes
+- **the vocabulary:** `rdfs:range` of `cprmv:hasPart` in `rdf/0.4.4/cprmv.ttl` becomes
   `cprmv:Rule`. It says `Rule` or `RuleSet` today, against the property's own
   definition ("the ordered list of Rule's") and against `cprmv:hasPartShape`. The copy
-  the API ships, `serve_api/data/cprmv.ttl`, follows, so this reaches the API image;
+  the API ships for the current version, `serve_api/data/cprmv.ttl`, follows, so this
+  reaches the API image. The frozen `serve_api/data/0.4.3/cprmv.ttl` does not change:
+  `/0.4.3/methods/...` keeps answering what 0.4.3 published;
 - **the generator:** `rdfs:range` is used when the shapes give a property neither a
   class nor a datatype. Restoring the old condition is not enough: it also adds
   `isBasedOn` arrows from `RuleSet` to `Rule` and back, which the shapes exclude.
@@ -245,6 +253,12 @@ Tried on a scratch copy on 4 December 2026, this changes `hasPart` and nothing e
   order of the lines, and `class.RuleSet.puml` in the missing `object "Rule"` line, so
   those two are committed again as generated.
 
+**Properties of the methods get their names in the diagrams** (decided 4 December
+2026, found during #56). 11 method diagrams, such as `class.core-web` and
+`class.rulemethods`, show a property without a name: the generator takes the part
+after `#`, and the URIs of the methods end in `/<name>`. The name becomes the local
+name of the URI, as in the Markdown tables.
+
 In the same commit the generator finds the README of the `open-regels.nl` module. It
 looks for it in `open.regels.nl/` today, so that module's text is missing from
 `modules.md`.
@@ -253,15 +267,61 @@ The test from the first pull request then compares every file with the committed
 and a separate test asserts both arrows, and that `isBasedOn` has none between
 `RuleSet` and `Rule`.
 
-**The correction goes into 0.4.3** (decided 4 December 2026): the vocabulary keeps its
-version, and the published 0.4.3 HTML, diagrams and PDF are replaced. The release
-notes name the change of `rdfs:range`.
+**The correction goes into 0.4.4** (decided 5 December 2026, reversing the decision
+of 4 December to correct the published 0.4.3; #59). The `CHANGELOG.md` entry for
+0.4.4, written at the release, names the change of `rdfs:range`.
 
-**The 25 leftover diagrams are deleted,** with their PNGs in `html/media/` and in the
-built 0.4.3 copies. Earlier versions keep theirs.
+**The 25 leftover diagrams are deleted** from the sources, with their PNGs in
+`html/media/`, so the 0.4.4 build has none. The built copies of 0.4.3 and earlier
+keep theirs.
 
 Bas checks the regenerated PNGs and PDF by eye when he is available; the artifact
 from the workflow is there for that.
+
+### After the first pull request (5 December 2026)
+
+#56 put the generator's tests and refactor on `acc`. In this pull request:
+
+- the output test loses its exceptions: `html/test/expected/`, the three diagrams
+  compared with it, the 25 leftovers and the extra steps in its message and in
+  `html/README.md`. From then on every generated file is compared with the committed
+  one, and the instruction is to run the build;
+- **rdflib in the build image comes from `serve_api/requirements.txt`**, installed
+  with `--require-hashes`, instead of a separate `html/requirements.in`. The generator
+  then runs on exactly the versions the API ships and the tests use, the dependency
+  register gate and Renovate already cover them, and no new file needs a place in
+  the audit. The cost is a larger image, rebuilt when the API's requirements change;
+- `html/full-package.json`, an older copy of the build script that draws only the
+  overview diagram, is removed: `html/build.sh` replaces both;
+- `respec` is the newest release that is at least 14 days old when the lockfile is
+  made (on 5 December that is 37.6.0), measured again against the committed render;
+  pandoc stays at 3.8.3, the version that was measured.
+
+### Vocabulary 0.4.4 (5 December 2026)
+
+0.4.3 is released and frozen (#59); #61 made 0.4.4 the current version, without
+building its specification. This change is where 0.4.4 gets built:
+
+- **Written:** `rdf/0.4.4/cprmv.ttl` and `serve_api/data/cprmv.ttl` (the `hasPart`
+  range), the generated Markdown and diagrams, `html/media/`, `html/public/0.4.4/`,
+  `serve_api/respec/0.4.4/` and the top level of `serve_api/respec/`.
+- **Never written:** `rdf/0.4.0` to `rdf/0.4.3`, `serve_api/data/0.4.3/`,
+  `html/public/0.4.0` to `0.4.3`, `serve_api/respec/0.4.0` to `0.4.3`. The `spec` check
+  holds the built ones to that, and the plan checks all of them before each commit.
+- **`serve_api/data/` stays what `rdf/0.4.4/` defines,** so the next bump can freeze it
+  (`scripts/bump-vocabulary.py` refuses otherwise): the `hasPart` change is made in
+  `rdf/0.4.4/cprmv.ttl` and copied, not edited twice.
+- **The comparison for the render** is 0.4.3's committed HTML with its version
+  numbers replaced: it must differ only in the version, the dates, the `hasPart` rows
+  and the `open-regels.nl` text. The respec upgrade itself must not show.
+- **`publishDate`** (the date in the specification's header) is the date 0.4.4 is
+  published, which is the release that ships it, not the date this pull request is
+  merged. `/bump-release` step 2 then sets it to the release date, rebuilds with
+  `sh scripts/build-spec.sh` on the release branch, and commits the result, which
+  the `spec` check verifies on the release pull request. Until then the built 0.4.4
+  carries the date of this pull request's build, on `acc` only.
+- **`scripts/bump-vocabulary.py`** names `sh scripts/build-spec.sh` as the step left
+  by hand, and the restore-the-arrows note added in #61 goes with the generator fix.
 
 ### Docs
 
@@ -280,5 +340,7 @@ from the workflow is there for that.
 - Vendoring the Logius ReSpec profile (the accepted `missing-integrity` finding on
   `html/index.html:14`). The build still fetches it during the render.
 - Byte-reproducible PDFs.
-- Changing what the build produces, beyond `hasPart` and the leftover diagrams.
+- Changing what the build produces, beyond `hasPart`, the method property names, the
+  `open-regels.nl` README and the leftover diagrams.
+- Rebuilding the specification of 0.4.3 or earlier.
 - Tests for the API (#29).

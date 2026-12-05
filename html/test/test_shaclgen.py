@@ -156,10 +156,38 @@ def test_core_takes_range_classes_from_sh_or(shaclgen):
     assert sorted(classes[core.A].properties[core.p].ranges) == [core.A, core.B]
 
 
-def test_core_ignores_rdfs_range_to_its_own_classes(shaclgen):
+def test_core_uses_rdfs_range_to_its_own_class_when_the_shapes_give_none(shaclgen):
+    """hasPart's case: a shape on the class, without sh:class or sh:datatype."""
     core = shaclgen.CPRMV
-    classes = read_core(shaclgen, "cprmv:p a owl:ObjectProperty ; rdfs:domain cprmv:A ; rdfs:range cprmv:B .")
-    assert classes[core.A].properties[core.p].ranges == []
+    classes = read_core(shaclgen, """
+        cprmv:p a owl:ObjectProperty ; rdfs:domain cprmv:A ; rdfs:range cprmv:B .
+        [] a sh:NodeShape ; sh:targetClass cprmv:A ; sh:property [ sh:path cprmv:p ] .
+    """)
+    prop = classes[core.A].properties[core.p]
+    assert prop.ranges == [core.B]
+    assert prop.cardinality() == "0..*"
+
+
+def test_a_shape_class_wins_over_rdfs_range(shaclgen):
+    """isBasedOn's case: the shape says which class, rdfs:range is broader."""
+    core = shaclgen.CPRMV
+    classes = read_core(shaclgen, """
+        cprmv:p a owl:ObjectProperty ; rdfs:domain cprmv:A ; rdfs:range cprmv:A .
+        [] a sh:NodeShape ; sh:targetClass cprmv:A ; sh:property [ sh:path cprmv:p ; sh:class cprmv:B ] .
+    """)
+    assert classes[core.A].properties[core.p].ranges == [core.B]
+
+
+def test_a_datatype_wins_over_rdfs_range(shaclgen):
+    core = shaclgen.CPRMV
+    classes = read_core(shaclgen, """
+        cprmv:p a owl:ObjectProperty ; rdfs:domain cprmv:A ; rdfs:range cprmv:B .
+        [] a sh:NodeShape ; sh:targetClass cprmv:A ;
+            sh:property [ sh:path cprmv:p ; sh:datatype <http://www.w3.org/2001/XMLSchema#string> ] .
+    """)
+    prop = classes[core.A].properties[core.p]
+    assert prop.ranges == []
+    assert prop.datatype == XSD.string
 
 
 def test_core_keeps_rdfs_range_to_an_outside_class(shaclgen):
@@ -316,3 +344,27 @@ def test_rendering_changes_nothing(shaclgen):
     shaclgen.render_classes(classes, "Title", core)
     shaclgen.render_diagram(classes, cpsv=True, package=True)
     assert classes == before
+
+
+def test_a_method_property_has_its_name_in_the_diagram(shaclgen):
+    """Method URIs end in /<name>, not #<name>."""
+    core = shaclgen.CPRMV
+    has_x = shaclgen.CPRMVMETHODS["hasX"]
+    classes = {core.A: shaclgen.ClassInfo("A", "an A", properties={has_x: shaclgen.Property("hasX", "x")})}
+    lines = shaclgen.render_diagram(classes, only=[core.A], cpsv=False, package=False).split("\n")
+    assert "        hasX" in lines
+
+
+def test_property_name_is_the_fragment_or_the_last_segment(shaclgen):
+    assert shaclgen.property_name(shaclgen.CPRMV.hasPart) == "hasPart"
+    assert shaclgen.property_name(shaclgen.CPRMVMETHODS["hasX"]) == "hasX"
+    assert shaclgen.property_name(shaclgen.URIRef(f"{shaclgen.CPRMVMETHODS}core-api#url")) == "url"
+
+
+@pytest.mark.parametrize("module, folder", [("open-regels.nl", "open-regels.nl"), ("core-api", "core.api")])
+def test_a_module_readme_is_found(shaclgen, tmp_path, monkeypatch, module, folder):
+    readme = tmp_path / "methods" / folder / "README.md"
+    readme.parent.mkdir(parents=True)
+    readme.write_text("# Title\n\nThe text.\n", encoding="utf-8")
+    monkeypatch.setattr(shaclgen, "RDF_DIR", tmp_path)
+    assert shaclgen.module_readme(module) == "The text.\n"

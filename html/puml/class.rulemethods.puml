@@ -4,7 +4,7 @@
 left to right direction
 
     object "rulemethods" as rulemethods {
-        
+        acknowledged
     }
 
 @enduml

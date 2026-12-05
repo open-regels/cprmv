@@ -51,6 +51,12 @@ All done on 24 November 2026 by the `open-regels` organisation admin.
 | pip-audit                        | `pip-audit==2.10.1` in `dependency-audit.yml` and `ci.yml` (`test` job)                 | 2.10.1  | manual                                           |
 | shellcheck                       | runner-provided in `ci.yml` (`test` job); **not pinned**                                | runner  | exception: ubuntu-24.04 ships it, and CI only lints; the local check uses `koalaman/shellcheck:v0.11.0` |
 | Python base image                | `python:3.14-bookworm@sha256:fbaf91204f2758a70a7f7d6cf3c2871851227152a54e6a7b5b59941c4566b6b5` in `serve_api/Dockerfile` line 1 and `PY_IMAGE` in `serve_api/Makefile` | 3.14-bookworm | Renovate, both files in one pull request (see below) |
+| Specification build image        | `node:26.14.0-bookworm@sha256:9f86aa4ebc43c4d83c6c53ed61ec5b969a5204c6c59af9ff36a1d566b9b6218f` in `html/build.Dockerfile` line 1 | 26.14.0 | Renovate (`docker:pinDigests`; the docker manager matches `*.Dockerfile`) |
+| pandoc (specification build)     | `pandoc-3.8.3-1-<arch>.deb`, `sha256sum -c` against `d7fac78b58b8c8da39254955eff321233ab97d74e8b2d461c0f0719a1fb5f357` (amd64) or `566334d71769d15dfabf6514882ad6a41d57c0400ded1b6677bd72de7ec66a3d` (arm64, Apple Silicon) in `html/build.Dockerfile` | 3.8.3   | manual; URL and both checksums change together |
+| PlantUML (specification build)   | `plantuml-epl-1.2026.2.jar`, `sha256sum -c` against `263240cea1166eebc404dc6f8f5bb868ae0b74cc45f5a3aada3df6e764bfa92b` in `html/build.Dockerfile` | 1.2026.2 | manual; URL and checksum change together |
+| rdflib (specification build)     | the `rdflib` and `pyparsing` entries of `serve_api/requirements.txt`, with their hashes, read by `html/build.Dockerfile` | as the API | follows the API's requirements |
+| ReSpec build toolchain           | `html/package-lock.json` (`respec` `^37.6.0`, `engines.node >=26`), installed with `npm ci` by `html/build.sh` | 37.6.0  | Renovate (npm); audited daily (see "Dependency audit rule") |
+| Debian packages of the build image | Chromium, Java, Graphviz, TeX Live, librsvg from the pinned base's apt sources; **not version-pinned** | bookworm | exception: they are fetched when the image layer is built, so a cached layer (in CI's cache or on a developer's machine) keeps the versions it first got until the Dockerfile or the base digest changes. A local and a CI build can then differ; the `spec` check reports that as drift |
 | GitLab Pages image               | `node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5` in `.gitlab-ci.yml` | 26 (LTS) | Renovate (`gitlabci` manager, `docker:pinDigests`) |
 | Caddy image                      | `caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0` in `deployment/vm/{acc,stable}/compose.yml`, one Renovate PR moves both (same depName) (released 2026-11-05) | 2.11.9  | Renovate (`docker-compose` manager, `docker:pinDigests`) |
 | Python dependencies              | `serve_api/requirements.txt` and `requirements-dev.txt`, `--generate-hashes`                | -       | Renovate (`pip_requirements` per package, `pip-compile` weekly lock-file maintenance); the `audit` drift check rejects an inconsistent bump |
@@ -104,8 +110,9 @@ Dashboard approval) needs the requirements recompiled on the new Python
 | `requirements-review` | `zizmor.yml`        | The register gate (see "Dependency register gate"): script tests and the register's shape on every run; on a pull request that changes `serve_api/requirements.txt`, `requirements-dev.txt`, `pyproject.toml` or `dependency-register.json`, the requirements diff, new direct dependencies against the register, and the 14-day cooldown. One comment (`<!-- requirements-review -->`), posted by `requirements-review-comment`. Required once the owner has added it (see "Branch rulesets") |
 | `dependency-review` | `dependency-review.yml` | Quarterly (2 January, April, July, October), on demand, and on a pull request that changes the review, the gate scripts, their tests, the register or the serve_api requirements (no issue is opened then): the evidence for every direct dependency, opened as one issue per quarter labelled `dependencies`; not a merge check |
 | `scan`             | `semgrep.yml`          | Semgrep Code and Supply Chain                                                                                                  |
-| `dependency-audit` | `dependency-audit.yml` | Daily `pip-audit` of `acc` and `main`; not a merge check. Also runs on a pull request that changes the audit itself            |
+| `dependency-audit` | `dependency-audit.yml` | Daily `pip-audit` of the Python requirements and `npm audit` of `html/package-lock.json` (the ReSpec build toolchain), on `acc` and `main`; not a merge check. Also runs on a pull request that changes the audit or that lockfile, but still audits `acc` and `main`, not the pull request's own lockfile |
 | `test`             | `ci.yml`               | `py_compile`, import, `pytest`, the specification generator's tests (`html/test`), shellcheck, bats                                                                             |
+| `spec`             | `spec.yml`             | Not a required check yet. On a pull request or push that touches the specification: builds it with `sh scripts/build-spec.sh` in the pinned image and fails when the result differs from what is committed (PDFs aside), or when the build wrote an earlier version's folder; keeps the built specification as the `specification` artifact |
 | `release-sbom`     | `sbom.yml`             | Not a required check. Tests the SBOM script; on push to `main` the release in `serve_api/RELEASE` must exist and have its SBOM; on a pull request that changes it, it must match `requirements.txt`; uploads the SBOM as a 90-day artifact |
 | `build`            | `ci.yml`               | Image build and `/health` smoke test; read-only token, runs on pull requests too                                       |
 | `publish`          | `ci.yml`               | Push to `acc` or `main` only: push to GHCR (tags `sha-<commit>` and `acc`; on `main` `sha-<commit>`, `stable`, `<version>` from `serve_api/pyproject.toml` and `vYYYY.MM.N` from `serve_api/RELEASE`), verify the pushed digest, attest provenance; the only job with write permissions |
@@ -114,7 +121,7 @@ Dashboard approval) needs the requirements recompiled on the new Python
 The shell scripts are shellchecked and tested with bats-core in `test`:
 `scripts/ci-tier.sh` (the branch to tier mapping), `scripts/read-release.sh` (reads and validates
 `serve_api/RELEASE` for `build` and `publish`), `scripts/read-version.sh` (reads and validates the version in
-`serve_api/pyproject.toml` for the image's label and the `<version>` tag), `scripts/wait-for-deploy.sh` (the `deploy` poll), `scripts/smoke-health.sh`
+`serve_api/pyproject.toml` for the image's label and the `<version>` tag), `scripts/audit-requirements.sh` and `scripts/audit-npm-lock.sh` (the daily audit; their tests query the advisory databases), `scripts/wait-for-deploy.sh` (the `deploy` poll), `scripts/smoke-health.sh`
 (the `/health` check of the built image, run in `build` and, on the pushed digest, in `publish`) and
 `deployment/vm/reconciler/reconcile.sh` (the reconciler on the VM).
 
@@ -298,9 +305,11 @@ merges stop until the repository owner edits the rulesets.
 
 ## Dependency audit rule
 
-The audit runs `pip-audit` over the pinned requirements, on `acc` and `main`, every
-day at 05:17 UTC and on demand (`scripts/audit-requirements.sh`). It opens, updates
-and closes a tracking issue labelled `security` and `ci`.
+The audit runs `pip-audit` over the pinned requirements
+(`scripts/audit-requirements.sh`) and `npm audit` over the ReSpec build's lockfile
+(`scripts/audit-npm-lock.sh`), on `acc` and `main`, every day at 05:17 UTC and on
+demand. It opens, updates and closes one tracking issue ("Daily dependency audit:
+failing advisory") labelled `security` and `ci`.
 
 - **Shipped (`serve_api/requirements.txt`): any known advisory fails.** `pip-audit`
   does not grade severity, so this is stricter than lvg's high/critical rule.
@@ -310,6 +319,14 @@ and closes a tracking issue labelled `security` and `ci`.
 - **The audit failing to run is a failure** (exit 2), never "clean": a package
   `pip-audit` skips in the shipped file, empty or unparsable output, or a tool or
   network error.
+- **ReSpec build toolchain (`html/package-lock.json`): high and critical fail,
+  moderate and low are reported.** It is not shipped (the specification is committed
+  as built HTML), but `sh scripts/build-spec.sh` installs and runs it on the machine
+  that builds the specification, so the lvg rule applies. `npm audit
+  --package-lock-only` reads the lockfile and installs nothing; npm is the one on the
+  runner image, not pinned, as for shellcheck. The same exit rules apply: a missing
+  lockfile or an unparsable report is a failure. There is no accepted list for npm:
+  a high advisory is fixed, or this rule is changed here.
 - **Accepted advisories** are listed one ID per line in
   `scripts/pip-audit-accepted.txt` and passed to `pip-audit` as `--ignore-vuln`.
   Each needs a row in the table below.
@@ -345,7 +362,11 @@ and `main` at `502a351`.
   `ruff format` here would rewrite most of `serve_api/` in one go; that is the
   maintainer's call, not a side effect of this work.
 - **Registry signatures.** `npm audit signatures` has no PyPI equivalent in general
-  use; hashes are what Python offers, and they are required.
+  use; hashes are what Python offers, and they are required. For the ReSpec build
+  toolchain in `html/`, `audit`'s `npm ci --dry-run` and registry signature check
+  are not adopted either (the remaining item of #21): the `spec` check runs `npm ci`
+  from the lockfile on every change to the specification, which fails on a lockfile
+  that does not match, and the daily `npm audit` covers advisories.
 - **`check-supply-chain`.** lvg's script that checks the pin register against the
   workflows is Node. Porting it is a follow-up; until then the register is kept by
   hand, as lvg's was before the script.

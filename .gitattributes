@@ -18,3 +18,13 @@ deployment/vm/stable/compose.yml text eol=lf
 scripts/*.py text eol=lf
 scripts/test/*.py text eol=lf
 docs/sbom/*.json text eol=lf
+# Written by html/shaclgen.py in the build container, with LF: without this, Git for
+# Windows lists every one as modified after a build (sh scripts/build-spec.sh).
+html/puml/*.puml text eol=lf
+html/ch03.md text eol=lf
+html/methods.md text eol=lf
+html/modules.md text eol=lf
+html/api.md text eol=lf
+# Committed with CRLF in html/template/ since the start, and copied byte for byte into
+# every built version by html/build.sh: no conversion, so all copies stay identical.
+fixup.js -text
