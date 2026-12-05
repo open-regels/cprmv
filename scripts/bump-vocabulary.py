@@ -21,8 +21,8 @@ From the repository root, this:
 
 Every check is made before anything is written; if the generator fails after
 all, the script says what was written and how to finish or undo it. Left by
-hand: publishDate in html/js/config.js and the ReSpec build, at publication, and
-the CHANGELOG.md entry at the release.
+hand: publishDate in html/js/config.js and the ReSpec build (sh
+scripts/build-spec.sh), at publication, and the CHANGELOG.md entry at the release.
 
 Standard library only: the requirements-review job tests it with nothing else
 installed. shaclgen.py, which it runs, needs rdflib.
@@ -38,18 +38,15 @@ VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 METHOD_FILES = ("cprmvmethods.ttl", "cprmv.ttl")
 CONFIG_JS = "html/js/config.js"
 
-# Where a version is written: (file, what, pattern whose group 1 is the version,
-# required). The first match in the file is the one read and set.
+# Where a version is written: (file, what, pattern whose group 1 is the version).
+# The first match in the file is the one read and set.
 PLACES = (
-    ("serve_api/pyproject.toml", "version", r'^version = "([^"\n]*)"', True),
-    ("html/package.json", "version", r'^\s*"version":\s*"([^"\n]*)"', True),
-    ("html/package.json", "main", r'^\s*"main":\s*"([^"\n]*)"', True),
-    (CONFIG_JS, "publishVersion", r'\bpublishVersion:\s*"([^"\n]*)"', True),
+    ("serve_api/pyproject.toml", "version", r'^version = "([^"\n]*)"'),
+    ("html/package.json", "version", r'^\s*"version":\s*"([^"\n]*)"'),
+    ("html/package.json", "main", r'^\s*"main":\s*"([^"\n]*)"'),
+    (CONFIG_JS, "publishVersion", r'\bpublishVersion:\s*"([^"\n]*)"'),
     ("html/js/organisation-config.js", "link to the standard",
-     r'standaarden\.open-regels\.nl/standards/cprmv/([^/"\n]*)/', True),
-    # Removed by the container build (#41); set while it exists.
-    ("html/full-package.json", "version", r'^\s*"version":\s*"([^"\n]*)"', False),
-    ("html/full-package.json", "main", r'^\s*"main":\s*"([^"\n]*)"', False),
+     r'standaarden\.open-regels\.nl/standards/cprmv/([^/"\n]*)/'),
 )
 # Files in which every whole version is replaced, as in the vocabulary.
 RENUMBERED = ("serve_api/test/cprmvmethods.test.ttl",)
@@ -75,11 +72,10 @@ def replace_version(text, old, new):
 def current_versions(repo):
     """The version in each place, and the highest rdf/<version>/; None where there is none."""
     versions = {}
-    for path, what, pattern, required in PLACES:
+    for path, what, pattern in PLACES:
         file = repo / path
         if not file.exists():
-            if required:
-                versions[f"{path} ({what})"] = None
+            versions[f"{path} ({what})"] = None
             continue
         match = re.search(pattern, file.read_text(encoding="utf-8"), re.MULTILINE)
         versions[f"{path} ({what})"] = match.group(1) if match else None
@@ -200,10 +196,8 @@ def freeze_methods(repo, old):
 
 def set_versions(repo, old, new):
     """The new version in every place, and in the renumbered files."""
-    for path, _, pattern, _ in PLACES:
+    for path, _, pattern in PLACES:
         file = repo / path
-        if not file.exists():
-            continue
         text = file.read_bytes().decode("utf-8")
         match = re.search(pattern, text, re.MULTILINE)
         if match and match.group(1) == old:
@@ -273,11 +267,11 @@ def main(argv, repo, run=subprocess.run):
     print(f"Vocabulary {old} -> {new}:")
     print(f"  rdf/{new}/ copied from rdf/{old}/, {len(changed)} files renumbered")
     print(f"  serve_api/data/{old}/ holds the method knowledge of {old}")
-    print("  the version set in " + ", ".join(dict.fromkeys(p for p, *_ in PLACES if (repo / p).exists())))
+    print("  the version set in " + ", ".join(dict.fromkeys(p for p, *_ in PLACES)))
     print("  serve_api/data/ and the specification's Markdown and diagrams regenerated")
     print(f"  in {CONFIG_JS}, {old} is now the previous publication")
-    print(f"Left by hand: publishDate in {CONFIG_JS} and the ReSpec build of {new}, at publication;")
-    print("and the CHANGELOG.md entry at the release.")
+    print(f"Left by hand: publishDate in {CONFIG_JS} and the ReSpec build of {new}")
+    print("(sh scripts/build-spec.sh), at publication; and the CHANGELOG.md entry at the release.")
     return 0
 
 

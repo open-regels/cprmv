@@ -206,13 +206,6 @@ def test_all_places_name_the_new_version(fake_repo):
     assert "1.2.3" not in fixture and "cprmv/1.2.4#" in fixture
 
 
-def test_an_optional_place_is_set_when_it_exists(fake_repo):
-    write(fake_repo / "html/full-package.json", PACKAGE_JSON)
-    assert B.main(["1.2.4"], fake_repo, run=no_generator([])) == 0
-    package = json.loads((fake_repo / "html/full-package.json").read_text(encoding="utf-8"))
-    assert (package["version"], package["main"]) == ("1.2.4", "1.2.4")
-
-
 def test_data_is_regenerated_as_make_methods_does(fake_repo):
     assert B.main(["1.2.4"], fake_repo, run=no_generator([])) == 0
     data = fake_repo / "serve_api/data"
@@ -241,7 +234,7 @@ def test_the_closing_message_names_what_is_left(fake_repo, capsys):
     B.main(["1.2.4"], fake_repo, run=no_generator([]))
     out = capsys.readouterr().out
     assert "1.2.3 -> 1.2.4" in out
-    assert "CHANGELOG.md" in out and "ReSpec" in out
+    assert "CHANGELOG.md" in out and "ReSpec" in out and "sh scripts/build-spec.sh" in out
 
 
 def test_a_second_run_changes_nothing(fake_repo):
