@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from fastmcp import FastMCP
-from fastapi import FastAPI, Depends, Request as FastAPIRequest
+from fastapi import FastAPI, Depends, HTTPException, Request as FastAPIRequest
 from fastapi.security import APIKeyHeader
 from rdflib import Graph, BNode, URIRef
 from rdflib.term import Literal
@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 from urllib.parse import urlsplit
 from urllib.error import URLError
 from lxml import etree
+import re
 import shutil
 import ssl
 import tempfile
@@ -33,6 +34,8 @@ from starlette.datastructures import Headers
 
 import locale
 from .utils.constants import (
+    VERSION,
+    method_namespaces,
     CPRMV,
     CPRMVMETHODS,
     CPRMVSERVE,
@@ -91,7 +94,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="CPRMV Rules Serve API",
     description="This API allows fetching CPRMV RuleSets from acknowledged publication methods part of the CPRMV Instruments catalog configured for this CPRMV API instance. See the CPRMV project website for more information (The link below links to the ReSpec documentation for CPRMV)",
-    version="0.4.3",
+    version=VERSION,
     lifespan=lifespan,
     contact={
         "name": "CPRMV project",
@@ -117,6 +120,26 @@ def set_CPRMVMETHODSKG(path, additive=True):
 
 set_CPRMVMETHODSKG("./data/cprmvmethods.ttl", False)
 set_CPRMVMETHODSKG("./data/cprmv.ttl", True)
+
+def load_frozen_methods(data_dir):
+    """The method knowledge of every released version, one graph per version.
+
+    A method IRI such as https://cprmv.open-regels.nl/0.4.3/methods/bwb is part of a
+    published vocabulary, so it keeps resolving after a new version, to what its
+    own version published. data/<version>/ holds that version's cprmvmethods.ttl
+    and cprmv.ttl, frozen by scripts/bump-vocabulary.py when the version was
+    replaced. The current version is answered from CPRMVMETHODS_KG.
+    """
+    frozen = {}
+    for folder in sorted(Path(data_dir).iterdir()):
+        if folder.is_dir() and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", folder.name) and folder.name != VERSION:
+            graph = Graph()
+            graph.parse(folder / "cprmvmethods.ttl", format="turtle")
+            graph.parse(folder / "cprmv.ttl", format="turtle")
+            frozen[folder.name] = graph
+    return frozen
+
+FROZEN_METHODS = load_frozen_methods("./data")
 
 app.SSL_CONTEXT = SSL_CONTEXT
 
@@ -169,19 +192,28 @@ app.mount("/respec", StaticFiles(directory="respec", html=True, follow_symlink=T
 # endpoint for retrieving all information on CPRMV Methods and CPRMV itself
 # which can be combined with information retrieved through the /rules endpoint
 # also, a method name can be given (as defined in wither cprmvmethods or cprmv-serve namespaces) to get only the RDF knowledge for that given method
+# /<version>/methods/<name> answers for the current version and for every
+# released version in FROZEN_METHODS, each from its own definitions. Any other
+# version, or a name whose IRI does not occur in that version's knowledge, is 404.
 @app.get("/methods")
-@app.get("/0.4.3/methods/{method_name}")
-def methods(method_name: str | None = None, format: str = "json-ld"):
+@app.get("/{version}/methods/{method_name}")
+def methods(version: str | None = None, method_name: str | None = None, format: str = "json-ld"):
     if format in ["json-ld", "xml", "turtle", "ttl", "n3", "turtle2"]:
-        g = Graph()
-        if method_name is not None:
-            if method_name.startswith('core'):
-                m = app.cprmvsettings["CPRMVMETHODS_KG"].value(predicate=RDF.type, object=CPRMVSERVE[method_name])
-            else:
-                m = app.cprmvsettings["CPRMVMETHODS_KG"].value(predicate=RDF.type, object=CPRMVMETHODS[method_name])
-            g = iterative_cbd(app.cprmvsettings["CPRMVMETHODS_KG"], m)
+        if version is None or version == VERSION:
+            kg = app.cprmvsettings["CPRMVMETHODS_KG"]
+        elif version in FROZEN_METHODS:
+            kg = FROZEN_METHODS[version]
         else:
-            g = app.cprmvsettings["CPRMVMETHODS_KG"]
+            raise HTTPException(status_code=404, detail=f"version {version} is not served")
+        if method_name is not None:
+            serve_ns, methods_ns = method_namespaces(version)
+            iri = serve_ns[method_name] if method_name.startswith('core') else methods_ns[method_name]
+            if (iri, None, None) not in kg and (None, None, iri) not in kg:
+                raise HTTPException(status_code=404, detail=f"no method {method_name} in version {version}")
+            m = kg.value(predicate=RDF.type, object=iri)
+            g = iterative_cbd(kg, m)
+        else:
+            g = kg
         return PlainTextResponse(g.serialize(format=format))
 
 @app.get("/rules/{rule_id_path}")

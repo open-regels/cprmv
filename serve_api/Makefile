@@ -4,11 +4,14 @@ install:
 	pip install pip-tools==7.6.2
 	pip install -r requirements-dev.txt
 
+# The API's version, [project] version in pyproject.toml (the one place it is written).
+VERSION := $(shell python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+
 methods:
-	cp ../rdf/0.4.3/cprmv.ttl ./data/
-	cp ../rdf/0.4.3/cprmvmethods.ttl ./data/
-	ls ../rdf/0.4.3/methods/*/method.ttl | xargs cat >> ./data/cprmvmethods.ttl
-	cp ../rdf/0.4.3/methods/*/*.xsl ./data
+	cp ../rdf/$(VERSION)/cprmv.ttl ./data/
+	cp ../rdf/$(VERSION)/cprmvmethods.ttl ./data/
+	ls ../rdf/$(VERSION)/methods/*/method.ttl | xargs cat >> ./data/cprmvmethods.ttl
+	cp ../rdf/$(VERSION)/methods/*/*.xsl ./data
 
 # Recompile the hashed requirements (Linux container, as CI does).
 deps: deps-linux

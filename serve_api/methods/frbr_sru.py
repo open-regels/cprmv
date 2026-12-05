@@ -7,11 +7,11 @@ from urllib.error import URLError
 import tempfile
 from lxml import etree
 from parse import parse
-from utils.constants import CPRMV, CPRMVSERVE
+from utils.constants import CPRMV, CPRMVSERVE, CPRMVMETHODS
 from rdflib import Namespace
 import os
 
-FRBR_SRU = Namespace("https://cprmv.open-regels.nl/0.4.3/methods/frbr-sru/")
+FRBR_SRU = Namespace(f"{CPRMVMETHODS}frbr-sru/")
 
 class frbr_sru(core_web):
 
