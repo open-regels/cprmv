@@ -5,7 +5,7 @@ from OrganisationRegister import AcknowledgedOrganisation
 from core_json import core_json
 from rdflib import Graph, URIRef, Literal, BNode
 from rdflib.namespace import RDF
-from utils.constants import CPSV, CPRMV
+from utils.constants import CPSV, CPRMV, CPRMVMETHODS
 
 class dso(core_api, sttr):
 
@@ -77,4 +77,4 @@ class dso_service_register(ServiceRegister, core_api, core_json):
         return []
 
     def determin_method(self, json_data, publication):
-        return URIRef("https://cprmv.open-regels.nl/0.4.3/methods/dso-service-register")
+        return CPRMVMETHODS["dso-service-register"]

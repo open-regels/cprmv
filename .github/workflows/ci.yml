@@ -107,6 +107,12 @@ jobs:
         # the first one. Fails the job on a malformed value, before anything is
         # written to $GITHUB_OUTPUT. /health reports it as "release".
         run: bash scripts/read-release.sh >> "$GITHUB_OUTPUT"
+      - name: Resolve the version
+        id: version
+        # The API's version, [project] version in serve_api/pyproject.toml: the
+        # image's version label, and on stable the :<version> tag. Validated as
+        # MAJOR.MINOR.PATCH before anything is written to $GITHUB_OUTPUT.
+        run: bash scripts/read-version.sh >> "$GITHUB_OUTPUT"
       - name: Set up Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build, loaded locally for the smoke test
@@ -119,6 +125,7 @@ jobs:
             BUILD_SHA=${{ github.sha }}
             BUILD_RUN=${{ github.run_number }}
             BUILD_RELEASE=${{ steps.release.outputs.release }}
+            VERSION=${{ steps.version.outputs.version }}
           cache-from: type=gha
           # Only pushes write the cache, so a pull request cannot poison it.
           cache-to: ${{ github.event_name == 'push' && 'type=gha,mode=max' || '' }}
@@ -161,27 +168,26 @@ jobs:
         # the first one. Fails the job on a malformed value, before anything is
         # written to $GITHUB_OUTPUT. /health reports it as "release".
         run: bash scripts/read-release.sh >> "$GITHUB_OUTPUT"
+      - name: Resolve the version
+        id: version
+        # The API's version, [project] version in serve_api/pyproject.toml: the
+        # image's version label, and on stable the :<version> tag. Validated as
+        # MAJOR.MINOR.PATCH before anything is written to $GITHUB_OUTPUT.
+        run: bash scripts/read-version.sh >> "$GITHUB_OUTPUT"
       - name: Resolve the image tags
         id: tags
         env:
           SHA: ${{ github.sha }}
           TIER: ${{ steps.tier.outputs.tier }}
           RELEASE: ${{ steps.release.outputs.release }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           tags="$IMAGE:sha-$SHA
           $IMAGE:$TIER"
           if [ "$TIER" = stable ]; then
-            # The vocabulary version, from [project] in pyproject.toml.
-            version=$(python3 -c "import tomllib; print(tomllib.load(open('serve_api/pyproject.toml', 'rb'))['project']['version'])")
-            # Whole-string match: a line-by-line grep would let a value with
-            # embedded newlines inject lines into $GITHUB_OUTPUT. Validated
-            # before anything is written to it.
-            if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              echo "::error::serve_api/pyproject.toml version is not MAJOR.MINOR.PATCH" >&2
-              exit 1
-            fi
+            # The version, validated by "Resolve the version".
             tags="$tags
-          $IMAGE:$version"
+          $IMAGE:$VERSION"
             # The release number, validated by "Resolve the release"; absent
             # before the first release.
             if [ -n "$RELEASE" ]; then
@@ -217,6 +223,7 @@ jobs:
             BUILD_SHA=${{ github.sha }}
             BUILD_RUN=${{ github.run_number }}
             BUILD_RELEASE=${{ steps.release.outputs.release }}
+            VERSION=${{ steps.version.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Verify the pushed image

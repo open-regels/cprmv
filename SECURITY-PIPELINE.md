@@ -113,7 +113,8 @@ Dashboard approval) needs the requirements recompiled on the new Python
 
 The shell scripts are shellchecked and tested with bats-core in `test`:
 `scripts/ci-tier.sh` (the branch to tier mapping), `scripts/read-release.sh` (reads and validates
-`serve_api/RELEASE` for `build` and `publish`), `scripts/wait-for-deploy.sh` (the `deploy` poll), `scripts/smoke-health.sh`
+`serve_api/RELEASE` for `build` and `publish`), `scripts/read-version.sh` (reads and validates the version in
+`serve_api/pyproject.toml` for the image's label and the `<version>` tag), `scripts/wait-for-deploy.sh` (the `deploy` poll), `scripts/smoke-health.sh`
 (the `/health` check of the built image, run in `build` and, on the pushed digest, in `publish`) and
 `deployment/vm/reconciler/reconcile.sh` (the reconciler on the VM).
 
