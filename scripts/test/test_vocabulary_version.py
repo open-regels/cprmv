@@ -29,3 +29,13 @@ def test_every_frozen_methods_folder_is_a_released_version():
         assert (REPO / "rdf" / folder.name).is_dir(), f"{folder} has no rdf/{folder.name}/"
         assert B.as_tuple(folder.name) <= B.as_tuple(current), f"{folder} is newer than {current}"
         assert sorted(p.name for p in folder.iterdir()) == sorted(B.METHOD_FILES), folder
+
+
+def test_the_previous_publication_is_the_version_before():
+    folders = sorted(
+        (p.name for p in (REPO / "rdf").iterdir() if p.is_dir() and B.VERSION.fullmatch(p.name)),
+        key=B.as_tuple,
+    )
+    config = (REPO / B.CONFIG_JS).read_text(encoding="utf-8")
+    previous = re.search(r'\bpreviousPublishVersion:\s*"([^"]*)"', config).group(1)
+    assert previous == folders[-2], f"{B.CONFIG_JS}: previousPublishVersion {previous}, expected {folders[-2]}"

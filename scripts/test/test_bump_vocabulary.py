@@ -10,6 +10,15 @@ spec = importlib.util.spec_from_file_location("bump_vocabulary", SCRIPT)
 B = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(B)
 
+CONFIG_JS = """var respecConfig = {
+  publishDate: "2026-11-06",
+  publishVersion: "1.2.3",
+
+  previousPublishVersion: "1.2.2",
+  previousPublishDate: "2026-10-02",
+};
+"""
+
 PACKAGE_JSON = """{
   "name": "cprmv-respec",
   "version": "1.2.3",
@@ -33,7 +42,7 @@ def fake_repo(tmp_path):
     r = tmp_path
     write(r / "serve_api/pyproject.toml", '[project]\nname = "cprmv"\nversion = "1.2.3"\ndependencies = ["x==1.2.3"]\n')
     write(r / "html/package.json", PACKAGE_JSON)
-    write(r / "html/js/config.js", 'var respecConfig = {\n  publishVersion: "1.2.3",\n};\n')
+    write(r / "html/js/config.js", CONFIG_JS)
     write(r / "html/js/organisation-config.js",
           '  href: "https://standaarden.open-regels.nl/standards/cprmv/1.2.3/",\n')
     write(r / "serve_api/test/cprmvmethods.test.ttl",
@@ -62,6 +71,14 @@ def tree(root):
 def no_generator(calls):
     def run(cmd, **kwargs):
         calls.append((cmd, kwargs))
+    return run
+
+
+def failing(on):
+    """A run that fails on the call whose command contains on."""
+    def run(cmd, **kwargs):
+        if any(on in str(part) for part in cmd):
+            raise B.subprocess.CalledProcessError(1, cmd)
     return run
 
 
@@ -117,7 +134,7 @@ def test_an_existing_vocabulary_folder_is_not_overwritten(fake_repo):
     assert tree(fake_repo) == before
 
 
-@pytest.mark.parametrize("new", ["1.2", "1.2.4\n", "v1.2.4", "1.2.4.1", ""])
+@pytest.mark.parametrize("new", ["1.2", "1.2.4\n", "v1.2.4", "1.2.4.1", "", "1.2.04", "01.2.4"])
 def test_a_version_that_is_not_x_y_z_is_refused(fake_repo, new):
     before = tree(fake_repo)
     assert B.main([new], fake_repo, run=no_generator([])) == 1
@@ -213,8 +230,8 @@ def test_data_is_regenerated_as_make_methods_does(fake_repo):
 def test_the_generator_is_run_in_html(fake_repo):
     calls = []
     assert B.main(["1.2.4"], fake_repo, run=no_generator(calls)) == 0
-    assert len(calls) == 1
-    cmd, kwargs = calls[0]
+    assert len(calls) == 2  # the check that the generator can run, then the generator
+    cmd, kwargs = calls[-1]
     assert cmd[-1] == "shaclgen.py"
     assert Path(kwargs["cwd"]) == fake_repo / "html"
     assert kwargs.get("check") is True
@@ -232,3 +249,36 @@ def test_a_second_run_changes_nothing(fake_repo):
     after = tree(fake_repo)
     assert B.main(["1.2.4"], fake_repo, run=no_generator([])) == 1
     assert tree(fake_repo) == after
+
+
+def test_the_previous_publication_is_the_old_version(fake_repo):
+    assert B.main(["1.2.4"], fake_repo, run=no_generator([])) == 0
+    config = (fake_repo / "html/js/config.js").read_text(encoding="utf-8")
+    assert 'publishVersion: "1.2.4"' in config
+    assert 'previousPublishVersion: "1.2.3"' in config
+    assert 'previousPublishDate: "2026-11-06"' in config
+    # Set at publication, by hand.
+    assert 'publishDate: "2026-11-06"' in config
+
+
+def test_data_that_differs_from_the_vocabulary_is_refused(fake_repo, capsys):
+    """The frozen copy must be what rdf/<old>/ defines, not stale data."""
+    write(fake_repo / "rdf/1.2.3/methods/beta/method.ttl", "m:beta a m:changed .\n")
+    before = tree(fake_repo)
+    assert B.main(["1.2.4"], fake_repo, run=no_generator([])) == 1
+    assert tree(fake_repo) == before
+    assert "make methods" in capsys.readouterr().err
+
+
+def test_without_a_working_generator_nothing_is_written(fake_repo, capsys):
+    before = tree(fake_repo)
+    assert B.main(["1.2.4"], fake_repo, run=failing("import rdflib")) == 1
+    assert tree(fake_repo) == before
+    assert "rdflib" in capsys.readouterr().err
+
+
+def test_a_generator_that_fails_says_the_bump_is_incomplete(fake_repo, capsys):
+    assert B.main(["1.2.4"], fake_repo, run=failing("shaclgen.py")) == 1
+    err = capsys.readouterr().err
+    assert "incomplete" in err
+    assert "python shaclgen.py" in err and "git restore" in err and "rdf/1.2.4" in err

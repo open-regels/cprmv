@@ -261,7 +261,9 @@ python scripts/bump-vocabulary.py <new version>
 ```
 
 It refuses, before writing anything, unless every place agrees on the current
-version and the new one is higher. Then it:
+version, the new one is higher, `serve_api/data/` is what `rdf/<old>/` defines (run
+`make methods` first if not) and Python can import rdflib, which the generator
+needs. Then it:
 
 - copies `rdf/<old>/` to `rdf/<new>/` and renumbers it, as static files (whole
   versions only);
@@ -274,9 +276,12 @@ version and the new one is higher. Then it:
 - regenerates `serve_api/data/` (as `make methods` does) and the specification's
   Markdown and diagrams.
 
-Left by hand: the ReSpec build of the new version, and its entry in
-`CHANGELOG.md`, which is written at the release that ships it (`/bump-release`
-step 2). `scripts/test/test_vocabulary_version.py` checks that the places agree.
+In `html/js/config.js` the old version and its `publishDate` become
+`previousPublishVersion` and `previousPublishDate`. Left by hand: the new
+`publishDate` and the ReSpec build, when the new version is published, and its
+entry in `CHANGELOG.md`, which is written at the release that ships it
+(`/bump-release` step 2). `scripts/test/test_vocabulary_version.py` checks that
+the places agree.
 
 ## Contributing
 
