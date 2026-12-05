@@ -56,6 +56,10 @@ jobs:
         # From serve_api/, as GitLab ran them: the tests import ..src.serve.
         working-directory: serve_api
         run: pytest
+      - name: Specification generator tests
+        # html/shaclgen.py must still make the committed diagrams and Markdown of
+        # rdf/. It needs rdflib, which the API's requirements bring.
+        run: python -m pytest html/test
       - name: Shellcheck
         # The version is whatever the ubuntu-24.04 image ships; it is not pinned.
         # git ls-files covers scripts added later without editing this workflow.
