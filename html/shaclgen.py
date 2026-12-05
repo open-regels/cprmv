@@ -119,6 +119,8 @@ class Property:
     min_count: int | None = None
     max_count: int | None = None
     values: list = field(default_factory=list)  # what the class itself has for it
+    # rdfs:range to one of the classes read, used when no shape gives a class or a datatype.
+    declared_ranges: list[URIRef] = field(default_factory=list)
 
     def cardinality(self):
         """Without counts in a shape: optional, and only a property with a range repeats."""
@@ -145,10 +147,10 @@ class ReadRules:
 
     # Read the classes and properties in the CPRMV namespace.
     core_terms: bool
-    # rdfs:range counts when it is NOT one of the classes read (and not from OWL);
-    # when False, only when it is one of them. True came with commit edb6e63, and is why
-    # hasPart has no range: no shape gives it one. To be fixed where the specification
-    # is rebuilt, because it changes the output.
+    # True: an rdfs:range outside the classes read (and not from OWL) counts as it is,
+    # and one of the classes read only when no shape gives the property a class or a
+    # datatype (hasPart's case; the shapes say more precisely what isBasedOn points to).
+    # False: rdfs:range counts only when it is one of the classes read.
     ranges_outside_classes: bool
     # A shape may add a property that has no rdfs:domain among the classes read.
     shapes_add_properties: bool
@@ -241,11 +243,12 @@ def read_properties(graph, classes, rules):
             prop = read_property(graph, uri)
             warn_if_undocumented(uri, prop)
             for range_uri in as_list(graph, graph.value(uri, RDFS.range)):
-                if rules.ranges_outside_classes:
-                    counts = range_uri not in classes and range_uri not in OWL
-                else:
-                    counts = range_uri in classes
-                if counts:
+                if not rules.ranges_outside_classes:
+                    if range_uri in classes:
+                        add_range(prop, range_uri, rules)
+                elif range_uri in classes:
+                    prop.declared_ranges.append(range_uri)
+                elif range_uri not in OWL:
                     add_range(prop, range_uri, rules)
             prop.values = as_list(graph, graph.value(domain, uri))
             classes[domain].properties[uri] = prop
@@ -285,6 +288,11 @@ def read_shapes(graph, classes, rules):
                     for alternative in as_list(graph, alternatives):
                         for uri in graph.objects(alternative, SH["class"]):
                             add_range(prop, uri, rules)
+    for info in classes.values():
+        for prop in info.properties.values():
+            if not prop.ranges and prop.datatype is None:
+                for uri in prop.declared_ranges:
+                    add_range(prop, uri, rules)
 
 
 def read_methods(graph):
@@ -409,14 +417,15 @@ def render_classes(classes, title, namespace):
 
 
 def module_readme(module_name):
-    """The README of a method module without its title, or nothing."""
-    # This misses open-regels.nl, whose folder has a '-'. To be fixed where the
-    # specification is rebuilt: it adds that README to modules.md.
-    readme = RDF_DIR / "methods" / module_name.replace("-", ".") / "README.md"
-    try:
-        return "".join(readme.read_text(encoding="utf-8").splitlines(keepends=True)[2:])
-    except FileNotFoundError:
-        return ""
+    """The README of a method module without its title, or nothing.
+
+    The folder is named as the module (open-regels.nl), or with '.' for '-' (core.api).
+    """
+    for folder in dict.fromkeys((module_name, module_name.replace("-", "."))):
+        readme = RDF_DIR / "methods" / folder / "README.md"
+        if readme.exists():
+            return "".join(readme.read_text(encoding="utf-8").splitlines(keepends=True)[2:])
+    return ""
 
 
 def render_modules(modules, classes, title, namespace):
@@ -434,6 +443,11 @@ def render_modules(modules, classes, title, namespace):
 
 def local_name(uri):
     return split_uri(uri)[1]
+
+
+def property_name(uri):
+    """The name of a property in a diagram: the part after '#', or else after the last '/'."""
+    return uri.fragment or uri.rstrip("/").rsplit("/", 1)[-1]
 
 
 def alias(name):
@@ -467,12 +481,12 @@ def render_diagram(classes, *, only=(), cpsv, package):
         for prop_uri, prop in classes[uri].properties.items():
             if not prop.ranges:
                 datatype = "" if prop.datatype is None else prop.datatype.replace(str(XSD), " : xsd:")
-                lines.append(f"        {prop_uri.fragment}{datatype}")
+                lines.append(f"        {property_name(prop_uri)}{datatype}")
             elif DRAWN_ONLY_FROM.get(prop_uri, uri) == uri:
                 for range_uri in prop.ranges:
                     target = local_name(range_uri)
                     targets.append(target)
-                    arrows.append(f'    {alias(name)} --> "{prop.cardinality()}" {alias(target)} : {prop_uri.fragment}')
+                    arrows.append(f'    {alias(name)} --> "{prop.cardinality()}" {alias(target)} : {property_name(prop_uri)}')
         lines.append("    }")
     names = {local_name(uri) for uri in drawn}
     for target in dict.fromkeys(targets):  # each once, in the order they were met
