@@ -6,6 +6,7 @@ from ..src.serve import app
 from ..src.serve import CPRMV
 from ..src.serve import CPRMVMETHODS
 from ..src.serve import CPRMVSERVE
+from ..src.utils.constants import VERSION
 #from ..src.serve import detect_cprmv_serve_acknowledged_method
 from ..src.serve import load_rule_set
 from ..src.serve import get_rules
@@ -22,7 +23,7 @@ client = TestClient(app)
 def test_get_root():
     response = client.get("/")
     assert response.status_code == 200
-    assert response.json() == {"CPRMV Rules Serve API": "0.4.3"}
+    assert response.json() == {"CPRMV Rules Serve API": VERSION}
 
 HEALTH_ENV = (
     "BUILD_SHA", "BUILD_RUN", "BUILD_RELEASE", "CPRMV_IMAGE_DIGEST", "CPRMV_ENVIRONMENT",
@@ -42,7 +43,7 @@ def test_health_reports_build_and_digest(monkeypatch):
     ]
     assert response.json() == {
         "status": "ok",
-        "version": "0.4.3",
+        "version": VERSION,
         "environment": "acceptance",
         "release": "v2026.11.0",
         "build": {"sha": "abc123", "run": "42"},

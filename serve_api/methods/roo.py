@@ -3,7 +3,7 @@ from core_api import core_api
 from core_json import core_json
 from rdflib import URIRef, BNode
 from rdflib.namespace import RDF
-from utils.constants import CPSV, COREAPI
+from utils.constants import CPSV, COREAPI, CPRMVMETHODS
 
 class roo(OrganisationRegister, core_api, core_json):
 
@@ -11,7 +11,7 @@ class roo(OrganisationRegister, core_api, core_json):
         return AcknowledgedOrganisation()
 
     def determin_method(self, json_data, publication):
-        return URIRef("https://cprmv.open-regels.nl/0.4.3/methods/roo")
+        return CPRMVMETHODS["roo"]
 
     def get_cprmv_rule_set_from_raw_publication(self, g, raw, publication):
         super().get_cprmv_rule_set_from_raw_publication(g, raw, publication)

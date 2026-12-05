@@ -10,7 +10,8 @@ use, adapted to CPRMV and without the changelog machinery: there is no changelog
 entry to author, no scope, no `package.json` to bump. The design is
 `docs/superpowers/specs/2026-11-27-release-versioning-design.md`.
 
-> **Why a release number next to the version.** CPRMV's `version` (0.4.3) is the
+> **Why a release number next to the version.** CPRMV's `version` (in
+> `serve_api/pyproject.toml`) is the
 > **vocabulary version**: it runs through `rdf/<version>/`, the ReSpec, the
 > namespaces, the `/<version>/methods/` route and the image tag `:<version>`.
 > Stable has been released several times at 0.4.3 with different dependencies,
@@ -167,16 +168,31 @@ EXPLICIT=""        # or the number passed to /bump-release
 
 State the number and ask the user to confirm it before going on.
 
-### 2. Ask whether the vocabulary version changes too
+### 2. Check whether the vocabulary version changes too
 
-Ask, and do not assume either way. Usually it does not: most releases carry
-dependency updates, fixes and deployment changes at the same vocabulary version.
+Compare the version on `acc` with the one on `main`:
 
-If it does, **this command does not bump it.** That is a change to the
-vocabulary, the ReSpec and the API's routes and namespaces, with its own pull
-request into `acc` and its own `CHANGELOG.md` entry, made and merged **before**
-step 3. "Releasing" in `README.md` lists every file it touches. Then continue
-here; the release carries it.
+```bash
+git show origin/main:serve_api/pyproject.toml | grep -m1 '^version'
+git show origin/acc:serve_api/pyproject.toml | grep -m1 '^version'
+```
+
+Usually they are the same: most releases carry dependency updates, fixes and
+deployment changes at the same vocabulary version. Say which it is.
+
+**This command never bumps the version.** That is `scripts/bump-vocabulary.py`,
+in its own pull request into `acc` ("Releasing" in `README.md`), merged before
+this release. If the user expected a new version and `acc` does not have it,
+stop.
+
+If `acc` has a new version, this release ships it:
+
+- its ReSpec build must be on `acc` (`serve_api/respec/<version>/`); stop if it is
+  not;
+- its entry in `CHANGELOG.md` is written in step 3, on the release branch: a
+  `**v<version>**` section at the top, in the style of the earlier ones, from the
+  pull requests merged since the previous version. Draft it and have the user
+  confirm it before committing.
 
 ### 3. Prepare the release on `acc`
 
@@ -190,6 +206,9 @@ bash scripts/read-release.sh          # expect: release=vYYYY.MM.N
 
 `read-release.sh` is the check CI runs; run it here so a typo fails now, not in
 `build`.
+
+**If this release ships a new vocabulary version** (step 2), add its
+`CHANGELOG.md` entry now, as confirmed by the user.
 
 **Generate the release SBOM** with the image and the tool CI uses. Both are read
 from the repository rather than written here, because Renovate moves the image
