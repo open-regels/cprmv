@@ -1,7 +1,7 @@
 # Pipeline supply-chain posture
 
 Policy: nothing a pipeline downloads or runs may float. Use a commit hash, digest,
-exact version or package hash wherever one exists. This is `sgort/lvg`'s light
+exact version or package hash wherever one exists. This is `open-regels/lvg`'s light
 pipeline, ported from npm to Python. `acc` is the integration branch and `main` is
 the stable release.
 
@@ -17,6 +17,10 @@ All done on 24 November 2026 by the `open-regels` organisation admin.
   pull request (#3) was closed once `renovate.json` was on `acc`.
 - Dependabot alerts are enabled. Renovate's fast route for security fixes depends
   on them.
+- Secret scanning and push protection are enabled (5 December 2026; they had been
+  off since the repository was set up on GitHub). Transferring the repository to
+  another owner switches both off, so check them after any move:
+  `gh api repos/open-regels/cprmv --jq .security_and_analysis`.
 - `SEMGREP_APP_TOKEN` is set as a repository secret.
 - The issue labels `security` and `ci` exist, for the daily dependency audit.
 - The issue label `dependencies` exists (created 28 November 2026), for the
