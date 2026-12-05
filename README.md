@@ -116,13 +116,31 @@ Windows is rejected.
 
 ### Build the ReSpec
 
-The specification is built in `html/` with `npm run build` (after `npm ci` and
-`npm run get-plantuml` for the PlantUML jar). The build also needs Python, Java and
-pandoc (the build script's `sed -i ''` is macOS syntax; on Linux or Git Bash adapt
-it, see [#24](https://github.com/open-regels/cprmv/issues/24)). It writes the result to
-`html/public/<version>/` and copies it into `serve_api/respec/`, so the API serves
-the same pages. Both are committed: GitLab Pages publishes `html/public` as is and
-does not build.
+From the repository root, on any machine with Docker (Git Bash on Windows too):
+
+```
+sh scripts/build-spec.sh
+```
+
+It builds the image of `html/build.Dockerfile`, which holds every tool the build
+needs at a pinned version (Node, Chromium for ReSpec, Java and PlantUML, pandoc and
+LaTeX for the PDF, rdflib), and runs `html/build.sh` in it as your own user. That
+script installs the npm packages from `html/package-lock.json`, regenerates the
+Markdown and diagrams from `rdf/<version>/` (`html/shaclgen.py`), renders the HTML,
+the diagrams and the PDF, and writes:
+
+- `html/public/<version>/`, which GitLab Pages publishes as is;
+- `serve_api/respec/<version>/` and the top level of `serve_api/respec/`, which the
+  API serves.
+
+`<version>` is the one in `html/package.json`. The folders of earlier versions are
+never written. All of it is committed. The first run builds the image (several
+minutes); after that a build takes under a minute.
+
+The `spec` check (`.github/workflows/spec.yml`) runs the same build on every pull
+request that touches the specification and fails when the result differs from what
+is committed (the PDF aside, which embeds the build time). The built specification
+is kept as the run's `specification` artifact for 30 days.
 
 ### Add or change a method
 
@@ -278,9 +296,10 @@ needs. Then it:
 
 In `html/js/config.js` the old version and its `publishDate` become
 `previousPublishVersion` and `previousPublishDate`. Left by hand: the new
-`publishDate` and the ReSpec build, when the new version is published, and its
-entry in `CHANGELOG.md`, which is written at the release that ships it
-(`/bump-release` step 2). `scripts/test/test_vocabulary_version.py` checks that
+`publishDate` and the ReSpec build (`sh scripts/build-spec.sh`, see "Build the
+ReSpec"), when the new version is published, and its entry in `CHANGELOG.md`; both
+are done at the release that ships it (`/bump-release` steps 2 and 3).
+`scripts/test/test_vocabulary_version.py` checks that
 the places agree.
 
 ## Contributing

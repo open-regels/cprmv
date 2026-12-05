@@ -189,6 +189,8 @@ If `acc` has a new version, this release ships it:
 
 - its ReSpec build must be on `acc` (`serve_api/respec/<version>/`); stop if it is
   not;
+- its `publishDate` is set to the release date in step 3, on the release branch,
+  and the specification rebuilt there;
 - its entry in `CHANGELOG.md` is written in step 3, on the release branch: a
   `**v<version>**` section at the top, in the style of the earlier ones, from the
   pull requests merged since the previous version. Draft it and have the user
@@ -208,7 +210,17 @@ bash scripts/read-release.sh          # expect: release=vYYYY.MM.N
 `build`.
 
 **If this release ships a new vocabulary version** (step 2), add its
-`CHANGELOG.md` entry now, as confirmed by the user.
+`CHANGELOG.md` entry now, as confirmed by the user. Then set `publishDate` in
+`html/js/config.js` to today's date (`YYYY-MM-DD`, the release date) and rebuild:
+
+```bash
+sh scripts/build-spec.sh
+git status --short        # expect: html/js/config.js, html/public/<version>/ and serve_api/respec/ only
+```
+
+Commit the result on the release branch with the rest of the release. The `spec`
+check builds it again on the release pull request and fails if it differs. Stop if
+anything under an earlier version's folder changed.
 
 **Generate the release SBOM** with the image and the tool CI uses. Both are read
 from the repository rather than written here, because Renovate moves the image

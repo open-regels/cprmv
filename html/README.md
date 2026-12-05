@@ -1,14 +1,15 @@
 ## ReSpec template instructies
 
 
-### note for PDF generation (manual for now)
-pandoc index.html -t latex -o cprmv.pdf
+### De specificatie bouwen
+Vanuit de root van de repository, met Docker (ook in Git Bash op Windows):
 
-NB de specificatie wordt niet door een github workflow gebouwd; de tests van `shaclgen.py` draaien wel in CI.
+```
+sh scripts/build-spec.sh
+```
 
-Om de specificatie te builden:
-
-npx respec --localhost --src index.html --out ./static/snapshot.html
+Dit bouwt de image van `build.Dockerfile`, met alle tools op een vaste versie, en draait daarin `build.sh`: de Markdown en diagrammen opnieuw uit `../rdf/<versie>/`, de HTML, de PNG's en de PDF, naar `public/<versie>/` en `../serve_api/respec/`. Zie "Build the ReSpec" in de README in de root.
+De check `spec` in CI bouwt hetzelfde en faalt als het resultaat afwijkt van wat er gecommit is.
 
 ### Tests van shaclgen.py
 `shaclgen.py` maakt de diagrammen in `puml/` en `ch03.md`, `methods.md`, `modules.md` en `api.md` uit `../rdf/<versie>/`.

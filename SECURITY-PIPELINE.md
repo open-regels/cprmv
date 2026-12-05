@@ -51,6 +51,12 @@ All done on 24 November 2026 by the `open-regels` organisation admin.
 | pip-audit                        | `pip-audit==2.10.1` in `dependency-audit.yml` and `ci.yml` (`test` job)                 | 2.10.1  | manual                                           |
 | shellcheck                       | runner-provided in `ci.yml` (`test` job); **not pinned**                                | runner  | exception: ubuntu-24.04 ships it, and CI only lints; the local check uses `koalaman/shellcheck:v0.11.0` |
 | Python base image                | `python:3.14-bookworm@sha256:fbaf91204f2758a70a7f7d6cf3c2871851227152a54e6a7b5b59941c4566b6b5` in `serve_api/Dockerfile` line 1 and `PY_IMAGE` in `serve_api/Makefile` | 3.14-bookworm | Renovate, both files in one pull request (see below) |
+| Specification build image        | `node:26.14.0-bookworm@sha256:9f86aa4ebc43c4d83c6c53ed61ec5b969a5204c6c59af9ff36a1d566b9b6218f` in `html/build.Dockerfile` line 1 | 26.14.0 | Renovate (`docker:pinDigests`; the docker manager matches `*.Dockerfile`) |
+| pandoc (specification build)     | `pandoc-3.8.3-1-amd64.deb`, `sha256sum -c` against `d7fac78b58b8c8da39254955eff321233ab97d74e8b2d461c0f0719a1fb5f357` in `html/build.Dockerfile` | 3.8.3   | manual; URL and checksum change together |
+| PlantUML (specification build)   | `plantuml-epl-1.2026.2.jar`, `sha256sum -c` against `263240cea1166eebc404dc6f8f5bb868ae0b74cc45f5a3aada3df6e764bfa92b` in `html/build.Dockerfile` | 1.2026.2 | manual; URL and checksum change together |
+| rdflib (specification build)     | the `rdflib` and `pyparsing` entries of `serve_api/requirements.txt`, with their hashes, read by `html/build.Dockerfile` | as the API | follows the API's requirements |
+| ReSpec build toolchain           | `html/package-lock.json` (`respec` `^37.6.0`, `engines.node >=26`), installed with `npm ci` by `html/build.sh` | 37.6.0  | Renovate (npm); audited daily (see "Dependency audit rule") |
+| Debian packages of the build image | Chromium, Java, Graphviz, TeX Live, librsvg from the pinned base's apt sources; **not version-pinned** | bookworm | exception: they move with the base digest; the `spec` check fails if their output changes |
 | GitLab Pages image               | `node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5` in `.gitlab-ci.yml` | 26 (LTS) | Renovate (`gitlabci` manager, `docker:pinDigests`) |
 | Caddy image                      | `caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0` in `deployment/vm/{acc,stable}/compose.yml`, one Renovate PR moves both (same depName) (released 2026-11-05) | 2.11.9  | Renovate (`docker-compose` manager, `docker:pinDigests`) |
 | Python dependencies              | `serve_api/requirements.txt` and `requirements-dev.txt`, `--generate-hashes`                | -       | Renovate (`pip_requirements` per package, `pip-compile` weekly lock-file maintenance); the `audit` drift check rejects an inconsistent bump |
@@ -106,6 +112,7 @@ Dashboard approval) needs the requirements recompiled on the new Python
 | `scan`             | `semgrep.yml`          | Semgrep Code and Supply Chain                                                                                                  |
 | `dependency-audit` | `dependency-audit.yml` | Daily `pip-audit` of the Python requirements and `npm audit` of `html/package-lock.json` (the ReSpec build toolchain), on `acc` and `main`; not a merge check. Also runs on a pull request that changes the audit or that lockfile |
 | `test`             | `ci.yml`               | `py_compile`, import, `pytest`, the specification generator's tests (`html/test`), shellcheck, bats                                                                             |
+| `spec`             | `spec.yml`             | Not a required check yet. On a pull request or push that touches the specification: builds it with `sh scripts/build-spec.sh` in the pinned image and fails when the result differs from what is committed (PDFs aside), or when the build wrote an earlier version's folder; keeps the built specification as the `specification` artifact |
 | `release-sbom`     | `sbom.yml`             | Not a required check. Tests the SBOM script; on push to `main` the release in `serve_api/RELEASE` must exist and have its SBOM; on a pull request that changes it, it must match `requirements.txt`; uploads the SBOM as a 90-day artifact |
 | `build`            | `ci.yml`               | Image build and `/health` smoke test; read-only token, runs on pull requests too                                       |
 | `publish`          | `ci.yml`               | Push to `acc` or `main` only: push to GHCR (tags `sha-<commit>` and `acc`; on `main` `sha-<commit>`, `stable`, `<version>` from `serve_api/pyproject.toml` and `vYYYY.MM.N` from `serve_api/RELEASE`), verify the pushed digest, attest provenance; the only job with write permissions |
@@ -314,7 +321,7 @@ failing advisory") labelled `security` and `ci`.
   network error.
 - **ReSpec build toolchain (`html/package-lock.json`): high and critical fail,
   moderate and low are reported.** It is not shipped (the specification is committed
-  as built HTML), but `npm ci && npm run build` installs and runs it on the machine
+  as built HTML), but `sh scripts/build-spec.sh` installs and runs it on the machine
   that builds the specification, so the lvg rule applies. `npm audit
   --package-lock-only` reads the lockfile and installs nothing; npm is the one on the
   runner image, not pinned, as for shellcheck. The same exit rules apply: a missing
@@ -355,7 +362,11 @@ and `main` at `502a351`.
   `ruff format` here would rewrite most of `serve_api/` in one go; that is the
   maintainer's call, not a side effect of this work.
 - **Registry signatures.** `npm audit signatures` has no PyPI equivalent in general
-  use; hashes are what Python offers, and they are required.
+  use; hashes are what Python offers, and they are required. For the ReSpec build
+  toolchain in `html/`, `audit`'s `npm ci --dry-run` and registry signature check
+  are not adopted either (the remaining item of #21): the `spec` check runs `npm ci`
+  from the lockfile on every change to the specification, which fails on a lockfile
+  that does not match, and the daily `npm audit` covers advisories.
 - **`check-supply-chain`.** lvg's script that checks the pin register against the
   workflows is Node. Porting it is a follow-up; until then the register is kept by
   hand, as lvg's was before the script.
