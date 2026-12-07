@@ -6,7 +6,7 @@ through it.
 """
 from rdflib.namespace import RDF
 
-from ...src.serve import app, CPRMV, CPRMVSERVE
+from ...src.serve import app, CPRMV, CPRMVMETHODS, CPRMVSERVE
 
 KG = app.cprmvsettings["CPRMVMETHODS_KG"]
 
@@ -20,3 +20,16 @@ def test_no_core_method_is_named_in_the_cprmv_namespace():
 def test_core_api_and_core_rdf_are_core_web_methods():
     assert (CPRMVSERVE["core-api"], RDF.type, CPRMVSERVE["core-web"]) in KG
     assert (CPRMVSERVE["core-rdf"], RDF.type, CPRMVSERVE["core-web"]) in KG
+
+
+def test_every_method_node_a_method_is_a_of_exists():
+    # cprmvmethods:module only marks a module; it is not a method node.
+    namespaces = (str(CPRMVSERVE), str(CPRMVMETHODS), str(CPRMV))
+    dangling = {
+        (str(method), str(parent))
+        for method, parent in KG.subject_objects(RDF.type)
+        if str(parent).startswith(namespaces)
+        and parent != CPRMVMETHODS.module
+        and (parent, None, None) not in KG
+    }
+    assert dangling == set()

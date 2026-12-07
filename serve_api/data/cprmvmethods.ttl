@@ -209,7 +209,8 @@ cprmvmethods:referencemethods a owl:Class;
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 
-cprmvmethods:regelspraak a cprmv:FormalisationMethod;
+cprmvmethods:regelspraak a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:FormalisationMethod;
     cprmv:id "RegelSpraak"@en;
     cprmv:id "RegelSpraak"@fr;
     cprmv:id "RegelSpraak"@nl;
@@ -226,7 +227,8 @@ It is to some extend analogous to RuleSpeak and defines a controlled Dutch natur
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 
 cprmvmethods:bwb a cprmvmethods:module;
-    a cprmv:AnalysisMethod;
+    a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:AnalysisMethod;
     a cprmv-serve:core-xml;
     cprmv:id "bwb"@nl;
     cprmv:label "BWB (NL)";
@@ -240,7 +242,8 @@ cprmvmethods:bwb a cprmvmethods:module;
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 
-cprmvmethods:catala a cprmv:FormalisationMethod;
+cprmvmethods:catala a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:FormalisationMethod;
     cprmv:id "Catala"@en;
     cprmv:id "Catala"@fr;
     cprmv:id "Catala"@nl;
@@ -285,7 +288,8 @@ core-api:http-method a owl:ObjectProperty;
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 
 cprmv-serve:core-json a cprmvmethods:module;
-    a cprmv:SerialisationMethod;
+    a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:SerialisationMethod;
     cprmv:id "core.json"@nl;
     cprmv:label "CPRMV API - Generic JSON Serialisation Method";
     cprmv:comment "CPRMV API - Generic JSON Serialisation  Method";
@@ -324,7 +328,8 @@ cprmv-serve:sparql-query a owl:ObjectProperty;
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 
-cprmv-serve:core-turtle a cprmv:SerialisationMethod;
+cprmv-serve:core-turtle a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:SerialisationMethod;
     cprmv:id "core.turtle"@nl;
     cprmv:label "CPRMV API - Generic Turtle Serialisation Method";
     cprmv:comment "CPRMV API - Generic Turtle Serialisation  Method".
@@ -337,7 +342,8 @@ cprmv-serve:core-turtle a cprmv:SerialisationMethod;
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
 cprmv-serve:core-web a cprmvmethods:module;
-    a cprmv:PublicationMethod;
+    a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:PublicationMethod;
     cprmv:id "core.web"@nl;
     cprmv:label "CPRMV API - Generic Web Publication Method";
     cprmv:comment "CPRMV API - Generic Web Publication Method";
@@ -358,7 +364,8 @@ cprmv-serve:repository-publication-location-format a owl:ObjectProperty;
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
 cprmv-serve:core-xml a cprmvmethods:module;
-    a cprmv:SerialisationMethod;
+    a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:SerialisationMethod;
     cprmv:id "core.xml"@nl;
     cprmv:label "CPRMV API - Generic XML Serialisation Method";
     cprmv:comment "CPRMV API - Generic XML Serialisation  Method";
@@ -374,7 +381,8 @@ cprmv-serve:xslt a owl:ObjectProperty;
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 
-cprmv-serve:core-yaml a cprmv:SerialisationMethod;
+cprmv-serve:core-yaml a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:SerialisationMethod;
     cprmv:id "core.yaml"@nl;
     cprmv:label "CPRMV API - Generic YAML Serialisation Method";
     cprmv:comment "CPRMV API - Generic YAML Serialisation  Method".
@@ -383,7 +391,8 @@ cprmv-serve:core-yaml a cprmv:SerialisationMethod;
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 
-cprmvmethods:cprmvapi a cprmv:ReferenceMethod;
+cprmvmethods:cprmvapi a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:ReferenceMethod;
     cprmv:id "cprmvapi"@en;
     cprmv:id "cprmvapi"@nl;
     cprmv:comment "CPRMV API functions as a Reference resolver but to enable this harbours it's own way of referencing (rule id path). Also it allows for additional functionality on top of what methods like juriconnect and eli offer";
@@ -394,7 +403,8 @@ cprmvmethods:cprmvapi a cprmv:ReferenceMethod;
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 
 cprmvmethods:cvdr a cprmvmethods:module;
-    a cprmv:AnalysisMethod;
+    a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:AnalysisMethod;
     a cprmv-serve:core-xml;
     cprmv:id "cvdr"@nl;
     cprmv:label "CVDR (NL)";
@@ -409,7 +419,8 @@ cprmvmethods:cvdr a cprmvmethods:module;
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 
 cprmvmethods:dmn13 a cprmvmethods:module;
-    a cprmv:FormalisationMethod;
+    a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:FormalisationMethod;
     a cprmv-serve:core-xml;
     cprmv:id "dmn13"@en;
     cprmv:id "dmn13"@nl;
@@ -450,7 +461,8 @@ cprmvmethods:dso a cprmv-serve:core-api;
         ("x-api-key" "pass_on_from_request")
     ).
 
-cprmvmethods:dso-service-register a cprmv:ServiceRegister;
+cprmvmethods:dso-service-register a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:ServiceRegister;
     a cprmv-serve:core-api;
     a cprmv-serve:core-json;
     cprmv:id "dso-service-register"@nl;
@@ -479,13 +491,15 @@ cprmvmethods:eli a cprmvmethods:module;
         cprmvmethods:elinl
     ).
 
-cprmvmethods:elifmx4 a cprmv:ReferenceMethod;
+cprmvmethods:elifmx4 a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:ReferenceMethod;
     cprmv:id "elifmx4"@en;
     cprmv:id "elifmx4 on EU CELLAR"@nl;
     cprmv:comment "ELI references to Formex 4 documents in EU CELLAR";
     cprmv-serve:reference-format "http://data.europa.eu/eli/{typedoc}/{year}/{naturalnumber}/{start-date}".
 
-cprmvmethods:elinl a cprmv:ReferenceMethod;
+cprmvmethods:elinl a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:ReferenceMethod;
     cprmv:id "elinl"@en;
     cprmv:id "elinl"@nl;
     cprmv:comment "Experimental ELI for BWB and CVDR (Dutch standards)";
@@ -513,7 +527,8 @@ cprmvmethods:eucellar-fmx4 a cprmvmethods:module;
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 
-cprmvmethods:flint a cprmv:AnalysisMethod;
+cprmvmethods:flint a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:AnalysisMethod;
     cprmv:id "Calculemus / FLINT"@en;
     cprmv:id "Calculemus / FLINT"@nl;
     cprmv:comment "zie: https://normativesystems.gitlab.io/knowledge-modeling/documentation-website/docs/"@nl;
@@ -524,7 +539,8 @@ cprmvmethods:flint a cprmv:AnalysisMethod;
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 
 cprmvmethods:fmx4 a cprmvmethods:module;
-    a cprmv:AnalysisMethod;
+    a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:AnalysisMethod;
     a cprmv-serve:core-xml;
     cprmv:id "fmx4"@en;
     cprmv:id "fmx4"@nl;
@@ -613,7 +629,8 @@ cprmvmethods:iou-operaton a cprmvmethods:operaton;
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 
-cprmvmethods:jas a cprmv:AnalysisMethod;
+cprmvmethods:jas a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:AnalysisMethod;
     cprmv:id "Law Analysis / JAS"@en;
     cprmv:id "Wetsanalyse / JAS"@nl;
     cprmv:comment "zie: https://regels.overheid.nl/standaarden/wetsanalyse"@nl.
@@ -623,7 +640,8 @@ cprmvmethods:jas a cprmv:AnalysisMethod;
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 
 cprmvmethods:juriconnect a cprmvmethods:module;
-    a cprmv:ReferenceMethod;
+    a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:ReferenceMethod;
     cprmv:id "juriconnect"@en;
     cprmv:id "juriconnect"@nl;
     cprmv:comment "Juriconnect (not fully supported yet)";
@@ -683,7 +701,8 @@ cprmvmethods:norms-backend.linkeddata.open-regels.nl a cprmvmethods:iou-norms;
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 
-cprmvmethods:openfisca a cprmv:FormalisationMethod;
+cprmvmethods:openfisca a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:FormalisationMethod;
     cprmv:id "OpenFisca"@en;
     cprmv:id "OpenFisca"@fr;
     cprmv:id "OpenFisca"@nl;
@@ -695,9 +714,10 @@ cprmvmethods:openfisca a cprmv:FormalisationMethod;
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 
 cprmvmethods:operaton a cprmvmethods:module;
-    a cprmv-serve:core.web;
+    a cprmv-serve:core-web;
     a cprmvmethods:dmn13;
-    a cprmv:ExecutionMethod;
+    a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:ExecutionMethod;
     cprmv:id "Operaton"@nl;
     cprmv:label "Operaton";
     cprmv:comment "";
@@ -710,8 +730,9 @@ cprmvmethods:operaton a cprmvmethods:module;
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 
 cprmvmethods:regelrecht a cprmvmethods:git;
-    a cprmv:FormalisationMethod;
-    a cprmv:ExecutionMethod;
+    a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:FormalisationMethod;
+    cprmv:methodKind cprmv:ExecutionMethod;
     cprmv:id "RegelRecht git repository"@nl;
     cprmv:label "corpus of RegelRecht Git Repository";
     cprmv:comment "zie https://regelrecht.rijks.app";
@@ -782,7 +803,8 @@ cprmvmethods:register-overheids-organisaties a cprmvmethods:module;
         cprmvmethods:roo-catalogus
     ).
 
-cprmvmethods:roo a cprmv:OrganisationRegister;
+cprmvmethods:roo a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:OrganisationRegister;
     a cprmv-serve:core-api;
     a cprmv-serve:core-json;
     cprmv:id "roo"@en;
@@ -797,7 +819,8 @@ cprmvmethods:roo a cprmv:OrganisationRegister;
         ("Accept" "application/json")
     ).
 
-cprmvmethods:roo-uri a cprmv:OrganisationRegister;
+cprmvmethods:roo-uri a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:OrganisationRegister;
     a cprmv-serve:core-api;
     a cprmv-serve:core-json;
     cprmv:id "roo-uri"@en;
@@ -812,7 +835,8 @@ cprmvmethods:roo-uri a cprmv:OrganisationRegister;
         ("Accept" "application/json")
     ).
 
-cprmvmethods:roo-catalogus a cprmv:OrganisationRegister;
+cprmvmethods:roo-catalogus a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:OrganisationRegister;
     a cprmv-serve:core-api;
     a cprmv-serve:core-json;
     cprmv:id "roo-catalogus"@en;
@@ -832,7 +856,8 @@ cprmvmethods:roo-catalogus a cprmv:OrganisationRegister;
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 
 cprmvmethods:sttr a cprmvmethods:module;
-    a cprmv:FormalisationMethod;
+    a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:FormalisationMethod;
     a cprmv-serve:core-xml;
     cprmv:id "sttr"@en;
     cprmv:id "sttr"@nl;

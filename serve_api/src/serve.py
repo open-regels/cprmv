@@ -36,6 +36,7 @@ from .utils.constants import (
     PATH_DELIMITER,
     RULE_ID_PATH,
 )
+from .utils.method_kinds import stated_method_kinds, unmatched_method_kinds
 
 type Definition = dict[str, Union[str, dict]]
 
@@ -426,6 +427,11 @@ def load_methods():
 # have RuleMethod as base class (indirectly) as value
 app.cprmvmethods = load_methods()
 
+# A Python class that stands for a kind of method (PublicationMethod, ...) whose method
+# lacks that kind in the knowledge graph: reported, not fatal (#69).
+for message in unmatched_method_kinds(app.cprmvsettings["CPRMVMETHODS_KG"], app.cprmvmethods):
+    print(f"Warning: {message}")
+
 # NOTE this depends on supported reference methods which are modular so this python method needs to traverse those
 def detect_cprmv_serve_reference_method_and_transform(reference):
     cprmvMethods = app.cprmvsettings["CPRMVMETHODS_KG"]
@@ -587,12 +593,13 @@ def get_rules(
         # separate CPRMVMETHODS_KG graph). Without them the published Turtle would
         # fail SHACL: RuleSetShape requires cprmv:hasMethod to resolve to a typed
         # cprmv:RuleMethod, and RuleMethodShape requires that method to carry a
-        # cprmv:id. So copy the method's cprmv-vocabulary triples (type/id/comment)
-        # into the output graph and assert the cprmv:RuleMethod type explicitly
-        # (the shapes carry no rdfs:subClassOf entailment, so the specific subtype
-        # alone — e.g. cprmv:AnalysisMethod — is not sufficient). Only the type and
-        # id are copied: cprmv:comment is optional and RuleMethodShape constrains it
-        # to xsd:string, which the language-tagged method comments would violate.
+        # cprmv:id and a cprmv:methodKind. So copy the method's type and id into the
+        # output graph, assert the cprmv:RuleMethod type explicitly (a method that
+        # gets its kind only from the method nodes it is `a` does not state it), and
+        # add its kinds: those it states, or else those of its nearest method nodes
+        # (#69). cprmv:comment is not copied: it is optional and RuleMethodShape
+        # constrains it to xsd:string, which the language-tagged method comments
+        # would violate.
         out = iterative_cbd(g,r) #g.cbd(r)
         methods_kg = app.cprmvsettings["CPRMVMETHODS_KG"]
         for method in set(out.objects(None, CPRMV.hasMethod)):
@@ -600,6 +607,8 @@ def get_rules(
             for p, o in methods_kg.predicate_objects(method):
                 if p in (RDF.type, CPRMV.id):
                     out.add((method, p, o))
+            for kind in stated_method_kinds(methods_kg, method):
+                out.add((method, CPRMV.methodKind, kind))
         result = out.serialize(format=formatarg)
     if (type(result) != str):
         result = json.dumps(result, indent=4, ensure_ascii=False)

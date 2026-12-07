@@ -202,6 +202,11 @@ The API check of the Global Constraints. Expected: 169 (after Task 0) + the new 
 
 `git grep -nE "(Analysis|Formalisation|Serialisation|Codification|Execution|Explanation|Test|Publication|Reference)Method|(Organisation|Service)Register" -- serve_api/src serve_api/methods`: every hit is a Python class name, a comment, a value-list name or a `has_method_kind` call. List any other.
 
+**Found while doing it (7 December 2026):**
+- `operaton` said `a cprmv-serve:core.web` (a dot for the hyphen): a third broken link of the kind Task 0 corrected, found by the start-up check. Corrected here; `test_method_chain.py` now checks every link to a method node.
+- A published RuleSet's method gets `stated_method_kinds`: the kinds it states, or else those of its nearest method nodes. Copying all of `method_kinds` would make `bwb` (a core-xml) a SerialisationMethod too.
+- `/{version}/methods/{name}` answers with a method that is `a <name>`, not with `<name>` itself (`kg.value(predicate=RDF.type, object=iri)`): `/0.4.4/methods/bwb` shows `repository-overheid-nl-bwb`. Existing behaviour, pinned by #29's tests; the route tests planned in Step 1 are dropped. `serve_api/data/0.4.3/` is unchanged, so frozen IRIs answer as before.
+
 - [ ] **Step 6: Stage, hand over, commit after approval**
 
 ```

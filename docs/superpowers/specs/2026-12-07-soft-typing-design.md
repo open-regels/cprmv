@@ -226,8 +226,10 @@ has at least one kind and none has `a cprmv:<kind>` left.
   - `has_method_kind(kg, method, kind) -> bool`.
 - `PublicationMethod.py` uses `has_method_kind(kg, reg, CPRMV.ServiceRegister)` and
   `… CPRMV.OrganisationRegister` instead of the `RDF.type` tests.
-- `serve.py`, publishing a RuleSet: copies `cprmv:methodKind` along with `rdf:type`
-  and `cprmv:id`, so the published Turtle passes the new `RuleMethodShape`. The
+- `serve.py`, publishing a RuleSet: adds the method's kinds along with `rdf:type`
+  and `cprmv:id`, so the published Turtle passes the new `RuleMethodShape`: the
+  kinds it states, or if it states none, those of its nearest method nodes
+  (`stated_method_kinds`). The
   explicit `a cprmv:RuleMethod` stays; the comment above it is updated.
 - **A start-up check** (logged, not fatal): `unmatched_method_kinds(kg,
   methods) -> list[str]` in `method_kinds.py`, called after `load_methods()`.
