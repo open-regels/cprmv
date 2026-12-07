@@ -4,7 +4,11 @@
 #         methods/*/method.ttl and README.md; <version> is the one in package.json.
 # Writes  ch03.md, methods.md, modules.md and api.md, and the PlantUML sources in puml/.
 #
-# It supports RDFS, OWL and SHACL only as far as CPRMV needs. The tests are in test/ and
+# The kinds of RuleMethod and the echelons are SKOS concepts in two concept schemes, not
+# classes (#69): ch03.md ends with a table per scheme, a method is documented with its
+# cprmv:methodKind, and echelons-and-methods.puml draws the concepts.
+#
+# It supports RDFS, OWL, SKOS and SHACL only as far as CPRMV needs. The tests are in test/ and
 # compare the result with the committed files: python -m pytest html/test
 
 import json
@@ -139,6 +143,27 @@ class ClassInfo:
     definition: str | None = None
     parents: list[URIRef] = field(default_factory=list)
     properties: dict[URIRef, Property] = field(default_factory=dict)
+    kinds: list[URIRef] = field(default_factory=list)  # a method's cprmv:methodKind
+
+
+@dataclass
+class Concept:
+    """A concept in a concept scheme: a kind of RuleMethod, or an echelon."""
+
+    label: str | None = None
+    definition: str | None = None
+    broader: list[URIRef] = field(default_factory=list)
+    refines_from: list[URIRef] = field(default_factory=list)
+    refines_towards: list[URIRef] = field(default_factory=list)
+
+
+@dataclass
+class Scheme:
+    """A concept scheme of the vocabulary, with its concepts."""
+
+    label: str | None = None
+    definition: str | None = None
+    concepts: dict[URIRef, Concept] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -314,19 +339,40 @@ def read_methods(graph):
                 info.definition = graph.value(uri, CPRMV.comment, default=local_name)
             if not info.parents:
                 info.parents = list(graph.objects(uri, RDF.type))
+            info.kinds = list(graph.objects(uri, CPRMV.methodKind))
             methods[uri] = info
     return modules, methods
 
 
+def read_schemes(graph):
+    """The concept schemes in the CPRMV namespace, each with its concepts."""
+    schemes = {}
+    for uri in graph.subjects(RDF.type, SKOS.ConceptScheme):
+        if uri not in CPRMV:
+            continue
+        scheme = Scheme(label=last(graph, uri, SKOS.prefLabel), definition=last(graph, uri, SKOS.definition))
+        warn_if_undocumented(uri, scheme)
+        for concept in graph.subjects(SKOS.inScheme, uri):
+            scheme.concepts[concept] = Concept(
+                label=last(graph, concept, SKOS.prefLabel),
+                definition=last(graph, concept, SKOS.definition),
+                broader=list(graph.objects(concept, SKOS.broader)),
+                refines_from=list(graph.objects(concept, CPRMV.refinesFrom)),
+                refines_towards=list(graph.objects(concept, CPRMV.refinesTowards)),
+            )
+        schemes[uri] = scheme
+    return schemes
+
+
 def load_core():
-    """The classes of the CPRMV vocabulary itself."""
+    """The classes of the CPRMV vocabulary itself, and its concept schemes."""
     graph = Graph()
     graph.parse(RDF_DIR / "cprmv.ttl", format="turtle")
     graph.parse(RDF_DIR / "cprmv.shacl.ttl", format="turtle")
     classes = read_classes(graph, CORE_RULES)
     read_properties(graph, classes, CORE_RULES)
     read_shapes(graph, classes, CORE_RULES)
-    return classes
+    return classes, read_schemes(graph)
 
 
 def load_methods():
@@ -396,6 +442,8 @@ def class_section(uri, classes, *, show_unknown_values):
             lines.append(f"subclass of: <a>{parent.fragment}</a>\n\n")
         else:
             lines.append(f"subclass of: [{parent}]({parent})\n\n")
+    for kind in info.kinds:
+        lines.append(f"method kind: <a>{kind.fragment}</a>\n\n")
     caption = f"class diagram {label}"
     lines.append(
         f"<figure id='concepts'><img src='./media/class.{diagram_name(label)}.png' alt='{caption}' />"
@@ -414,6 +462,68 @@ def render_classes(classes, title, namespace):
     """A chapter with the classes in a namespace."""
     sections = [class_section(uri, classes, show_unknown_values=True) for uri in classes if uri in namespace]
     return f"# {title}\n\n\n" + "".join(sections)
+
+
+def concept_label(uri, concepts):
+    if concepts[uri].label is None:
+        raise ValueError(f"{uri} has no skos:prefLabel, so it cannot be documented")
+    return concepts[uri].label
+
+
+def render_schemes(schemes):
+    """A section per concept scheme: a table of its concepts.
+
+    The columns for broader concepts and for the echelons refined from and towards are
+    shown only when a concept of the scheme has them.
+    """
+    every_concept = {uri: c for scheme in schemes.values() for uri, c in scheme.concepts.items()}
+
+    def links(uris):
+        return ", ".join(f"<a>{concept_label(u, every_concept) if u in every_concept else u}</a>" for u in uris)
+
+    text = ""
+    for uri, scheme in schemes.items():
+        concepts = scheme.concepts.values()
+        broader = any(c.broader for c in concepts)
+        refines = any(c.refines_from or c.refines_towards for c in concepts)
+        header = ["Concept"] + (["Broader"] if broader else []) \
+            + (["Refines from", "Refines towards"] if refines else []) + ["Definition"]
+        lines = [f"### <dfn>{uri.fragment}</dfn>\n {scheme.definition}\n\n",
+                 "concepts:\n\n",
+                 "| " + " | ".join(header) + " |",
+                 "|" + " --- |" * len(header)]
+        for concept_uri, concept in scheme.concepts.items():
+            cells = [f"<dfn>{concept_label(concept_uri, every_concept)}</dfn>"]
+            if concept.definition is None:
+                raise ValueError(f"{concept_uri} has no skos:definition, so it cannot be documented")
+            if broader:
+                cells.append(links(concept.broader))
+            if refines:
+                cells += [links(concept.refines_from), links(concept.refines_towards)]
+            cells.append(str(concept.definition))
+            lines.append("| " + " | ".join(cells) + " |")
+        lines.append("\n\n")
+        text += "\n".join(lines) + "\n"
+    return text
+
+
+def render_concept_diagram(schemes):
+    """A PlantUML diagram of the concept schemes: broader concepts and what kinds refine."""
+    every_concept = {uri: c for scheme in schemes.values() for uri, c in scheme.concepts.items()}
+    lines = ["```puml", "@startuml", "!pragma layout elk", "left to right direction", ""]
+    arrows = []
+    for uri, scheme in schemes.items():
+        lines.append(f'package "{uri.fragment}" {{')
+        for concept_uri, concept in scheme.concepts.items():
+            name = alias(concept_label(concept_uri, every_concept))
+            lines.append(f'    object "{concept.label}" as {name}')
+            arrows += [f"    {name} --|> {alias(local_name(b))}" for b in concept.broader]
+            arrows += [f"    {name} --> {alias(local_name(e))} : refinesFrom" for e in concept.refines_from]
+            arrows += [f"    {name} --> {alias(local_name(e))} : refinesTowards" for e in concept.refines_towards]
+        lines.append("}")
+    lines.extend(arrows)
+    lines.extend(["", "@enduml", "```"])
+    return "\n".join(lines) + "\n"
 
 
 def module_readme(module_name):
@@ -477,6 +587,9 @@ def render_diagram(classes, *, only=(), cpsv, package):
             if parent in classes:
                 targets.append(local_name(parent))
                 arrows.append(f"    {alias(name)} --|> {alias(local_name(parent))}")
+        for kind in classes[uri].kinds:
+            targets.append(local_name(kind))
+            arrows.append(f"    {alias(name)} ..> {alias(local_name(kind))} : methodKind")
         lines.append(f'    object "{name}" as {alias(name)} {{')
         for prop_uri, prop in classes[uri].properties.items():
             if not prop.ranges:
@@ -514,14 +627,14 @@ def write_class_diagrams(classes):
 def main():
     if not RDF_DIR.is_dir():  # rdflib takes a missing C:/... path for a URL and says so
         raise FileNotFoundError(f"{RDF_DIR} does not exist; the version is the one in {HTML_DIR / 'package.json'}")
-    core = load_core()
+    core, schemes = load_core()
     overview = [CPRMV.RuleSet, CPRMV.Rule, CPRMV.Instrument, CPRMV.Method, CPRMV.RuleMethod]
     write_text(HTML_DIR / "puml" / "overview.puml", render_diagram(core, only=overview, cpsv=True, package=True))
+    write_text(HTML_DIR / "puml" / "echelons-and-methods.puml", render_concept_diagram(schemes))
     write_text(
-        HTML_DIR / "puml" / "echelons-and-methods.puml",
-        render_diagram(core, only=["*Echelon", "*Method"], cpsv=False, package=True),
+        HTML_DIR / "ch03.md",
+        render_classes(core, "CPRMV Specification", CPRMV) + render_schemes(schemes),
     )
-    write_text(HTML_DIR / "ch03.md", render_classes(core, "CPRMV Specification", CPRMV))
 
     modules, methods = load_methods()
     write_class_diagrams(methods | core)

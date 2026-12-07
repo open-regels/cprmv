@@ -5,12 +5,14 @@ left to right direction
 
     object "roo-catalogus" as roo_catalogus {
     }
-    object "OrganisationRegister" as OrganisationRegister
+    object "RuleMethod" as RuleMethod
     object "core-api" as core_api
     object "core-json" as core_json
-    roo_catalogus --|> OrganisationRegister
+    object "OrganisationRegister" as OrganisationRegister
+    roo_catalogus --|> RuleMethod
     roo_catalogus --|> core_api
     roo_catalogus --|> core_json
+    roo_catalogus ..> OrganisationRegister : methodKind
 
 @enduml
 ```

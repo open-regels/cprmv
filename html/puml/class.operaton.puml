@@ -5,10 +5,14 @@ left to right direction
 
     object "operaton" as operaton {
     }
+    object "core-web" as core_web
     object "dmn13" as dmn13
+    object "RuleMethod" as RuleMethod
     object "ExecutionMethod" as ExecutionMethod
+    operaton --|> core_web
     operaton --|> dmn13
-    operaton --|> ExecutionMethod
+    operaton --|> RuleMethod
+    operaton ..> ExecutionMethod : methodKind
 
 @enduml
 ```

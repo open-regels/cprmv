@@ -16,10 +16,13 @@ See method repository-overheid-nl fore more information
 subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: <a>AnalysisMethod</a>
+subclass of: <a>RuleMethod</a>
 
 
 subclass of: <a>core.xml</a>
+
+
+method kind: <a>AnalysisMethod</a>
 
 
 <figure id='concepts'><img src='./media/class.bwb.png' alt='class diagram bwb' /><figcaption>class diagram bwb</figcaption></figure>
@@ -46,10 +49,13 @@ See method repository-overheid-nl fore more information
 subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: <a>AnalysisMethod</a>
+subclass of: <a>RuleMethod</a>
 
 
 subclass of: <a>core.xml</a>
+
+
+method kind: <a>AnalysisMethod</a>
 
 
 <figure id='concepts'><img src='./media/class.cvdr.png' alt='class diagram cvdr' /><figcaption>class diagram cvdr</figcaption></figure>
@@ -75,10 +81,13 @@ It typically uses XML as a serialisation format.
 subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: <a>FormalisationMethod</a>
+subclass of: <a>RuleMethod</a>
 
 
 subclass of: <a>core.xml</a>
+
+
+method kind: <a>FormalisationMethod</a>
 
 
 <figure id='concepts'><img src='./media/class.dmn13.png' alt='class diagram dmn13' /><figcaption>class diagram dmn13</figcaption></figure>
@@ -103,10 +112,13 @@ The STTR method is a formalisation method based on DMN used within the Dutch env
 subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: <a>FormalisationMethod</a>
+subclass of: <a>RuleMethod</a>
 
 
 subclass of: <a>core.xml</a>
+
+
+method kind: <a>FormalisationMethod</a>
 
 
 <figure id='concepts'><img src='./media/class.sttr.png' alt='class diagram sttr' /><figcaption>class diagram sttr</figcaption></figure>
@@ -128,7 +140,10 @@ The eli method is a well known reference method at EU level conforming to the EL
  Experimental ELI for BWB and CVDR (Dutch standards)
 
 
-subclass of: <a>ReferenceMethod</a>
+subclass of: <a>RuleMethod</a>
+
+
+method kind: <a>ReferenceMethod</a>
 
 
 <figure id='concepts'><img src='./media/class.elinl.png' alt='class diagram elinl' /><figcaption>class diagram elinl</figcaption></figure>
@@ -144,7 +159,10 @@ properties:
  ELI references to Formex 4 documents in EU CELLAR
 
 
-subclass of: <a>ReferenceMethod</a>
+subclass of: <a>RuleMethod</a>
+
+
+method kind: <a>ReferenceMethod</a>
 
 
 <figure id='concepts'><img src='./media/class.elifmx4.png' alt='class diagram elifmx4' /><figcaption>class diagram elifmx4</figcaption></figure>
@@ -196,10 +214,13 @@ The fmx4 method is a well known analysis and serialisation method for, though mo
 subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: <a>AnalysisMethod</a>
+subclass of: <a>RuleMethod</a>
 
 
 subclass of: <a>core.xml</a>
+
+
+method kind: <a>AnalysisMethod</a>
 
 
 <figure id='concepts'><img src='./media/class.fmx4.png' alt='class diagram fmx4' /><figcaption>class diagram fmx4</figcaption></figure>
@@ -224,7 +245,10 @@ The juriconnect method is a well known Dutch reference method.
 subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: <a>ReferenceMethod</a>
+subclass of: <a>RuleMethod</a>
+
+
+method kind: <a>ReferenceMethod</a>
 
 
 <figure id='concepts'><img src='./media/class.juriconnect.png' alt='class diagram juriconnect' /><figcaption>class diagram juriconnect</figcaption></figure>
@@ -288,13 +312,16 @@ It can be combined with the dmn13 method as such.
 subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: [https://cprmv.open-regels.nl/0.4.4/serve-api/core.web](https://cprmv.open-regels.nl/0.4.4/serve-api/core.web)
+subclass of: <a>core.web</a>
 
 
 subclass of: <a>dmn13</a>
 
 
-subclass of: <a>ExecutionMethod</a>
+subclass of: <a>RuleMethod</a>
+
+
+method kind: <a>ExecutionMethod</a>
 
 
 <figure id='concepts'><img src='./media/class.Operaton.png' alt='class diagram Operaton' /><figcaption>class diagram Operaton</figcaption></figure>
@@ -315,13 +342,16 @@ properties:
  DSO functioneleStructuurRef can be seen as (sub)services. As service register, the rulesetid is tied to one specific functioneleStructuurRef as well as organisation responsible for the rules.
 
 
-subclass of: <a>ServiceRegister</a>
+subclass of: <a>RuleMethod</a>
 
 
 subclass of: <a>core.api</a>
 
 
 subclass of: <a>core.json</a>
+
+
+method kind: <a>ServiceRegister</a>
 
 
 <figure id='concepts'><img src='./media/class.dso-service-register.png' alt='class diagram dso-service-register' /><figcaption>class diagram dso-service-register</figcaption></figure>
@@ -361,13 +391,16 @@ properties:
  see https://organisaties.overheid.nl
 
 
-subclass of: <a>OrganisationRegister</a>
+subclass of: <a>RuleMethod</a>
 
 
 subclass of: <a>core.api</a>
 
 
 subclass of: <a>core.json</a>
+
+
+method kind: <a>OrganisationRegister</a>
 
 
 <figure id='concepts'><img src='./media/class.roo-catalogus.png' alt='class diagram roo-catalogus' /><figcaption>class diagram roo-catalogus</figcaption></figure>
@@ -383,13 +416,16 @@ properties:
  see https://organisaties.overheid.nl
 
 
-subclass of: <a>OrganisationRegister</a>
+subclass of: <a>RuleMethod</a>
 
 
 subclass of: <a>core.api</a>
 
 
 subclass of: <a>core.json</a>
+
+
+method kind: <a>OrganisationRegister</a>
 
 
 <figure id='concepts'><img src='./media/class.roo-uri.png' alt='class diagram roo-uri' /><figcaption>class diagram roo-uri</figcaption></figure>
@@ -405,13 +441,16 @@ properties:
  see https://organisaties.overheid.nl
 
 
-subclass of: <a>OrganisationRegister</a>
+subclass of: <a>RuleMethod</a>
 
 
 subclass of: <a>core.api</a>
 
 
 subclass of: <a>core.json</a>
+
+
+method kind: <a>OrganisationRegister</a>
 
 
 <figure id='concepts'><img src='./media/class.roo.png' alt='class diagram roo' /><figcaption>class diagram roo</figcaption></figure>

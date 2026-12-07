@@ -6,8 +6,10 @@ left to right direction
     object "core-xml" as core_xml {
         xslt
     }
+    object "RuleMethod" as RuleMethod
     object "SerialisationMethod" as SerialisationMethod
-    core_xml --|> SerialisationMethod
+    core_xml --|> RuleMethod
+    core_xml ..> SerialisationMethod : methodKind
 
 @enduml
 ```

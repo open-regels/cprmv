@@ -18,7 +18,10 @@ This serialisation method is defined for support within API's that serve CPRMV m
 subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: <a>SerialisationMethod</a>
+subclass of: <a>RuleMethod</a>
+
+
+method kind: <a>SerialisationMethod</a>
 
 
 <figure id='concepts'><img src='./media/class.core-json.png' alt='class diagram core.json' /><figcaption>class diagram core.json</figcaption></figure>
@@ -47,7 +50,10 @@ This serialisation method is defined for support within API's that serve CPRMV m
 subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: <a>PublicationMethod</a>
+subclass of: <a>RuleMethod</a>
+
+
+method kind: <a>PublicationMethod</a>
 
 
 <figure id='concepts'><img src='./media/class.core-web.png' alt='class diagram core.web' /><figcaption>class diagram core.web</figcaption></figure>
@@ -110,7 +116,10 @@ This serialisation method is defined for support within API's that serve CPRMV m
 subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: <a>SerialisationMethod</a>
+subclass of: <a>RuleMethod</a>
+
+
+method kind: <a>SerialisationMethod</a>
 
 
 <figure id='concepts'><img src='./media/class.core-xml.png' alt='class diagram core.xml' /><figcaption>class diagram core.xml</figcaption></figure>

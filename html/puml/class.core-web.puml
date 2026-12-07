@@ -6,8 +6,10 @@ left to right direction
     object "core-web" as core_web {
         repository-publication-location-format
     }
+    object "RuleMethod" as RuleMethod
     object "PublicationMethod" as PublicationMethod
-    core_web --|> PublicationMethod
+    core_web --|> RuleMethod
+    core_web ..> PublicationMethod : methodKind
 
 @enduml
 ```

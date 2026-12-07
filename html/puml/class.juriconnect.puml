@@ -5,8 +5,10 @@ left to right direction
 
     object "juriconnect" as juriconnect {
     }
+    object "RuleMethod" as RuleMethod
     object "ReferenceMethod" as ReferenceMethod
-    juriconnect --|> ReferenceMethod
+    juriconnect --|> RuleMethod
+    juriconnect ..> ReferenceMethod : methodKind
 
 @enduml
 ```

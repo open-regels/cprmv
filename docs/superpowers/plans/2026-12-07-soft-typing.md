@@ -259,6 +259,12 @@ Run: `python -m pytest html/test -q`. Expected: the new tests fail.
 
 Hand over: `sh scripts/build-spec.sh`. Expected: exit 0; `git status` shows `html/public/0.4.4/…` and `serve_api/respec/0.4.4/…` changed, no frozen version. Commit the result with the generator change.
 
+**Found while doing it (7 December 2026):**
+- The generator writes diagrams but never deletes them: the 18 `class.*.puml` of the kinds, the echelons and `Echelon` are removed by hand; `html/build.sh` removes their images itself.
+- The generated `echelons-and-methods` diagram is not shown in the specification (`ch01.md` shows the hand-made `echelons-and-methods-explain.png`); it is kept, drawn from the concepts.
+- `ch01.md` did not call the echelons or the kinds classes; one paragraph after the figure says how the vocabulary records them now.
+- The build's ReSpec warnings: the same 75 empty links as CI's build of `4dda7f2`; three of its warnings are gone (two missing images, the `core-web` link of Task 0). LaTeX warnings 292 → 229.
+
 - [ ] **Step 6: Stage, hand over, commit after approval**
 
 ```
