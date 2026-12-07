@@ -21,7 +21,19 @@ This work gives the API a test foundation that CI enforces:
   pull request, against recorded copies of the outside sources; and the deployed
   acceptance API after each deploy, against the real sources.
 
-## Current state (measured 26 November 2026)
+## Current state
+
+Measured again on `acc` on 7 December 2026, when the work began: 50 tests,
+52% branch coverage in total, `src/serve.py` at 58%.
+
+Where this work leaves it (branch `feat/test-foundation`, 7 December 2026): 158
+tests and 6 strict xfails that pin known defects (#64, #67); 98% branch coverage
+in total, `src/serve.py` at 97%, and every file in `src/` and `methods/` at 90% or
+more, so the ratchet list is empty. 14 end-to-end tests run the image in its stack
+on every pull request, and 12 live tests run against acceptance after each deploy.
+
+The table below is the measurement of 26 November 2026 that this design started
+from.
 
 | File | Branch coverage | Note |
 |---|---|---|

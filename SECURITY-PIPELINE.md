@@ -25,6 +25,10 @@ All done on 24 November 2026 by the `open-regels` organisation admin.
 - The issue labels `security` and `ci` exist, for the daily dependency audit.
 - The issue label `dependencies` exists (created 28 November 2026), for the
   quarterly dependency review.
+- **Still to do, by the owner:** `DSO_API_KEY` as a secret of the `acceptance`
+  environment, for `e2e-live`. Until then its DSO test is skipped. Checked on
+  7 December 2026, before the key was used in CI: neither uvicorn nor Caddy on the
+  acceptance VM logs request headers, so the `x-api-key` it sends is in no log.
 
 ## Pinned
 
@@ -38,6 +42,8 @@ All done on 24 November 2026 by the `open-regels` organisation admin.
 | `docker/login-action`            | `8aa5831fb8d48d8f76594c7ddde61ae58019f550`                                                  | v4.8.0  | Renovate                                         |
 | `docker/build-push-action`       | `c3c9e263c25d99ce0380d002d59b67737d91b0dc`                                                  | v7.4.0  | Renovate                                         |
 | `actions/attest-build-provenance` | `4d101475d8b20a2381f78447822ac1eab6504dd8`                                                 | v4.2.2  | Renovate                                         |
+| `actions/upload-artifact`        | `cf430e030ddbb5b0abf93d22962f4752f3646cd9`                                                  | v7.0.2  | Renovate                                         |
+| `actions/download-artifact`      | `9000827ccba6bdab643e8b6fd33ac0654aef8333`                                                  | v8.0.2  | Renovate                                         |
 | `bats-core/bats-core`            | `eb7f42f8d608ac693d7a4b67474f6714ea68cfc5`, checked out with `actions/checkout`            | v1.14.0 | Renovate                                         |
 | Node.js                          | `node-version: '24.22.2'` in `zizmor.yml`                                                   | 24.22.2 | Renovate (setup-node input); runs the Renovate validator only |
 | Python (CI)                      | `python-version: '3.14'` in `zizmor.yml`, `dependency-audit.yml` and `dependency-review.yml` | 3.14    | Renovate, grouped with the image, behind Dashboard approval |
@@ -111,12 +117,14 @@ Dashboard approval) needs the requirements recompiled on the new Python
 | `dependency-review` | `dependency-review.yml` | Quarterly (2 January, April, July, October), on demand, and on a pull request that changes the review, the gate scripts, their tests, the register or the serve_api requirements (no issue is opened then): the evidence for every direct dependency, opened as one issue per quarter labelled `dependencies`; not a merge check |
 | `scan`             | `semgrep.yml`          | Semgrep Code and Supply Chain                                                                                                  |
 | `dependency-audit` | `dependency-audit.yml` | Daily `pip-audit` of the Python requirements and `npm audit` of `html/package-lock.json` (the ReSpec build toolchain), on `acc` and `main`; not a merge check. Also runs on a pull request that changes the audit or that lockfile, but still audits `acc` and `main`, not the pull request's own lockfile |
-| `test`             | `ci.yml`               | `py_compile`, import, `pytest`, the specification generator's tests (`html/test`), shellcheck, bats                                                                             |
+| `test`             | `ci.yml`               | `py_compile`, import, `pytest` with branch coverage, the per-file floor (`scripts/check-coverage.py`, see "Coverage floor"), the specification generator's tests (`html/test`), shellcheck, bats                                                                             |
 | `spec`             | `spec.yml`             | Not a required check yet. On a pull request or push that touches the specification: builds it with `sh scripts/build-spec.sh` in the pinned image and fails when the result differs from what is committed (PDFs aside), or when the build wrote an earlier version's folder; keeps the built specification as the `specification` artifact |
 | `release-sbom`     | `sbom.yml`             | Not a required check. Tests the SBOM script; on push to `main` the release in `serve_api/RELEASE` must exist and have its SBOM; on a pull request that changes it, it must match `requirements.txt`; uploads the SBOM as a 90-day artifact |
-| `build`            | `ci.yml`               | Image build and `/health` smoke test; read-only token, runs on pull requests too                                       |
+| `build`            | `ci.yml`               | Image build and `/health` smoke test; read-only token, runs on pull requests too. Saves the image as the `cprmv-api-ci` artifact, kept for one day, for `e2e`                                       |
+| `e2e`              | `ci.yml`               | The image from `build` in its tier's `compose.yml` with Caddy (`deployment/e2e/compose.override.yml`), answering from the recorded sources (`serve_api/test/shim/`), and the HTTP tests in `serve_api/test/e2e`. The tier is the base branch on a pull request, the pushed branch on a push, `acc` on a manual run. Read-only token. Not yet required (see "Branch rulesets") |
 | `publish`          | `ci.yml`               | Push to `acc` or `main` only: push to GHCR (tags `sha-<commit>` and `acc`; on `main` `sha-<commit>`, `stable`, `<version>` from `serve_api/pyproject.toml` and `vYYYY.MM.N` from `serve_api/RELEASE`), verify the pushed digest, attest provenance; the only job with write permissions |
 | `deploy`           | `ci.yml`               | Push only: waits for the VM of the tier (environment `acceptance` for `acc`, `stable` for `main`, created by GitHub on first use) to report the commit; **not required**, it fails when the VM is down |
+| `e2e-live`         | `ci.yml`               | Push to `acc` only, after `deploy`: the tests in `serve_api/test/live` against `https://acc.cprmv.open-regels.nl` with the real sources. Environment `acceptance`, for `DSO_API_KEY`; `issues: write`. A failure does not fail the run: it opens or updates the issue "Live end-to-end tests against acceptance failing" (label `ci`), and the next pass closes it. Not required |
 
 The shell scripts are shellchecked and tested with bats-core in `test`:
 `scripts/ci-tier.sh` (the branch to tier mapping), `scripts/read-release.sh` (reads and validates
@@ -300,8 +308,24 @@ gh api -X PUT repos/open-regels/cprmv/rulesets/28148785 --input .github/rulesets
 
 Keep the file and the live ruleset in step: change one, change the other.
 
+**`e2e` is also still to be added, by the owner,** in the same way: to
+`acc supply-chain gate` after it has reported on a pull request into `acc`, to
+`main promotion gate` after it has reported on a release pull request, and to
+`.github/rulesets/acc.json` and `main.json` with it. `e2e-live` stays out of the
+rulesets: it runs after a merge, not on a pull request.
+
 If semgrep.dev is unreachable or `SEMGREP_APP_TOKEN` is revoked, `scan` fails and
 merges stop until the repository owner edits the rulesets.
+
+## Coverage floor
+
+The `test` job runs `pytest` with branch coverage of `serve_api/src/` and
+`serve_api/methods/`, then `scripts/check-coverage.py`. It fails when a file is
+below 90% branch coverage, unless `serve_api/coverage-ratchet.json` lists it; a
+listed file fails when it falls below its recorded figure. The list is empty since
+7 December 2026, when every file had reached the floor. It is not meant to grow:
+a new file starts at 90%. Should a file ever need an entry, the figure in it can
+only rise, and the entry goes once the file reaches the floor.
 
 ## Dependency audit rule
 
