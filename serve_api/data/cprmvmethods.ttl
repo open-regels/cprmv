@@ -256,7 +256,7 @@ cprmvmethods:catala a cprmv:FormalisationMethod;
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
 cprmv-serve:core-api a cprmvmethods:module;
-    a cprmv:core-web;
+    a cprmv-serve:core-web;
     cprmv:id "core.api"@nl;
     cprmv:label "CPRMV API - Generic API Publication Method";
     cprmv:comment "CPRMV API - Generic API Publication Method";
@@ -299,7 +299,7 @@ cprmv-serve:core-json a cprmvmethods:module;
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
-cprmv-serve:core-rdf a cprmv:core-web;
+cprmv-serve:core-rdf a cprmv-serve:core-web;
     cprmv:id "core.rdf"@nl;
     cprmv:label "CPRMV API - Generic RDF Publication Method";
     cprmv:comment "CPRMV API - Generic RDF Publication Method".

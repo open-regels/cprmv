@@ -8,6 +8,8 @@ left to right direction
         api-headers
         http-method
     }
+    object "core-web" as core_web
+    core_api --|> core_web
 
 @enduml
 ```
