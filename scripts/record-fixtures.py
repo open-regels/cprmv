@@ -60,7 +60,7 @@ def record(source, requests, fixtures_dir, opener=urllib.request.urlopen, api_ke
         path.parent.mkdir(parents=True, exist_ok=True)
         if body is not None:
             (path.parent / fixture["body"]).write_bytes(body)
-        path.write_text(json.dumps(fixture, indent=2) + "\n", encoding="utf-8")
+        path.write_text(json.dumps(fixture, indent=2) + "\n", encoding="utf-8", newline="\n")
         written.append(path)
         entry = {"method": "GET", "url": spec["url"]}
         if spec.get("accept"):
@@ -78,7 +78,8 @@ def merge_index(index_file, entries):
     current = json.loads(index_file.read_text(encoding="utf-8")) if index_file.exists() else []
     merged = {key(e): e for e in current}
     merged.update({key(e): e for e in entries})
-    index_file.write_text(json.dumps([merged[k] for k in sorted(merged)], indent=2) + "\n", encoding="utf-8")
+    index_file.write_text(json.dumps([merged[k] for k in sorted(merged)], indent=2) + "\n", encoding="utf-8",
+                          newline="\n")
 
 
 def main(argv, requests_file=REQUESTS, fixtures_dir=FIXTURES, environ=os.environ,

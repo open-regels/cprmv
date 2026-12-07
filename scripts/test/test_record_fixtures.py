@@ -107,3 +107,14 @@ def test_a_recording_is_read_back_by_recorded_sources(tmp_path):
     R.record("bwb", REQUESTS, tmp_path, opener({BWB: Answer(b"<wet/>", "application/xml")}, []))
     request = S.urllib.request.Request(BWB, headers={"Accept": "application/xml"})
     assert S.RecordedSources(tmp_path).urlopen(request).read() == b"<wet/>"
+
+
+def test_fixture_and_index_files_are_written_with_lf(tmp_path):
+    R.record("bwb", REQUESTS, tmp_path, opener({BWB: Answer(b"<wet/>", "application/xml")}, []))
+    assert b"\r" not in (tmp_path / "bwb/BWB1.json").read_bytes()
+    assert b"\r" not in (tmp_path / "index.json").read_bytes()
+
+
+def test_a_body_is_written_byte_for_byte(tmp_path):
+    R.record("bwb", REQUESTS, tmp_path, opener({BWB: Answer(b"<wet>\r\n</wet>", "application/xml")}, []))
+    assert (tmp_path / "bwb/BWB1.xml").read_bytes() == b"<wet>\r\n</wet>"

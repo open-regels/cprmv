@@ -28,3 +28,6 @@ html/api.md text eol=lf
 # Committed with CRLF in html/template/ since the start, and copied byte for byte into
 # every built version by html/build.sh: no conversion, so all copies stay identical.
 fixup.js -text
+# Recorded answers of outside sources (scripts/record-fixtures.py): kept byte for
+# byte as the source sent them, CRLF included.
+serve_api/test/fixtures/** -text

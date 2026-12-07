@@ -1,7 +1,81 @@
 {
+  "bwb": [
+    {
+      "url": "https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0015703/2025-07-01_0/xml/BWBR0015703_2025-07-01_0.xml",
+      "file": "bwb/BWBR0015703_2025-07-01_0.json"
+    },
+    {
+      "url": "https://zoekservice.overheid.nl/sru/Search?x-connection=BWB&operation=searchRetrieve&version=2.0&maximumRecords=1&query=dcterms.identifier=BWBR0015703%20and%20overheidbwb.geldigheidsdatum=2026-12-01",
+      "file": "bwb/sru-BWBR0015703.json"
+    },
+    {
+      "url": "https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0015703/2026-07-01_0/xml/BWBR0015703_2026-07-01_0.xml",
+      "file": "bwb/BWBR0015703_2026-07-01_0.json"
+    },
+    {
+      "url": "https://repository.officiele-overheidspublicaties.nl/bwb/BWBR9999999/2025-07-01_0/xml/BWBR9999999_2025-07-01_0.xml",
+      "file": "bwb/unknown.json"
+    }
+  ],
+  "cellar": [
+    {
+      "url": "https://publications.europa.eu/resource/cellar/83e4752e-f2e5-11e8-9982-01aa75ed71a1.0017.02/DOC_2",
+      "file": "cellar/83e4752e-DOC_2.json"
+    },
+    {
+      "url": "https://publications.europa.eu/webapi/rdf/sparql?default-graph-uri=&query=prefix+cdm%3A+%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E+%0D%0Aprefix+purl%3A+%3Chttp%3A%2F%2Fpurl.org%2Fdc%2Felements%2F1.1%2F%3E+%0D%0Aselect+distinct+%3Fitem%0D%0Awhere+%7B%0D%0A%3Fwork+cdm%3Aresource_legal_eli+%22http://data.europa.eu/eli/reg/2018/1805/oj%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23anyURI%3E+.%0D%0A%3Fexpr+cdm%3Aexpression_belongs_to_work+%3Fwork+%3B%0D%0Acdm%3Aexpression_uses_language+%3Flang+.%0D%0A%3Flang+purl%3Aidentifier+%3FlangCode+.%0D%0A%3Fmanif+cdm%3Amanifestation_manifests_expression+%3Fexpr%3B%0D%0Acdm%3Amanifestation_type+%3Fformat.%0D%0A%3Fitem+cdm%3Aitem_belongs_to_manifestation+%3Fmanif.%0D%0AFILTER%28str%28%3FlangCode%29%3D%22NLD%22+%26%26+str%28%3Fformat%29%3D%22fmx4%22%29%0D%0A%7D+LIMIT+100&format=application%2Fjson&timeout=0&debug=on&run=+Run+Query+",
+      "file": "cellar/sparql-eli-reg-2018-1805.json"
+    }
+  ],
+  "cvdr": [
+    {
+      "url": "https://zoekservice.overheid.nl/sru/Search?x-connection=cvdr&operation=searchRetrieve&version=2.0&maximumRecords=1&query=dcterms.identifier=CVDR677883_*%20and%20overheidrg.inwerkingtredingDatum%3C=2026-12-01%20sortby%20overheidrg.inwerkingtredingDatum/descending",
+      "file": "cvdr/sru-CVDR677883.json"
+    },
+    {
+      "url": "https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR677883/1/xml/CVDR677883_1.xml",
+      "file": "cvdr/CVDR677883_1.json"
+    }
+  ],
   "dso": [
-    {"url": "https://service.omgevingswet.overheid.nl/publiek/toepasbare-regels/api/toepasbareregelsuitvoerengegevens/v1/toepasbareRegels/14", "accept": "application/hal+json", "file": "dso/14.json"},
-    {"url": "https://service.omgevingswet.overheid.nl/publiek/toepasbare-regels/api/toepasbareregelsuitvoerengegevens/v1/toepasbareRegels/14/sttrBestand", "accept": "application/xml", "file": "dso/14-sttr.json"},
-    {"url": "https://service.omgevingswet.overheid.nl/publiek/toepasbare-regels/api/toepasbareregelsuitvoerengegevens/v1/toepasbareRegels/999999999/sttrBestand", "accept": "application/xml", "file": "dso/unknown-sttr.json"}
+    {
+      "url": "https://service.omgevingswet.overheid.nl/publiek/toepasbare-regels/api/toepasbareregelsuitvoerengegevens/v1/toepasbareRegels/14",
+      "accept": "application/hal+json",
+      "file": "dso/14.json"
+    },
+    {
+      "url": "https://service.omgevingswet.overheid.nl/publiek/toepasbare-regels/api/toepasbareregelsuitvoerengegevens/v1/toepasbareRegels/14/sttrBestand",
+      "accept": "application/xml",
+      "file": "dso/14-sttr.json"
+    },
+    {
+      "url": "https://service.omgevingswet.overheid.nl/publiek/toepasbare-regels/api/toepasbareregelsuitvoerengegevens/v1/toepasbareRegels/999999999/sttrBestand",
+      "accept": "application/xml",
+      "file": "dso/unknown-sttr.json"
+    }
+  ],
+  "iou": [
+    {
+      "url": "https://acc.backend.linkeddata.open-regels.nl/v2/norms/?rulesetid=BWBR0015703&valid-on=2026-01-01",
+      "file": "iou/norms-BWBR0015703.json"
+    }
+  ],
+  "operaton": [
+    {
+      "url": "https://operaton.open-regels.nl/engine-rest/deployment/e62cb254-0e74-11f1-a5e9-f68ed60940f5/resources/e62cb255-0e74-11f1-a5e9-f68ed60940f5/data",
+      "file": "operaton/e62cb255-data.json"
+    }
+  ],
+  "roo": [
+    {
+      "url": "https://api-organisaties.overheid.nl/v1/overheidsorganisaties/identificatie-uitgebreid?organisatiecode=gm1926",
+      "accept": "application/json",
+      "file": "roo/gm1926.json"
+    },
+    {
+      "url": "https://api-organisaties.overheid.nl/v1/overheidsorganisaties/identificatie-uitgebreid?oin=00000001003214345000",
+      "accept": "application/json",
+      "file": "roo/oin-00000001003214345000.json"
+    }
   ]
 }
