@@ -1,3 +1,7 @@
 {
-  "dso": []
+  "dso": [
+    {"url": "https://service.omgevingswet.overheid.nl/publiek/toepasbare-regels/api/toepasbareregelsuitvoerengegevens/v1/toepasbareRegels/14", "accept": "application/hal+json", "file": "dso/14.json"},
+    {"url": "https://service.omgevingswet.overheid.nl/publiek/toepasbare-regels/api/toepasbareregelsuitvoerengegevens/v1/toepasbareRegels/14/sttrBestand", "accept": "application/xml", "file": "dso/14-sttr.json"},
+    {"url": "https://service.omgevingswet.overheid.nl/publiek/toepasbare-regels/api/toepasbareregelsuitvoerengegevens/v1/toepasbareRegels/999999999/sttrBestand", "accept": "application/xml", "file": "dso/unknown-sttr.json"}
+  ]
 }

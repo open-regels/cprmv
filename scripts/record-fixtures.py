@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "serve_api" / "test" / "fixtures"
 REQUESTS = FIXTURES / "requests.json"
 KEYED = {"dso": "DSO_API_KEY"}
-EXTENSIONS = {"application/xml": ".xml", "text/xml": ".xml", "application/json": ".json",
+EXTENSIONS = {"application/xml": ".xml", "text/xml": ".xml", "application/json": ".json", "application/hal+json": ".json",
               "application/ld+json": ".jsonld", "text/turtle": ".ttl", "text/html": ".html"}
 
 
