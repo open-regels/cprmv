@@ -107,7 +107,7 @@ Dashboard approval) needs the requirements recompiled on the new Python
 | Check              | Workflow               | Covers                                                                                                                         |
 | ------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `audit`            | `zizmor.yml`           | Workflow analysis, Renovate config, requirements match `pyproject.toml`, every requirement hashed, pins                        |
-| `requirements-review` | `zizmor.yml`        | The register gate (see "Dependency register gate"): script tests and the register's shape on every run; on a pull request that changes `serve_api/requirements.txt`, `requirements-dev.txt`, `pyproject.toml` or `dependency-register.json`, the requirements diff, new direct dependencies against the register, and the 14-day cooldown. One comment (`<!-- requirements-review -->`), posted by `requirements-review-comment`. Required once the owner has added it (see "Branch rulesets") |
+| `requirements-review` | `zizmor.yml`        | The register gate (see "Dependency register gate"): script tests and the register's shape on every run; on a pull request that changes `serve_api/requirements.txt`, `requirements-dev.txt`, `pyproject.toml` or `dependency-register.json`, the requirements diff, new direct dependencies against the register, and the 14-day cooldown. One comment (`<!-- requirements-review -->`), posted by `requirements-review-comment`. Required on `acc` and `main` (see "Branch rulesets") |
 | `dependency-review` | `dependency-review.yml` | Quarterly (2 January, April, July, October), on demand, and on a pull request that changes the review, the gate scripts, their tests, the register or the serve_api requirements (no issue is opened then): the evidence for every direct dependency, opened as one issue per quarter labelled `dependencies`; not a merge check |
 | `scan`             | `semgrep.yml`          | Semgrep Code and Supply Chain                                                                                                  |
 | `dependency-audit` | `dependency-audit.yml` | Daily `pip-audit` of the Python requirements and `npm audit` of `html/package-lock.json` (the ReSpec build toolchain), on `acc` and `main`; not a merge check. Also runs on a pull request that changes the audit or that lockfile, but still audits `acc` and `main`, not the pull request's own lockfile |
@@ -272,27 +272,24 @@ Rulesets are GitHub state, so this section and `.github/rulesets/` record what a
 diff cannot show. Both were created on 26 November 2026 with `audit` and `scan`;
 `test` and `build` were added later that day, to `acc` after they had first reported
 on a pull request into `acc` and to `main` after the first release pull request (a
-required check that has never reported blocks every merge).
+required check that has never reported blocks every merge). `requirements-review`
+was added to both on 28 November 2026, after it had first reported.
 
-| Ruleset                 | ID         | Branch | Required checks                              |
-| ----------------------- | ---------- | ------ | -------------------------------------------- |
-| `acc supply-chain gate` | `28148785` | `acc`  | `audit`, `scan`, `test`, `build`             |
-| `main promotion gate`   | `28148786` | `main` | `audit`, `scan`, `test`, `build`             |
+| Ruleset                 | ID         | Branch | Required checks                                         |
+| ----------------------- | ---------- | ------ | ------------------------------------------------------- |
+| `acc supply-chain gate` | `28148785` | `acc`  | `audit`, `scan`, `test`, `build`, `requirements-review` |
+| `main promotion gate`   | `28148786` | `main` | `audit`, `scan`, `test`, `build`, `requirements-review` |
 
 Both require a pull request with zero approvals and merge commits only, and both
 block branch deletion and force pushes. Neither has bypass actors.
 
-**`requirements-review` is still to be added, by the owner.** Add it to
-`acc supply-chain gate` after the job has first reported on a pull request into
-`acc`. Add it to `main promotion gate` only after it has reported on a release
-pull request into `main`, not before; then update the table above. Until
-then it runs and comments but does not block a merge. A required check that has
-never reported blocks every merge, which is why it waits for the first run.
+A new required check is added the same way: to `acc supply-chain gate` after it has
+first reported on a pull request into `acc`, and to `main promotion gate` only after
+it has reported on a release pull request into `main`, then to the table above.
 
 `.github/rulesets/acc.json` and `main.json` are the record of what the rulesets
-should be, including `test` and `build` for both branches, and already
-`requirements-review` for both: apply them once the check has reported. They are not applied by CI. To
-apply one, an admin runs, for example:
+should be, and match them. They are not applied by CI. To apply one, an admin runs,
+for example:
 
 ```
 gh api -X PUT repos/open-regels/cprmv/rulesets/28148785 --input .github/rulesets/acc.json
