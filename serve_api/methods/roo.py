@@ -1,4 +1,4 @@
-from OrganisationRegister import OrganisationRegister
+from OrganisationRegister import AcknowledgedOrganisation, OrganisationRegister
 from core_api import core_api
 from core_json import core_json
 from rdflib import URIRef, BNode
