@@ -53,9 +53,14 @@ jobs:
           python -m py_compile src/serve.py
           python -c "from src.serve import app"
       - name: API tests
-        # From serve_api/, as GitLab ran them: the tests import ..src.serve.
+        # From serve_api/, as GitLab ran them: the tests import ..src.serve. The unit
+        # tests only (testpaths in pyproject.toml), with branch coverage per file.
         working-directory: serve_api
-        run: pytest
+        run: pytest --cov=src --cov=methods --cov-branch --cov-report=term --cov-report=json:coverage.json
+      - name: API coverage floor
+        # 90% branch coverage per file, or not below the file's entry in the ratchet,
+        # which only shrinks (scripts/check-coverage.py).
+        run: python scripts/check-coverage.py serve_api/coverage.json serve_api/coverage-ratchet.json
       - name: Specification generator tests
         # html/shaclgen.py must still make the committed diagrams and Markdown of
         # rdf/. It needs rdflib, which the API's requirements bring.

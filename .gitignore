@@ -8,3 +8,7 @@ __pycache__
 
 # Subagent-driven-development working files
 .superpowers/
+
+# Coverage of the API tests (pytest --cov, scripts/check-coverage.py)
+serve_api/.coverage
+serve_api/coverage.json
