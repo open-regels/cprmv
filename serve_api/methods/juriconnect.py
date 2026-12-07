@@ -11,13 +11,9 @@ class juriconnect(ReferenceMethod):
         result = {}
         mapping = cprmvMethods.value(predicate=CPRMVSERVE["reference-mapping"], subject=referencemethod, any=False)
         while mapping is not None and mapping != RDF.nil:
-            try:
-                item = cprmvMethods.value(mapping, RDF.first)
-                key = cprmvMethods.value(item, RDF.first)
-                value = cprmvMethods.value(cprmvMethods.value(item, RDF.rest), RDF.first)
-            except:
-                print("unexpected structure in reference mapping knowledge for reference method id:"+str(cprmvMethods.value(referencemethod, CPRMVSERVE["id"])))
-                return {}
+            item = cprmvMethods.value(mapping, RDF.first)
+            key = cprmvMethods.value(item, RDF.first)
+            value = cprmvMethods.value(cprmvMethods.value(item, RDF.rest), RDF.first)
             result[str(key)] = str(value)
             mapping = cprmvMethods.value(mapping, RDF.rest)
         return result
@@ -26,9 +22,6 @@ class juriconnect(ReferenceMethod):
     def transform_reference(self, reference):
         reference_parts = self.parse_reference(reference)
         if reference_parts is None:
-            return None
-        if 'subversion' not in reference_parts:
-            print("Invalid call to transform_jci_reference. No subversion part in reference parts...")
             return None
         if reference_parts['subversion'] not in ('3','31'):
             print("No valid juriconnect version (must be 1.3 or 1.31)")

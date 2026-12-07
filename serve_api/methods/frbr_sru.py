@@ -99,15 +99,9 @@ class frbr_sru(core_web):
                 os.remove(tmp_file.name)
                 return {"date" : found_date, "index" : found_index}
         except URLError as e:
-            if hasattr(e, "reason"):
-                print("We failed to reach a server.")
-                print("Reason: ", e.reason)
-                raise e
-            elif hasattr(e, "code"):
-                print("The server couldn't fulfill the request.")
-                print("Error code: ", e.code)
-                raise e
+            print("We failed to reach a server.")
+            print("Reason: ", e.reason)
+            raise e
         except Exception as e:
             print("Error finding publication versioning information: "+str(e))
             raise e
-        raise Exception(f"unknown error finding publication versioning information...")
