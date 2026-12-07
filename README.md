@@ -246,6 +246,7 @@ reads. A merge into `acc` or `main` is therefore a deploy.
 | `scan`    | Semgrep Code and Supply Chain                                  | yes          |
 | `test`    | compile and import the API, `pytest` with the coverage floor, shellcheck, bats | yes (note 1) |
 | `build`   | build the image and check `/health`                            | yes (note 1) |
+| `requirements-review` | the Python requirements against the dependency register and the 14-day cooldown | yes (note 1) |
 | `e2e`     | the image in its tier's stack, against recorded sources        | not yet (note 2) |
 | `publish` | push the image to GHCR and attest it; after a merge only       | no           |
 | `deploy`  | wait for the tier's VM to run the commit; after a merge only   | no           |
