@@ -23,8 +23,21 @@ def site():
 
 
 @pytest.fixture(scope="session")
-def dso_key():
-    key = os.environ.get("DSO_API_KEY")
-    if not key:
+def dso_site(site):
+    """A client that sends DSO_API_KEY as x-api-key.
+
+    The key stays inside the client and inside key_is_echoed(): no test gets it as an
+    argument or compares it in an assert, because pytest prints both when a test
+    fails, and e2e-live posts that output in an issue.
+    """
+    if not os.environ.get("DSO_API_KEY"):
         pytest.skip("DSO_API_KEY is not set (the acceptance environment's secret)")
-    return key
+    with httpx.Client(base_url=site.base_url, timeout=site.timeout,
+                      headers={"x-api-key": os.environ["DSO_API_KEY"]}) as client:
+        yield client
+
+
+def key_is_echoed(response):
+    """Whether DSO_API_KEY came back in the response, without showing it."""
+    key = os.environ.get("DSO_API_KEY", "")
+    return bool(key) and (key in response.text or any(key in v for v in response.headers.values()))

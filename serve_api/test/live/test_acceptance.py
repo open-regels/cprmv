@@ -8,6 +8,8 @@ from urllib.parse import quote
 
 import pytest
 
+from conftest import key_is_echoed
+
 
 def rules(site, ident, **kwargs):
     return site.get(f"/rules/{quote(ident, safe='')}", params={"format": "turtle"}, **kwargs)
@@ -63,8 +65,10 @@ def test_an_eli_reference_redirects_to_cellar(site):
     assert response.headers["location"].startswith("http://publications.europa.eu/resource/cellar/")
 
 
-def test_a_dso_rule_set(site, dso_key):
-    response = rules(site, "DSO_14_2026-01-01_1", headers={"x-api-key": dso_key})
+def test_a_dso_rule_set(dso_site):
+    # The key is never named here (see dso_site); a failure shows status and body only.
+    response = rules(dso_site, "DSO_14_2026-01-01_1")
+    if key_is_echoed(response):
+        pytest.fail("The API answered with the x-api-key it was sent", pytrace=False)
     assert response.status_code == 200
     assert '"DSO_14_2026-01-01_1"' in response.text
-    assert dso_key not in response.text and dso_key not in str(response.headers)

@@ -54,9 +54,13 @@ def test_a_rule_set_dso_does_not_know_is_an_error(today):
 
 
 def test_without_a_key_nothing_is_sent_to_dso(today, sources):
-    body = rules("DSO_14_2026-01-01_1", headers={}).json()
-    assert body == {"error": "'x-api-key'"}
+    rules("DSO_14_2026-01-01_1", headers={})
     assert not [request for request in sources.requests if request.url.startswith(DSO)]
+
+
+@pytest.mark.xfail(strict=True, reason="#67: a missing key answers 200 with {'error': \"'x-api-key'\"}")
+def test_without_a_key_the_answer_is_401(today):
+    assert rules("DSO_14_2026-01-01_1", headers={}).status_code == 401
 
 
 @pytest.mark.parametrize("register", ["dso_service_register", "roo"])

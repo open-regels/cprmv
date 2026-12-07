@@ -392,11 +392,17 @@ jobs:
       - name: Live tests
         id: live
         continue-on-error: true
+        # bash, not the default: an explicit `shell: bash` adds -o pipefail, so the
+        # step fails with pytest and not with tee. Without it the outcome is always
+        # success, and no failure ever reaches the tracking issue.
+        shell: bash
         env:
           DSO_API_KEY: ${{ secrets.DSO_API_KEY }}
           REPORT: ${{ runner.temp }}/live.txt
+        # --tb=short: no function arguments or locals in the output, which ends up in
+        # a public issue. The tests keep the key out of it as well (test/live/conftest.py).
         run: |
-          pytest -p no:cacheprovider -q -rfEs --confcutdir=serve_api/test/live serve_api/test/live 2>&1 \
+          pytest -p no:cacheprovider -q -rfEs --tb=short --confcutdir=serve_api/test/live serve_api/test/live 2>&1 \
             | tee "$REPORT"
       - name: Open, update or close the tracking issue
         env:
@@ -405,21 +411,12 @@ jobs:
           TITLE: 'Live end-to-end tests against acceptance failing'
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           REPORT: ${{ runner.temp }}/live.txt
+          # Only to blank it out of the issue body (scripts/live-issue-body.sh).
+          DSO_API_KEY: ${{ secrets.DSO_API_KEY }}
         run: |
           existing=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title \
             --jq "[.[] | select(.title == \"$TITLE\")] | .[0].number // empty")
-          {
-            echo "Opened by the live end-to-end tests after the deploy of \`acc\` at $GITHUB_SHA, $(date -u '+%Y-%m-%d %H:%M UTC')."
-            echo
-            echo "They send a handful of requests per source to https://acc.cprmv.open-regels.nl, with the real"
-            echo "sources behind it (\`serve_api/test/live\`). A failure here is usually a source that changed or is down."
-            echo
-            echo '```'
-            tail -n 40 "$REPORT" 2>/dev/null || echo 'The tests produced no report; see the run.'
-            echo '```'
-            echo
-            echo "Run: $RUN_URL"
-          } > body.md
+          sh scripts/live-issue-body.sh "$REPORT" "$GITHUB_SHA" "$RUN_URL" > body.md
           if [ "$OUTCOME" = "success" ]; then
             if [ -n "$existing" ]; then
               gh issue comment "$existing" --body "The live tests pass again as of $(date -u '+%Y-%m-%d'). Closing. Run: $RUN_URL"
