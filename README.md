@@ -30,19 +30,20 @@ CC0-1.0.
 | What                          | URL                                                             |
 | ----------------------------- | --------------------------------------------------------------- |
 | API, stable                   | https://cprmv.open-regels.nl                                    |
-| API, stable (alias)           | https://cprmv.open-rules.eu (once its DNS points at the stable VM) |
+| API, stable (alias)           | https://cprmv.open-rules.eu                                     |
 | Interactive API docs          | https://cprmv.open-regels.nl/docs                               |
 | ReSpec, served by the API     | https://cprmv.open-regels.nl/respec/                            |
 | MCP endpoint                  | https://cprmv.open-regels.nl/mcp                                |
 | API, acceptance               | https://acc.cprmv.open-regels.nl                                |
 | Published ReSpec, per version | `https://standaarden.open-regels.nl/standards/cprmv/<version>/` |
 
-Stable runs what is on `main`; acceptance runs what is on `acc`. Acceptance
-reports its state at `/health` and `/deploy-status.json`, and stable does the same
-once the stable VM is rolled out. `/health` reports the tier in `"environment"`
-(`"acceptance"` or `"stable"`), after `"version"` and before `"build"` and `"image"`;
-a value that is not set is `null`. The stable VM also serves `cprmv.open-rules.eu`
-as an alias of `cprmv.open-regels.nl`, once that name's DNS points at it.
+Stable runs what is on `main`; acceptance runs what is on `acc`. Both report
+their state at `/health` and `/deploy-status.json`. `/health` reports, in this
+order, `"status"`, `"version"` (the vocabulary version), `"environment"` (the tier:
+`"acceptance"` or `"stable"`), `"release"` (the release number the image was built
+at, `vYYYY.MM.N`; see [Releasing](#releasing)), `"build"` (commit and CI run) and
+`"image"` (digest); a value that is not set is `null`. The stable VM also serves
+`cprmv.open-rules.eu` as an alias of `cprmv.open-regels.nl`.
 
 ## Repository layout
 
@@ -115,13 +116,31 @@ Windows is rejected.
 
 ### Build the ReSpec
 
-The specification is built in `html/` with `npm run build` (after `npm ci` and
-`npm run get-plantuml` for the PlantUML jar). The build also needs Python, Java and
-pandoc (the build script's `sed -i ''` is macOS syntax; on Linux or Git Bash adapt
-it, see [#24](https://github.com/open-regels/cprmv/issues/24)). It writes the result to
-`html/public/<version>/` and copies it into `serve_api/respec/`, so the API serves
-the same pages. Both are committed: GitLab Pages publishes `html/public` as is and
-does not build.
+From the repository root, on any machine with Docker (Git Bash on Windows too):
+
+```
+sh scripts/build-spec.sh
+```
+
+It builds the image of `html/build.Dockerfile`, which holds every tool the build
+needs at a pinned version (Node, Chromium for ReSpec, Java and PlantUML, pandoc and
+LaTeX for the PDF, rdflib), and runs `html/build.sh` in it as your own user. That
+script installs the npm packages from `html/package-lock.json`, regenerates the
+Markdown and diagrams from `rdf/<version>/` (`html/shaclgen.py`), renders the HTML,
+the diagrams and the PDF, and writes:
+
+- `html/public/<version>/`, which GitLab Pages publishes as is;
+- `serve_api/respec/<version>/` and the top level of `serve_api/respec/`, which the
+  API serves.
+
+`<version>` is the one in `html/package.json`. The folders of earlier versions are
+never written. All of it is committed. The first run builds the image (several
+minutes); after that a build takes under a minute.
+
+The `spec` check (`.github/workflows/spec.yml`) runs the same build on every pull
+request that touches the specification and fails when the result differs from what
+is committed (the PDF aside, which embeds the build time). The built specification
+is kept as the run's `specification` artifact for 30 days.
 
 ### Add or change a method
 
@@ -129,6 +148,10 @@ Methods are defined in RDF under `rdf/<version>/methods/<module>/` and implement
 as Python modules in `serve_api/methods/`. After changing the RDF, run
 `make methods` in `serve_api/` to refresh `serve_api/data/`. The naming rules
 between the two are in [METHODS.md](METHODS.md).
+
+The specification's Markdown and diagrams are generated from the same RDF, and the
+`test` check compares them. Regenerate them as described in
+[html/README.md](html/README.md) ("Tests van shaclgen.py").
 
 ## From pull request to production
 
@@ -147,17 +170,17 @@ flowchart TD
     G --> H["Release pull request acc to main"]
     H --> I{"audit, scan, test, build"}
     I -->|green| J["Merge into main"]
-    J --> K["publish: sha-commit, stable and version"]
+    J --> K["publish: sha-commit, stable, version and release"]
     K --> L["Stable VM reconciles from main"]
     L --> M["deploy: waits for the VM to report the commit"]
-    J -.->|at a release, by hand| N["Push main to GitLab"]
+    J -.->|at a release, by /bump-release| N["Push main to GitLab"]
     N --> O["GitLab Pages publishes the ReSpec"]
 ```
 
 | Tier       | Branch | Host                       | Image tags                              | GitHub environment |
 | ---------- | ------ | -------------------------- | --------------------------------------- | ------------------ |
 | acceptance | `acc`  | `acc.cprmv.open-regels.nl` | `sha-<commit>`, `acc`                   | `acceptance`       |
-| stable     | `main` | `cprmv.open-regels.nl`, alias `cprmv.open-rules.eu` | `sha-<commit>`, `stable`, `<version>`   | `stable`           |
+| stable     | `main` | `cprmv.open-regels.nl`, alias `cprmv.open-rules.eu` | `sha-<commit>`, `stable`, `<version>`, `vYYYY.MM.N` | `stable`           |
 
 The image is `ghcr.io/open-regels/cprmv-api` and is public. Each tier has its own
 Azure VM, and **the VM pulls; nothing pushes to it.** Every 2 minutes it reads the
@@ -177,8 +200,7 @@ reads. A merge into `acc` or `main` is therefore a deploy.
 | `publish` | push the image to GHCR and attest it; after a merge only       | no           |
 | `deploy`  | wait for the tier's VM to run the commit; after a merge only   | no           |
 
-Note 1: required on `acc`; on `main` once the first release pull request has
-reported it.
+Note 1: required on both `acc` and `main`.
 
 A daily **dependency audit** runs `pip-audit` over the pinned requirements of `acc`
 and `main` and keeps a tracking issue open while anything is found. **Renovate**
@@ -193,32 +215,92 @@ For detail, read:
 
 ### Releasing
 
-1. On `acc`, through a pull request, raise the version everywhere it is written,
-   and add the entry to `CHANGELOG.md`. There are two kinds:
-   - **The API and image version:** `version` in `serve_api/pyproject.toml` (the
-     `<version>` image tag is read from here), `version=` in
-     `serve_api/src/serve.py`, and the `org.opencontainers.image.version` label in
-     `serve_api/Dockerfile`.
-   - **The vocabulary version:** `html/package.json`, the `rdf/<version>/` folder,
-     and the remaining hard-coded occurrences: the `/<version>/methods` route in
-     `serve_api/src/serve.py`, the namespaces in `serve_api/src/utils/constants.py`
-     and in some method modules, the `methods` target in `serve_api/Makefile`, and
-     the tests. `serve_api/data/` and `serve_api/respec/` are regenerated by
-     `make methods` and the ReSpec build.
+A release has a **release number**, `vYYYY.MM.N` (CalVer: `.0` is the first
+release in a month, `.1`, `.2`, ... follow in the same month, and the count
+restarts each month). It sits **next to** the version, not in place of it: the
+version (in `serve_api/pyproject.toml`) is the vocabulary version, which stays the same across releases
+that differ in dependencies, fixes or deployment. No git tags and no GitHub
+Releases.
 
-   To find them all, with the old version escaped (here `0.4.3`):
+The number lives in `serve_api/RELEASE`, one line, written only by a release.
+`ci.yml` reads it with `scripts/read-release.sh`, fails the build on a malformed
+value, and passes it to the image as `BUILD_RELEASE`; `/health` reports it as
+`"release"` (`null` before the first release and in local builds). Acceptance
+reports the last release its code is at or after; `build.sha` says exactly what
+runs. On `main`, `publish` also tags the image `:vYYYY.MM.N`.
 
-   ```
-   grep -rln "0\.4\.3" serve_api html/package.json --exclude-dir=data --exclude-dir=respec --exclude-dir=__pycache__ --exclude='requirements*.txt'
-   ```
+Cut a release with the Claude Code command `/bump-release`
+([.claude/commands/bump-release.md](.claude/commands/bump-release.md)). It never
+pushes to `acc` or `main` and never merges a pull request; a maintainer merges
+both. In short:
 
-2. Open a pull request from `acc` into `main`, named `Release <version>`.
-3. Merge it. `publish` tags the image `stable` and `<version>`, and the stable VM
-   deploys it within minutes.
-4. A maintainer pushes `main` fast-forward to the GitLab remote by hand. This is
-   done at each release and is not part of the merge. It starts the Pages job,
-   which publishes the ReSpec at
-   `standaarden.open-regels.nl/standards/cprmv/<version>/`.
+1. Reconcile the open pull requests (Renovate's and others): the ones that belong
+   in the release are merged into `acc` first.
+2. Compute the next number from `serve_api/RELEASE` on `main` and today's date.
+3. On a branch `release/vYYYY.MM.N` from `acc`: write `serve_api/RELEASE` and the
+   release SBOM (below), and open a pull request `Release vYYYY.MM.N` into `acc`.
+4. Open the pull request `Release vYYYY.MM.N` from `acc` into `main`. Merging it
+   deploys stable.
+5. Check that both stable hosts report the release and the merge commit at
+   `/health`, that GHCR has the tag, and that the `Release SBOM` run is green.
+6. Push `main` fast-forward to the GitLab remote. That starts the Pages job, which
+   publishes the ReSpec at `standaarden.open-regels.nl/standards/cprmv/<version>/`.
+   It is a fixed step of every release: checked with `git merge-base
+   --is-ancestor` first, confirmed with `git ls-remote` after, and stopped if
+   GitLab has diverged.
+
+**The release SBOM.** Each release commits
+`docs/sbom/cprmv-api-vYYYY.MM.N.cdx.json`, generated from
+`serve_api/requirements.txt` in the image and with the tool CI uses. Both are
+read from the repository, so the command does not go stale when Renovate moves
+the image digest: the image from the `FROM` line of `serve_api/Dockerfile`, the
+tool pin from `sbom.yml` (Git Bash shown):
+
+```
+PY_IMAGE=$(sed -n 's/^FROM \(python:[^ ]*\).*/\1/p' serve_api/Dockerfile | tr -d '\r')
+CDX=$(grep -oE 'cyclonedx-bom==[0-9.]+' .github/workflows/sbom.yml)
+MSYS_NO_PATHCONV=1 docker run --rm -e PIP_ROOT_USER_ACTION=ignore -e PIP_DISABLE_PIP_VERSION_CHECK=1 -v "$PWD:/w" -w /w "$PY_IMAGE" sh -c "pip install -q $CDX && python scripts/write-sbom.py && python scripts/write-sbom.py --check"
+```
+
+The file is named after `serve_api/RELEASE`; without it the script refuses. The
+`Release SBOM` workflow fails the release pull request that adds the file if it
+does not match the requirements, and a push to `main` if `serve_api/RELEASE` or
+the SBOM for that release is missing. `docs/sbom/cprmv-api-0.4.3.cdx.json` is the
+record of what stable ran before release numbers and stays as it is. The
+container image carries its own SBOM attestation (BuildKit, `sbom: true` in
+`ci.yml`) in GHCR.
+
+**Raising the vocabulary version** is a separate, occasional change, made through
+its own pull request into `acc`. A released version is frozen: everything new goes
+into the next one. From the repository root:
+
+```
+python scripts/bump-vocabulary.py <new version>
+```
+
+It refuses, before writing anything, unless every place agrees on the current
+version, the new one is higher, `serve_api/data/` is what `rdf/<old>/` defines (run
+`make methods` first if not) and Python can import rdflib, which the generator
+needs. Then it:
+
+- copies `rdf/<old>/` to `rdf/<new>/` and renumbers it, as static files (whole
+  versions only);
+- freezes the old method definitions in `serve_api/data/<old>/`, so the method
+  IRIs of the old version keep resolving (`/<old>/methods/<name>`);
+- sets the new version in `serve_api/pyproject.toml` (the API's version, read by
+  the code, the image label and tag, and the Makefile), `html/package.json` (the
+  specification's, read by `shaclgen.py`), `html/js/config.js`,
+  `html/js/organisation-config.js` and the API's test fixture;
+- regenerates `serve_api/data/` (as `make methods` does) and the specification's
+  Markdown and diagrams.
+
+In `html/js/config.js` the old version and its `publishDate` become
+`previousPublishVersion` and `previousPublishDate`. Left by hand: the new
+`publishDate` and the ReSpec build (`sh scripts/build-spec.sh`, see "Build the
+ReSpec"), when the new version is published, and its entry in `CHANGELOG.md`; both
+are done at the release that ships it (`/bump-release` steps 2 and 3).
+`scripts/test/test_vocabulary_version.py` checks that
+the places agree.
 
 ## Contributing
 

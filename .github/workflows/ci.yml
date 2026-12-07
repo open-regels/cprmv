@@ -56,6 +56,10 @@ jobs:
         # From serve_api/, as GitLab ran them: the tests import ..src.serve.
         working-directory: serve_api
         run: pytest
+      - name: Specification generator tests
+        # html/shaclgen.py must still make the committed diagrams and Markdown of
+        # rdf/. It needs rdflib, which the API's requirements bring.
+        run: python -m pytest html/test
       - name: Shellcheck
         # The version is whatever the ubuntu-24.04 image ships; it is not pinned.
         # git ls-files covers scripts added later without editing this workflow.
@@ -78,9 +82,9 @@ jobs:
         # because Renovate does not manage an inline pip argument.
         run: pip install pip-audit==2.10.1
       - name: Shell tests
-        # jq, git, curl and flock (util-linux) are on the runner image. The
+        # jq, git, curl, flock (util-linux) and npm are on the runner image. The
         # reconciler tests commit in temporary repositories, so git needs an
-        # identity.
+        # identity. scripts/test/audit-npm-lock.bats queries the npm registry.
         run: |
           git config --global user.email ci@example.invalid
           git config --global user.name ci
@@ -97,6 +101,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Resolve the release
+        id: release
+        # serve_api/RELEASE (vYYYY.MM.N), written only by a release; empty before
+        # the first one. Fails the job on a malformed value, before anything is
+        # written to $GITHUB_OUTPUT. /health reports it as "release".
+        run: bash scripts/read-release.sh >> "$GITHUB_OUTPUT"
+      - name: Resolve the version
+        id: version
+        # The API's version, [project] version in serve_api/pyproject.toml: the
+        # image's version label, and on stable the :<version> tag. Validated as
+        # MAJOR.MINOR.PATCH before anything is written to $GITHUB_OUTPUT.
+        run: bash scripts/read-version.sh >> "$GITHUB_OUTPUT"
       - name: Set up Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build, loaded locally for the smoke test
@@ -108,6 +124,8 @@ jobs:
           build-args: |
             BUILD_SHA=${{ github.sha }}
             BUILD_RUN=${{ github.run_number }}
+            BUILD_RELEASE=${{ steps.release.outputs.release }}
+            VERSION=${{ steps.version.outputs.version }}
           cache-from: type=gha
           # Only pushes write the cache, so a pull request cannot poison it.
           cache-to: ${{ github.event_name == 'push' && 'type=gha,mode=max' || '' }}
@@ -144,26 +162,38 @@ jobs:
         env:
           REF: ${{ github.ref }}
         run: sh scripts/ci-tier.sh "$REF" >> "$GITHUB_OUTPUT"
+      - name: Resolve the release
+        id: release
+        # serve_api/RELEASE (vYYYY.MM.N), written only by a release; empty before
+        # the first one. Fails the job on a malformed value, before anything is
+        # written to $GITHUB_OUTPUT. /health reports it as "release".
+        run: bash scripts/read-release.sh >> "$GITHUB_OUTPUT"
+      - name: Resolve the version
+        id: version
+        # The API's version, [project] version in serve_api/pyproject.toml: the
+        # image's version label, and on stable the :<version> tag. Validated as
+        # MAJOR.MINOR.PATCH before anything is written to $GITHUB_OUTPUT.
+        run: bash scripts/read-version.sh >> "$GITHUB_OUTPUT"
       - name: Resolve the image tags
         id: tags
         env:
           SHA: ${{ github.sha }}
           TIER: ${{ steps.tier.outputs.tier }}
+          RELEASE: ${{ steps.release.outputs.release }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           tags="$IMAGE:sha-$SHA
           $IMAGE:$TIER"
           if [ "$TIER" = stable ]; then
-            # The release version, from [project] in pyproject.toml.
-            version=$(python3 -c "import tomllib; print(tomllib.load(open('serve_api/pyproject.toml', 'rb'))['project']['version'])")
-            # Whole-string match: a line-by-line grep would let a value with
-            # embedded newlines inject lines into $GITHUB_OUTPUT. Validated
-            # before anything is written to it.
-            if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              echo "::error::serve_api/pyproject.toml version is not MAJOR.MINOR.PATCH" >&2
-              exit 1
-            fi
+            # The version, validated by "Resolve the version".
             tags="$tags
-          $IMAGE:$version"
+          $IMAGE:$VERSION"
+            # The release number, validated by "Resolve the release"; absent
+            # before the first release.
+            if [ -n "$RELEASE" ]; then
+              tags="$tags
+          $IMAGE:$RELEASE"
+            fi
           fi
           {
             echo 'list<<TAGS_END'
@@ -187,9 +217,13 @@ jobs:
           context: serve_api
           push: true
           tags: ${{ steps.tags.outputs.list }}
+          # BuildKit SBOM attestation, stored with the image in GHCR; covers the OS packages.
+          sbom: true
           build-args: |
             BUILD_SHA=${{ github.sha }}
             BUILD_RUN=${{ github.run_number }}
+            BUILD_RELEASE=${{ steps.release.outputs.release }}
+            VERSION=${{ steps.version.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Verify the pushed image
@@ -218,8 +252,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-    # `acceptance` or `stable`, from the branch. GitHub creates an environment
-    # that does not exist yet on first use (`stable` has not been used so far).
+    # `acceptance` or `stable`, from the branch.
     environment:
       name: ${{ needs.publish.outputs.environment }}
       url: https://${{ needs.publish.outputs.host }}

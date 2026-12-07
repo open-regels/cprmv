@@ -25,8 +25,8 @@ package cprmv {
     Method --|> Instrument
     RuleSet --> "0..*" RuleSet : isBasedOn
     RuleSet --> "1..*" RuleMethod : hasMethod
-    RuleSet --> "0..*" Resource : comment
     RuleSet --> "0..*" Rule : hasPart
+    RuleSet --> "0..*" Resource : comment
     Rule --> "0..*" Rule : isBasedOn
     Rule --> "0..*" Rule : hasPart
     Rule --> "0..1" Resource : definition

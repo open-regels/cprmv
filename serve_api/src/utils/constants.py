@@ -1,6 +1,34 @@
+import re
+import tomllib
+from pathlib import Path as FilePath
 from rdflib import Namespace
 from typing import Union
 from fastapi import Path, Query
+
+
+def read_version(pyproject: FilePath) -> str:
+    """The API's version: [project] version in pyproject.toml, MAJOR.MINOR.PATCH.
+
+    It is the one place the version is written; the namespaces, the
+    /<version>/methods/ route and the image's version label follow it. In the
+    image, pyproject.toml is copied next to src/.
+    """
+    with open(pyproject, "rb") as f:
+        version = tomllib.load(f)["project"]["version"]
+    if not isinstance(version, str) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        raise ValueError(f"{pyproject}: version {version!r} is not MAJOR.MINOR.PATCH")
+    return version
+
+
+VERSION = read_version(FilePath(__file__).resolve().parents[2] / "pyproject.toml")
+
+
+def method_namespaces(version: str) -> tuple[Namespace, Namespace]:
+    """The serve-api and methods namespaces of a version."""
+    return (
+        Namespace(f"https://cprmv.open-regels.nl/{version}/serve-api/"),
+        Namespace(f"https://cprmv.open-regels.nl/{version}/methods/"),
+    )
 
 
 RULE_ID_PATH_DESCRIPTION = """
@@ -30,11 +58,10 @@ The Rule ID Path consisting of the Rule Set ID followed by a comma-separated pat
  **URL Encoding Note:** Remember to URL-encode special characters in the path when making requests.
  """
 
-CPRMV = Namespace("https://standaarden.open-regels.nl/standards/cprmv/0.4.3#")
+CPRMV = Namespace(f"https://standaarden.open-regels.nl/standards/cprmv/{VERSION}#")
 CPSV = Namespace("http://purl.org/vocab/cpsv#")
-CPRMVSERVE = Namespace("https://cprmv.open-regels.nl/0.4.3/serve-api/")
-CPRMVMETHODS = Namespace("https://cprmv.open-regels.nl/0.4.3/methods/")
-COREAPI = Namespace("https://cprmv.open-regels.nl/0.4.3/methods/core-api#")
+CPRMVSERVE, CPRMVMETHODS = method_namespaces(VERSION)
+COREAPI = Namespace(f"https://cprmv.open-regels.nl/{VERSION}/methods/core-api#")
 
 RULE_ID_PATH: str = Path(
     min_length=10,

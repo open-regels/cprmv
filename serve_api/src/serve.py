@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from fastmcp import FastMCP
-from fastapi import FastAPI, Depends, Request as FastAPIRequest
+from fastapi import FastAPI, Depends, HTTPException, Request as FastAPIRequest
 from fastapi.security import APIKeyHeader
 from rdflib import Graph, BNode, URIRef
 from rdflib.term import Literal
@@ -13,8 +13,10 @@ from fastapi.responses import PlainTextResponse
 from fastapi.responses import FileResponse
 from parse import parse, search, with_pattern, Result, Match
 from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
 from urllib.error import URLError
 from lxml import etree
+import re
 import shutil
 import ssl
 import tempfile
@@ -32,6 +34,8 @@ from starlette.datastructures import Headers
 
 import locale
 from .utils.constants import (
+    VERSION,
+    method_namespaces,
     CPRMV,
     CPRMVMETHODS,
     CPRMVSERVE,
@@ -90,7 +94,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="CPRMV Rules Serve API",
     description="This API allows fetching CPRMV RuleSets from acknowledged publication methods part of the CPRMV Instruments catalog configured for this CPRMV API instance. See the CPRMV project website for more information (The link below links to the ReSpec documentation for CPRMV)",
-    version="0.4.3",
+    version=VERSION,
     lifespan=lifespan,
     contact={
         "name": "CPRMV project",
@@ -116,6 +120,26 @@ def set_CPRMVMETHODSKG(path, additive=True):
 
 set_CPRMVMETHODSKG("./data/cprmvmethods.ttl", False)
 set_CPRMVMETHODSKG("./data/cprmv.ttl", True)
+
+def load_frozen_methods(data_dir):
+    """The method knowledge of every released version, one graph per version.
+
+    A method IRI such as https://cprmv.open-regels.nl/0.4.3/methods/bwb is part of a
+    published vocabulary, so it keeps resolving after a new version, to what its
+    own version published. data/<version>/ holds that version's cprmvmethods.ttl
+    and cprmv.ttl, frozen by scripts/bump-vocabulary.py when the version was
+    replaced. The current version is answered from CPRMVMETHODS_KG.
+    """
+    frozen = {}
+    for folder in sorted(Path(data_dir).iterdir()):
+        if folder.is_dir() and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", folder.name) and folder.name != VERSION:
+            graph = Graph()
+            graph.parse(folder / "cprmvmethods.ttl", format="turtle")
+            graph.parse(folder / "cprmv.ttl", format="turtle")
+            frozen[folder.name] = graph
+    return frozen
+
+FROZEN_METHODS = load_frozen_methods("./data")
 
 app.SSL_CONTEXT = SSL_CONTEXT
 
@@ -144,14 +168,17 @@ def cprmv_info():
 @app.get("/health")
 def health() -> dict:
     """
-    liveness and build metadata: version, the environment (tier) the container
-    runs in (CPRMV_ENVIRONMENT, read per request), the git SHA and CI run the
-    image was built from, and the image digest; each is null when not set
+    liveness and build metadata: version (the vocabulary version), the
+    environment (tier) the container runs in (CPRMV_ENVIRONMENT), the release
+    number the image was built at (BUILD_RELEASE, vYYYY.MM.N), the git SHA and
+    CI run the image was built from, and the image digest; all read per
+    request, each null when not set or empty
     """
     return {
         "status": "ok",
         "version": app.version,
         "environment": os.environ.get("CPRMV_ENVIRONMENT") or None,
+        "release": os.environ.get("BUILD_RELEASE") or None,
         "build": {
             "sha": os.environ.get("BUILD_SHA") or None,
             "run": os.environ.get("BUILD_RUN") or None,
@@ -165,19 +192,28 @@ app.mount("/respec", StaticFiles(directory="respec", html=True, follow_symlink=T
 # endpoint for retrieving all information on CPRMV Methods and CPRMV itself
 # which can be combined with information retrieved through the /rules endpoint
 # also, a method name can be given (as defined in wither cprmvmethods or cprmv-serve namespaces) to get only the RDF knowledge for that given method
+# /<version>/methods/<name> answers for the current version and for every
+# released version in FROZEN_METHODS, each from its own definitions. Any other
+# version, or a name whose IRI does not occur in that version's knowledge, is 404.
 @app.get("/methods")
-@app.get("/0.4.3/methods/{method_name}")
-def methods(method_name: str | None = None, format: str = "json-ld"):
+@app.get("/{version}/methods/{method_name}")
+def methods(version: str | None = None, method_name: str | None = None, format: str = "json-ld"):
     if format in ["json-ld", "xml", "turtle", "ttl", "n3", "turtle2"]:
-        g = Graph()
-        if method_name is not None:
-            if method_name.startswith('core'):
-                m = app.cprmvsettings["CPRMVMETHODS_KG"].value(predicate=RDF.type, object=CPRMVSERVE[method_name])
-            else:
-                m = app.cprmvsettings["CPRMVMETHODS_KG"].value(predicate=RDF.type, object=CPRMVMETHODS[method_name])
-            g = iterative_cbd(app.cprmvsettings["CPRMVMETHODS_KG"], m)
+        if version is None or version == VERSION:
+            kg = app.cprmvsettings["CPRMVMETHODS_KG"]
+        elif version in FROZEN_METHODS:
+            kg = FROZEN_METHODS[version]
         else:
-            g = app.cprmvsettings["CPRMVMETHODS_KG"]
+            raise HTTPException(status_code=404, detail=f"version {version} is not served")
+        if method_name is not None:
+            serve_ns, methods_ns = method_namespaces(version)
+            iri = serve_ns[method_name] if method_name.startswith('core') else methods_ns[method_name]
+            if (iri, None, None) not in kg and (None, None, iri) not in kg:
+                raise HTTPException(status_code=404, detail=f"no method {method_name} in version {version}")
+            m = kg.value(predicate=RDF.type, object=iri)
+            g = iterative_cbd(kg, m)
+        else:
+            g = kg
         return PlainTextResponse(g.serialize(format=format))
 
 @app.get("/rules/{rule_id_path}")
@@ -253,8 +289,7 @@ def rules(
 
 @app.get("/ref")
 def ref(
-    reference : str = "",
-    api_key: None | str = Depends(header_scheme)
+    reference : str = ""
 ):
     """
     Supported reference methods
@@ -286,19 +321,35 @@ def ref(
       Example: https://cprmv.open-regels.nl/rules/BWBR0015703/Artikel%2020/onderdeel%20a.
 
     """
-    headers = {}
-    if api_key is not None:
-        headers = dict(app.current_request_headers.get())
-        headers['x-api-key'] = api_key
-        app.current_request_headers.set(headers)
+    # The redirect carries no request headers: a client re-sends its own headers
+    # (x-api-key included) to the new location, and echoing them back only exposes
+    # the key in logs and tooling (issue #1).
     redirect_url = detect_cprmv_serve_reference_method_and_transform(reference)
-    if redirect_url is not None:
-        response = RedirectResponse(
-            url=redirect_url,
-            headers = app.current_request_headers.get()
-        )
-        return response
+    if redirect_url is not None and is_safe_redirect(redirect_url):
+        # is_safe_redirect allows only a path on this API or a CELLAR URL, so the
+        # reference cannot send the caller to another site.
+        # nosemgrep: python.fastapi.web.tainted-redirect-fastapi.tainted-redirect-fastapi
+        return RedirectResponse(url=redirect_url)
     return {"error": "not a valid or supported reference..."}
+
+# hosts /ref may redirect to besides this API itself: EU CELLAR, where the ELI
+# reference method finds the publications
+SAFE_REDIRECT_HOSTS = {"publications.europa.eu"}
+
+def is_safe_redirect(url):
+    """True for a path on this API ("/rules/..." but not "//host" or "/\\host"),
+    or an http(s) URL on SAFE_REDIRECT_HOSTS without user info."""
+    if "\\" in url or any(ord(c) < 0x21 or ord(c) == 0x7f for c in url):
+        return False
+    if url.startswith("/"):
+        return not url.startswith("//")
+    parts = urlsplit(url)
+    return (
+        parts.scheme in ("http", "https")
+        and parts.username is None
+        and parts.password is None
+        and parts.hostname in SAFE_REDIRECT_HOSTS
+    )
 
 # old deprecated helper endpoints for which the /ref endpoint came in place
 # helper endpoint
@@ -448,6 +499,9 @@ def load_methods():
         module_name = file_path.stem
         # Dynamically import the module
         print(f"Loading method: {module_name}")
+        # module_name is the stem of a file in the image's own methods/ directory, read
+        # at start-up; no request input reaches it.
+        # nosemgrep: python.lang.security.audit.non-literal-import.non-literal-import
         module = importlib.import_module(module_name)
         for name, obj in inspect.getmembers(module, inspect.isclass):
             # print(f"checking {name} member")
