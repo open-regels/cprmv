@@ -4,7 +4,8 @@
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 
 cprmvmethods:fmx4 a cprmvmethods:module;
-    a cprmv:AnalysisMethod;
+    a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:AnalysisMethod;
     a cprmv-serve:core-xml;
     cprmv:id "fmx4"@en;
     cprmv:id "fmx4"@nl;

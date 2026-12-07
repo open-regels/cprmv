@@ -4,7 +4,8 @@
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 
 cprmvmethods:sttr a cprmvmethods:module;
-    a cprmv:FormalisationMethod;
+    a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:FormalisationMethod;
     a cprmv-serve:core-xml;
     cprmv:id "sttr"@en;
     cprmv:id "sttr"@nl;

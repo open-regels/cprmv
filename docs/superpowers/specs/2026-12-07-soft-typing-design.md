@@ -62,11 +62,21 @@ as published.
   have no echelons of their own: the registers and ReferenceMethod get
   PublicationMethod's through `rdfs:subClassOf` (`pyshacl -i both`),
   SerialisationMethod is limited only to `cprmv:Echelon`.
-- `rdf/0.4.4/methods/*/method.ttl`: 49 statements of a kind, as
-  `a cprmv:AnalysisMethod` etc. (10 Analysis, 11 Formalisation, 7 Serialisation,
-  3 Execution, 6 Publication, 8 Reference, 3 OrganisationRegister,
+- `rdf/0.4.4/methods/*/method.ttl`: 26 statements of a kind, as
+  `a cprmv:AnalysisMethod` etc. (5 Analysis, 6 Formalisation, 4 Serialisation,
+  2 Execution, 1 Publication, 4 Reference, 3 OrganisationRegister,
   1 ServiceRegister). One method has two kinds: `regelrecht` is both
-  FormalisationMethod and ExecutionMethod.
+  FormalisationMethod and ExecutionMethod. `rdf/0.4.4/methods/all.ttl`, an older
+  concatenation of method definitions, has 23 more; nothing reads it and it does
+  not parse (a missing prefix), before and after this change.
+- `rdf/0.4.4/test.sh` passes `cprmv.ttl` only as the ontology (`-e`). pyshacl
+  mixes in its axioms, not its other triples. It already reports results that are
+  not about kinds: `cprmv:id` checked on the list node of `hasPart` (6 in
+  `test.ttl`, 1 each in `testbwb`, `testcvdr`, `testdmn`, 59 in `testfmx4`).
+- `testbwb.ttl`, `testcvdr.ttl`, `testdmn.ttl`, `testfmx4.ttl` are stored API
+  outputs; their method node has the kinds as `rdf:type`.
+- `OrganisationCatalogShape` and `ServiceCatalogShape` require the catalog's
+  `hasMethod` to have class `cprmv:OrganisationRegister` / `ServiceRegister`.
 - **A method also gets its kind from other method nodes.** Besides a kind, a
   method node can be `a` another method node (`cprmvmethods:dso a
   cprmv-serve:core-api`, `cprmv-serve:core-api a … core-web`,
@@ -162,7 +172,15 @@ cprmv:NaturalEchelon a skos:Concept ;
 ## The shapes (`rdf/0.4.4/cprmv.shacl.ttl`)
 
 - The eight per-kind shapes (`AnalysisMethodShape` … `PublicationMethodShape`,
-  `ReferenceMethodShape`) and `EchelonShape` go.
+  `ReferenceMethodShape`) go. `EchelonShape` stays, for echelon concepts: it
+  targets the objects of `refinesFrom` / `refinesTowards` and requires
+  `skos:inScheme cprmv:Echelons`.
+- `OrganisationCatalogShape` / `ServiceCatalogShape`: the catalog's `hasMethod`
+  has `cprmv:methodKind cprmv:OrganisationRegister` / `ServiceRegister`.
+- The SPARQL constraint declares its prefixes on a node `cprmv:shapes`
+  (`sh:declare`).
+- **The kinds and echelons are data**, so a graph is validated together with
+  `cprmv.ttl`: `test.sh` passes it as a data file as well as with `-e`.
 - `RuleMethodShape`:
   - `cprmv:methodKind`: `sh:minCount 1` (no maximum: `regelrecht` has two kinds),
     each value `skos:inScheme cprmv:MethodKinds`;
@@ -178,8 +196,9 @@ cprmv:NaturalEchelon a skos:Concept ;
 
 ## The method definitions
 
-In every `rdf/0.4.4/methods/*/method.ttl`, in `rdf/0.4.4/test.ttl` and in
-`serve_api/test/cprmvmethods.test.ttl`:
+In every `rdf/0.4.4/methods/*/method.ttl`, in `methods/all.ttl` and in
+`rdf/0.4.4/test.ttl`; in the stored API outputs (`test<method>.ttl`) the kinds move
+from `rdf:type` to `cprmv:methodKind` in the same way:
 
 ```turtle
 cprmvmethods:bwb a cprmvmethods:module ;
@@ -249,8 +268,13 @@ has at least one kind and none has `a cprmv:<kind>` left.
   - `dso` gets a service register, `roo` an organisation register (the
     `PublicationMethod` change);
   - a published RuleSet carries `cprmv:methodKind` of its method.
-- `rdf/0.4.4/test.ttl` gains a method refining an echelon its kind does not
-  allow, which `test.sh` must report.
+- `rdf/0.4.4/test.ttl` gains methods refining echelons that their kind allows,
+  that a broader kind allows, that a kind without echelons allows, and that one
+  of two kinds allows; they conform. A new `rdf/0.4.4/testinvalid.ttl` has a
+  method without a kind, with an unknown kind, refining an echelon its kind does
+  not allow, and refining an unknown echelon; `test.sh` must report each.
+- `test.sh` must otherwise report exactly what it did before (the `hasPart`
+  results above).
 
 ## The specification
 
@@ -288,4 +312,4 @@ has at least one kind and none has `a cprmv:<kind>` left.
 - **Something else reads `rdf:type` for a kind**: a `git grep` for the eleven kind
   names in `serve_api/` and `html/shaclgen.py`, in the pull request.
 - **The SPARQL constraint behaves differently in pyshacl than intended**: the
-  negative example in `test.ttl`.
+  examples in `test.ttl` and `testinvalid.ttl`.

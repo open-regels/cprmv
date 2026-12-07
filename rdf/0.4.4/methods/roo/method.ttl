@@ -13,7 +13,8 @@ cprmvmethods:register-overheids-organisaties a cprmvmethods:module;
         cprmvmethods:roo-catalogus
     ).
 
-cprmvmethods:roo a cprmv:OrganisationRegister;
+cprmvmethods:roo a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:OrganisationRegister;
     a cprmv-serve:core-api;
     a cprmv-serve:core-json;
     cprmv:id "roo"@en;
@@ -28,7 +29,8 @@ cprmvmethods:roo a cprmv:OrganisationRegister;
         ("Accept" "application/json")
     ).
 
-cprmvmethods:roo-uri a cprmv:OrganisationRegister;
+cprmvmethods:roo-uri a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:OrganisationRegister;
     a cprmv-serve:core-api;
     a cprmv-serve:core-json;
     cprmv:id "roo-uri"@en;
@@ -43,7 +45,8 @@ cprmvmethods:roo-uri a cprmv:OrganisationRegister;
         ("Accept" "application/json")
     ).
 
-cprmvmethods:roo-catalogus a cprmv:OrganisationRegister;
+cprmvmethods:roo-catalogus a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:OrganisationRegister;
     a cprmv-serve:core-api;
     a cprmv-serve:core-json;
     cprmv:id "roo-catalogus"@en;

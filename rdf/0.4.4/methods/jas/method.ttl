@@ -3,7 +3,8 @@
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 
-cprmvmethods:jas a cprmv:AnalysisMethod;
+cprmvmethods:jas a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:AnalysisMethod;
     cprmv:id "Law Analysis / JAS"@en;
     cprmv:id "Wetsanalyse / JAS"@nl;
     cprmv:comment "zie: https://regels.overheid.nl/standaarden/wetsanalyse"@nl.

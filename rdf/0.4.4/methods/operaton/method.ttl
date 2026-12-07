@@ -6,7 +6,8 @@
 cprmvmethods:operaton a cprmvmethods:module;
     a cprmv-serve:core.web;
     a cprmvmethods:dmn13;
-    a cprmv:ExecutionMethod;
+    a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:ExecutionMethod;
     cprmv:id "Operaton"@nl;
     cprmv:label "Operaton";
     cprmv:comment "";

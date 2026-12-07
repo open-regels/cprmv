@@ -23,8 +23,8 @@
             ns1:providedBy [ ns4:authority [ ns4:Gemeente "Pekela" ] ] ] ;
     ns1:validFrom "2015-01-01"^^xsd:date .
 
-<https://cprmv.open-regels.nl/0.4.4/methods/cvdr> a ns1:AnalysisMethod,
-        ns1:PublicationMethod,
-        ns1:RuleMethod ;
+<https://cprmv.open-regels.nl/0.4.4/methods/cvdr> a ns1:RuleMethod ;
+    ns1:methodKind ns1:AnalysisMethod,
+        ns1:PublicationMethod ;
     ns1:id "cvdr"@nl .
 

@@ -70,7 +70,8 @@ fix(methods): core-api and core-rdf are core-web methods in the cprmv-serve name
 ### Task 1: The vocabulary, the shapes and the method definitions
 
 **Files:**
-- Modify: `rdf/0.4.4/cprmv.ttl`, `rdf/0.4.4/cprmv.shacl.ttl`, `rdf/0.4.4/test.ttl`
+- Modify: `rdf/0.4.4/cprmv.ttl`, `rdf/0.4.4/cprmv.shacl.ttl`, `rdf/0.4.4/test.ttl`, `rdf/0.4.4/test.sh`, the stored API outputs `rdf/0.4.4/test{bwb,cvdr,dmn,fmx4}.ttl`, `rdf/0.4.4/methods/all.ttl`
+- Create: `rdf/0.4.4/testinvalid.ttl`
 - Modify: every `rdf/0.4.4/methods/*/method.ttl` that states a kind (by a one-off script in the scratchpad, not committed)
 
 - [ ] **Step 1: Record the echelons per kind as they are now**
@@ -88,7 +89,8 @@ From `rdf/0.4.4/cprmv.shacl.ttl` on `acc`, write the table (kind → refinesFrom
 
 - [ ] **Step 3: `cprmv.shacl.ttl`**
 
-- Remove `AnalysisMethodShape` … `PublicationMethodShape`, `ReferenceMethodShape`, `EchelonShape`.
+- Remove `AnalysisMethodShape` … `PublicationMethodShape`, `ReferenceMethodShape`; `EchelonShape` targets the echelon concepts instead of the class.
+- `OrganisationCatalogShape` / `ServiceCatalogShape`: `hasMethod` has the register's `cprmv:methodKind`, not its class.
 - `RuleMethodShape`: `cprmv:methodKind` (`sh:minCount 1`, each value `sh:node` a shape requiring `skos:inScheme cprmv:MethodKinds`); `refinesFrom` / `refinesTowards` each value in `cprmv:Echelons`; the `sh:sparql` constraint of the spec. Sketch:
 
 ```sparql
@@ -109,15 +111,15 @@ SELECT $this ?path ?value WHERE {
 
 - [ ] **Step 4: Rewrite the method definitions**
 
-A one-off Python script in the scratchpad, run from the repository root, over `rdf/0.4.4/methods/*/method.ttl`: replaces each `a cprmv:<Kind>` (Kind one of the eleven), as a whole line or within a `;`-list, by `a cprmv:RuleMethod;` plus `cprmv:methodKind cprmv:<Kind>;`, adding `a cprmv:RuleMethod` once per method. Text replacement, not re-serialisation, so formatting and comments stay. It prints a count per kind; expected the 49 of the spec (`regelrecht` two).
+A one-off Python script in the scratchpad, run from the repository root, over `rdf/0.4.4/methods/*/method.ttl`: replaces each `a cprmv:<Kind>` (Kind one of the eleven), as a whole line or within a `;`-list, by `a cprmv:RuleMethod;` plus `cprmv:methodKind cprmv:<Kind>;`, adding `a cprmv:RuleMethod` once per method. Text replacement, not re-serialisation, so formatting and comments stay. It prints a count per kind; expected 26 in `methods/*/method.ttl` (`regelrecht` two), 23 in `methods/all.ttl`.
 
-Then by hand: `rdf/0.4.4/test.ttl` the same way, plus a negative example (an AnalysisMethod with `cprmv:refinesTowards cprmv:SupportEchelon`) under a comment saying it must fail.
+Then `rdf/0.4.4/test.ttl` the same way, plus conforming refines examples; the invalid cases in a new `testinvalid.ttl` (spec, "Checking it"). The stored API outputs: the kinds of the method node from `rdf:type` to `cprmv:methodKind`. `test.sh`: `cprmv.ttl` as a data file too, and a run of `testinvalid.ttl`.
 
 - [ ] **Step 5: Check**
 
 - `git grep -nE "a cprmv:(Analysis|Formalisation|Serialisation|Codification|Execution|Explanation|Test|Publication|Reference)Method\b|a cprmv:(Organisation|Service)Register\b|cprmv:Echelon\b" -- rdf/0.4.4`: nothing.
 - Every file parses: `python -c "import rdflib,glob; [rdflib.Graph().parse(f) for f in glob.glob('rdf/0.4.4/**/*.ttl', recursive=True)]"`.
-- Hand over: `cd rdf/0.4.4 && sh test.sh`. Expected: everything conforms except the negative example in `test.ttl`, reported once, for `refinesTowards`.
+- Hand over: `cd rdf/0.4.4 && sh test.sh`. Expected: `testinvalid.ttl` does not conform, each of its 4 nodes reported; the method definitions conform; the other files report exactly the old `hasPart` results (6, 1, 1, 1, 59), nothing else.
 
 - [ ] **Step 6: Stage, hand over, commit after approval**
 

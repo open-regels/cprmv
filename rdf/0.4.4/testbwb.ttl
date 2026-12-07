@@ -21,8 +21,8 @@
             ns2:providedBy [ ns1:authority "Sociale Zaken en Werkgelegenheid" ] ] ;
     ns2:validFrom "2025-07-01"^^xsd:date .
 
-<https://cprmv.open-regels.nl/0.4.4/methods/bwb> a ns2:AnalysisMethod,
-        ns2:PublicationMethod,
-        ns2:RuleMethod ;
+<https://cprmv.open-regels.nl/0.4.4/methods/bwb> a ns2:RuleMethod ;
+    ns2:methodKind ns2:AnalysisMethod,
+        ns2:PublicationMethod ;
     ns2:id "bwb"@nl .
 

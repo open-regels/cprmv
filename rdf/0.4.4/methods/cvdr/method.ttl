@@ -4,7 +4,8 @@
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 
 cprmvmethods:cvdr a cprmvmethods:module;
-    a cprmv:AnalysisMethod;
+    a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:AnalysisMethod;
     a cprmv-serve:core-xml;
     cprmv:id "cvdr"@nl;
     cprmv:label "CVDR (NL)";

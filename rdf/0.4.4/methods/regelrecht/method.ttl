@@ -4,8 +4,9 @@
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 
 cprmvmethods:regelrecht a cprmvmethods:git;
-    a cprmv:FormalisationMethod;
-    a cprmv:ExecutionMethod;
+    a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:FormalisationMethod;
+    cprmv:methodKind cprmv:ExecutionMethod;
     cprmv:id "RegelRecht git repository"@nl;
     cprmv:label "corpus of RegelRecht Git Repository";
     cprmv:comment "zie https://regelrecht.rijks.app";

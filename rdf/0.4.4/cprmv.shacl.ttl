@@ -5,6 +5,19 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix cpsv: <http://purl.org/vocab/cpsv#> .
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+
+# The prefixes the SPARQL constraints use.
+cprmv:shapes
+    a owl:Ontology ;
+    sh:declare [
+        sh:prefix "cprmv" ;
+        sh:namespace "https://standaarden.open-regels.nl/standards/cprmv/0.4.4#"^^xsd:anyURI ;
+    ] , [
+        sh:prefix "skos" ;
+        sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ;
+    ] .
 
 cprmv:RuleSetShape
     a sh:NodeShape ;
@@ -128,150 +141,91 @@ cprmv:RuleMethodShape
         ) ;
     ] ;
     sh:property [
+        sh:path cprmv:methodKind ;
+        sh:minCount 1 ;
+        sh:node cprmv:MethodKindShape ;
+    ] ;
+    sh:property [
         sh:path cprmv:refinesTowards ;
         sh:minCount 0 ;
-        sh:class cprmv:Echelon ;
+        sh:node cprmv:EchelonShape ;
     ] ;
     sh:property [
         sh:path cprmv:refinesFrom ;
         sh:minCount 0 ;
-        sh:class cprmv:Echelon ;
+        sh:node cprmv:EchelonShape ;
+    ] ;
+    # An echelon a method refines from (towards) must be one that one of its kinds, or a
+    # kind broader than those, can refine from (towards). A kind that states no echelons
+    # for a property, nor any kind above it, does not limit that property.
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "{$this} refines {?path} {?value}, which none of its kinds allows" ;
+        sh:prefixes cprmv:shapes ;
+        sh:select """
+            SELECT $this ?path ?value
+            WHERE {
+                $this ?path ?value .
+                FILTER (?path IN (cprmv:refinesFrom, cprmv:refinesTowards))
+                FILTER EXISTS {
+                    $this cprmv:methodKind/skos:broader* ?kind .
+                    ?kind ?path ?any .
+                }
+                FILTER NOT EXISTS {
+                    $this cprmv:methodKind/skos:broader* ?allowing .
+                    ?allowing ?path ?value .
+                }
+            }
+        """ ;
     ] .
 
-cprmv:AnalysisMethodShape
+# A kind of RuleMethod: a concept in cprmv:MethodKinds, with a label and a definition, and
+# echelons from cprmv:Echelons. Checked where it is used and, for the kinds CPRMV defines,
+# always.
+cprmv:MethodKindShape
     a sh:NodeShape ;
-    sh:targetClass cprmv:AnalysisMethod ;
+    sh:targetObjectsOf cprmv:methodKind ;
+    sh:targetNode cprmv:AnalysisMethod, cprmv:FormalisationMethod, cprmv:SerialisationMethod, cprmv:CodificationMethod, cprmv:ExecutionMethod, cprmv:ExplanationMethod, cprmv:TestMethod, cprmv:PublicationMethod, cprmv:OrganisationRegister, cprmv:ServiceRegister, cprmv:ReferenceMethod ;
+    sh:property [
+        sh:path skos:inScheme ;
+        sh:hasValue cprmv:MethodKinds ;
+    ] ;
+    sh:property [
+        sh:path skos:prefLabel ;
+        sh:minCount 1 ;
+    ] ;
+    sh:property [
+        sh:path skos:definition ;
+        sh:minCount 1 ;
+    ] ;
+    sh:property [
+        sh:path skos:broader ;
+        sh:node cprmv:MethodKindShape ;
+    ] ;
     sh:property [
         sh:path cprmv:refinesTowards ;
-        sh:minCount 0 ;
-        sh:or (
-            [ sh:class cprmv:NaturalEchelon ]
-            [ sh:class cprmv:SemanticEchelon ]
-            [ sh:class cprmv:OntologicEchelon ]
-        ) ;
+        sh:node cprmv:EchelonShape ;
     ] ;
     sh:property [
         sh:path cprmv:refinesFrom ;
-        sh:minCount 0 ;
-        sh:or (
-            [ sh:class cprmv:NaturalEchelon ]
-            [ sh:class cprmv:SemanticEchelon ]
-            [ sh:class cprmv:OntologicEchelon ]
-        ) ;
+        sh:node cprmv:EchelonShape ;
     ] .
 
-cprmv:FormalisationMethodShape
+# An echelon: a concept in cprmv:Echelons. Only those can be refined from or towards.
+cprmv:EchelonShape
     a sh:NodeShape ;
-    sh:targetClass cprmv:FormalisationMethod ;
+    sh:targetObjectsOf cprmv:refinesFrom, cprmv:refinesTowards ;
     sh:property [
-        sh:path cprmv:refinesTowards ;
-        sh:minCount 0 ;
-        sh:or (
-            [ sh:class cprmv:LogicEchelon ]
-            [ sh:class cprmv:OperableEchelon ]
-        ) ;
-    ] ;
-    sh:property [
-        sh:path cprmv:refinesFrom ;
-        sh:minCount 0 ;
-        sh:or (
-            [ sh:class cprmv:NaturalEchelon ]
-            [ sh:class cprmv:SemanticEchelon ]
-            [ sh:class cprmv:OntologicEchelon ]
-            [ sh:class cprmv:LogicEchelon ]
-        ) ;
+        sh:path skos:inScheme ;
+        sh:hasValue cprmv:Echelons ;
     ] .
 
-cprmv:CodificationMethodShape
-    a sh:NodeShape ;
-    sh:targetClass cprmv:CodificationMethod ;
-    sh:property [
-        sh:path cprmv:refinesTowards ;
-        sh:minCount 0 ;
-        sh:class cprmv:OperableEchelon ;
-    ] ;
-    sh:property [
-        sh:path cprmv:refinesFrom ;
-        sh:minCount 0 ;
-        sh:or (
-            [ sh:class cprmv:NaturalEchelon ]
-            [ sh:class cprmv:SemanticEchelon ]
-            [ sh:class cprmv:OntologicEchelon ]
-            [ sh:class cprmv:LogicEchelon ]
-        ) ;
-    ] .
 
-cprmv:ExecutionMethodShape
-    a sh:NodeShape ;
-    sh:targetClass cprmv:ExecutionMethod ;
-    sh:property [
-        sh:path cprmv:refinesTowards ;
-        sh:minCount 0 ;
-        sh:class cprmv:OperableEchelon ;
-    ] ;
-    sh:property [
-        sh:path cprmv:refinesFrom ;
-        sh:minCount 0 ;
-        sh:or (
-            [ sh:class cprmv:NaturalEchelon ]
-            [ sh:class cprmv:LogicEchelon ]
-            [ sh:class cprmv:OperableEchelon ]
-        ) ;
-    ] .
 
-cprmv:ExplanationMethodShape
-    a sh:NodeShape ;
-    sh:targetClass cprmv:ExplanationMethod ;
-    sh:property [
-        sh:path cprmv:refinesTowards ;
-        sh:minCount 0 ;
-        sh:class cprmv:OperableEchelon ;
-    ] ;
-    sh:property [
-        sh:path cprmv:refinesFrom ;
-        sh:minCount 0 ;
-        sh:or (
-            [ sh:class cprmv:NaturalEchelon ]
-            [ sh:class cprmv:SemanticEchelon ]
-            [ sh:class cprmv:OntologicEchelon ]
-            [ sh:class cprmv:LogicEchelon ]
-            [ sh:class cprmv:OperableEchelon ]
-        ) ;
-    ] .
 
-cprmv:TestMethodShape
-    a sh:NodeShape ;
-    sh:targetClass cprmv:TestMethod ;
-    sh:property [
-        sh:path cprmv:refinesTowards ;
-        sh:minCount 0 ;
-        sh:class cprmv:SupportEchelon ;
-    ] ;
-    sh:property [
-        sh:path cprmv:refinesFrom ;
-        sh:minCount 0 ;
-        sh:class cprmv:OperableEchelon ;
-    ] .
 
-cprmv:PublicationMethodShape
-    a sh:NodeShape ;
-    sh:targetClass cprmv:PublicationMethod ;
-    sh:property [
-        sh:path cprmv:refinesTowards ;
-        sh:minCount 0 ;
-        sh:class cprmv:OperableEchelon ;
-    ] ;
-    sh:property [
-        sh:path cprmv:refinesFrom ;
-        sh:minCount 0 ;
-        sh:or (
-            [ sh:class cprmv:NaturalEchelon ]
-            [ sh:class cprmv:SemanticEchelon ]
-            [ sh:class cprmv:OntologicEchelon ]
-            [ sh:class cprmv:LogicEchelon ]
-            [ sh:class cprmv:OperableEchelon ]
-        ) ;
-    ] .
+
+
 
 cprmv:OrganisationCatalogShape
     a sh:NodeShape ;
@@ -279,7 +233,12 @@ cprmv:OrganisationCatalogShape
     sh:property [
         sh:path cprmv:hasMethod ;
         sh:minCount 1 ;
-        sh:class cprmv:OrganisationRegister ;
+        sh:node [
+            sh:property [
+                sh:path cprmv:methodKind ;
+                sh:hasValue cprmv:OrganisationRegister ;
+            ] ;
+        ] ;
     ] .
 
 cprmv:ServiceCatalogShape
@@ -288,7 +247,12 @@ cprmv:ServiceCatalogShape
     sh:property [
         sh:path cprmv:hasMethod ;
         sh:minCount 1 ;
-        sh:class cprmv:ServiceRegister ;
+        sh:node [
+            sh:property [
+                sh:path cprmv:methodKind ;
+                sh:hasValue cprmv:ServiceRegister ;
+            ] ;
+        ] ;
     ] .
 
 cprmv:acknowledgesServiceShape a sh:PropertyShape ;
@@ -303,9 +267,6 @@ cprmv:acknowledgesOrganisationShape a sh:PropertyShape ;
   sh:minCount 1 ;
   sh:class cv:PublicOrganisation .
 
-cprmv:ReferenceMethodShape
-    a sh:NodeShape ;
-    sh:targetClass cprmv:ReferenceMethod .
 
 cprmv:hasPartShape a sh:PropertyShape ;
   sh:path ( cprmv:hasPart [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
@@ -341,6 +302,3 @@ cprmv:CaseShape
     a sh:NodeShape ;
     sh:targetClass cprmv:Case .
 
-cprmv:EchelonShape
-    a sh:NodeShape ;
-    sh:targetClass cprmv:Echelon .

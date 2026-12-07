@@ -609,9 +609,9 @@
             ns1:providedBy "EU" ] ;
     ns1:validFrom "2026-01-01"^^xsd:date .
 
-<https://cprmv.open-regels.nl/0.4.4/methods/cellarfmx4> a ns1:AnalysisMethod,
-        ns1:PublicationMethod,
-        ns1:RuleMethod ;
+<https://cprmv.open-regels.nl/0.4.4/methods/cellarfmx4> a ns1:RuleMethod ;
+    ns1:methodKind ns1:AnalysisMethod,
+        ns1:PublicationMethod ;
     ns1:id "cellarfmx4"@en,
         "cellarfmx4"@nl .
 

@@ -1,0 +1,25 @@
+@prefix ex: <http://example.com/> .
+@prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
+
+# Every node here breaks one rule of the shapes for RuleMethods; test.sh expects 5 results.
+
+# 1. No kind.
+ex:noKind a cprmv:RuleMethod ;
+    cprmv:id "test" .
+
+# 2. A kind that is not in cprmv:MethodKinds.
+ex:unknownKind a cprmv:RuleMethod ;
+    cprmv:methodKind ex:SomeKind ;
+    cprmv:id "test" .
+
+# 3. An echelon its kind does not allow (AnalysisMethod refines towards Natural, Semantic, Ontologic).
+ex:echelonNotAllowed a cprmv:RuleMethod ;
+    cprmv:methodKind cprmv:AnalysisMethod ;
+    cprmv:id "test" ;
+    cprmv:refinesTowards cprmv:SupportEchelon .
+
+# 4. An echelon that is not in cprmv:Echelons (and so not allowed by the kind either: 2 results).
+ex:unknownEchelon a cprmv:RuleMethod ;
+    cprmv:methodKind cprmv:ExecutionMethod ;
+    cprmv:id "test" ;
+    cprmv:refinesFrom ex:SomeEchelon .

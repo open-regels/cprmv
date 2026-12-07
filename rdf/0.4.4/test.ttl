@@ -5,28 +5,60 @@
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 
 ex:myRuleMethod a cprmv:RuleMethod ;
+    cprmv:methodKind cprmv:AnalysisMethod ;
     cprmv:id "test" ;
     cprmv:comment "test comment" .
 
-ex:myAnalysisMethod a cprmv:AnalysisMethod ;
+# Echelons: allowed by the kind itself, by a broader kind, and by a kind that states none.
+ex:myRefiningAnalysisMethod a cprmv:RuleMethod ;
+    cprmv:methodKind cprmv:AnalysisMethod ;
+    cprmv:id "test" ;
+    cprmv:refinesFrom cprmv:NaturalEchelon ;
+    cprmv:refinesTowards cprmv:SemanticEchelon .
+
+ex:myRefiningReferenceMethod a cprmv:RuleMethod ;
+    cprmv:methodKind cprmv:ReferenceMethod ;
+    cprmv:id "test" ;
+    cprmv:refinesFrom cprmv:LogicEchelon ;
+    cprmv:refinesTowards cprmv:OperableEchelon .
+
+ex:myRefiningSerialisationMethod a cprmv:RuleMethod ;
+    cprmv:methodKind cprmv:SerialisationMethod ;
+    cprmv:id "test" ;
+    cprmv:refinesTowards cprmv:SupportEchelon .
+
+# Two kinds: an echelon either of them allows.
+ex:myRefiningFormalisationAndExecutionMethod a cprmv:RuleMethod ;
+    cprmv:methodKind cprmv:FormalisationMethod, cprmv:ExecutionMethod ;
+    cprmv:id "test" ;
+    cprmv:refinesFrom cprmv:OperableEchelon .
+
+ex:myAnalysisMethod a cprmv:RuleMethod ;
+    cprmv:methodKind cprmv:AnalysisMethod ;
     cprmv:id "test" .
 
-ex:myFormalisationMethod a cprmv:FormalisationMethod ;
+ex:myFormalisationMethod a cprmv:RuleMethod ;
+    cprmv:methodKind cprmv:FormalisationMethod ;
     cprmv:id "test" .
 
-ex:myCodificationMethod a cprmv:CodificationMethod ;
+ex:myCodificationMethod a cprmv:RuleMethod ;
+    cprmv:methodKind cprmv:CodificationMethod ;
     cprmv:id "test" .
 
-ex:myExecutionMethod a cprmv:ExecutionMethod ;
+ex:myExecutionMethod a cprmv:RuleMethod ;
+    cprmv:methodKind cprmv:ExecutionMethod ;
     cprmv:id "test" .
 
-ex:myExplanationMethod a cprmv:ExplanationMethod ;
+ex:myExplanationMethod a cprmv:RuleMethod ;
+    cprmv:methodKind cprmv:ExplanationMethod ;
     cprmv:id "test" .
 
-ex:myTestMethod a cprmv:TestMethod ;
+ex:myTestMethod a cprmv:RuleMethod ;
+    cprmv:methodKind cprmv:TestMethod ;
     cprmv:id "test" .
 
-ex:myPublicationMethod a cprmv:PublicationMethod ;
+ex:myPublicationMethod a cprmv:RuleMethod ;
+    cprmv:methodKind cprmv:PublicationMethod ;
     cprmv:id "test" .
 
 ex:myAcknowledgedService a cprmv:AcknowledgedService ;
@@ -40,7 +72,8 @@ ex:myServiceCatalog a cprmv:ServiceCatalog ;
     cprmv:hasPart (ex:myAcknowledgedService) ;
     cprmv:validFrom "2026-01-01"^^xsd:date .
 
-ex:myServiceRegister a cprmv:ServiceRegister ;
+ex:myServiceRegister a cprmv:RuleMethod ;
+    cprmv:methodKind cprmv:ServiceRegister ;
     cprmv:id "test" .
 
 ex:myAcknowledgedOrganisation a cprmv:AcknowledgedOrganisation ;
@@ -55,10 +88,12 @@ ex:myOrganisationCatalog a cprmv:OrganisationCatalog ;
     cprmv:hasPart (ex:myAcknowledgedOrganisation) ;
     cprmv:validFrom "2026-01-01"^^xsd:date .
 
-ex:myOrganisationRegister a cprmv:OrganisationRegister ;
+ex:myOrganisationRegister a cprmv:RuleMethod ;
+    cprmv:methodKind cprmv:OrganisationRegister ;
     cprmv:id "test" .
 
-ex:myReferenceMethod a cprmv:ReferenceMethod ;
+ex:myReferenceMethod a cprmv:RuleMethod ;
+    cprmv:methodKind cprmv:ReferenceMethod ;
     cprmv:id "test" .
 
 ex:myRuleSet a cprmv:RuleSet ;
