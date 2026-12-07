@@ -1,0 +1,22 @@
+# The e2e stack in CI: a tier's compose file, run with the image just built and the
+# API answering from the recorded sources instead of the real ones.
+#
+#   CPRMV_IMAGE=cprmv-api:ci CPRMV_IMAGE_DIGEST=e2e E2E_WORK=<folder> docker compose \
+#     -f deployment/vm/<tier>/compose.yml -f deployment/e2e/compose.override.yml up --wait
+#
+# E2E_WORK holds Caddyfile (scripts/e2e-caddyfile.sh: the tier's Caddyfile without its
+# host-name block, as CI has no DNS or certificate) and status/deploy-status.json.
+# Relative paths resolve against the tier's folder, the project directory.
+services:
+  cprmv-api:
+    environment:
+      CPRMV_ENVIRONMENT: e2e
+      # serve_api/test/shim/sitecustomize.py replaces urlopen with the recordings.
+      PYTHONPATH: /opt/e2e/test/shim
+    volumes:
+      - ../../../serve_api/test:/opt/e2e/test:ro
+
+  caddy:
+    volumes:
+      - ${E2E_WORK:?set E2E_WORK}/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${E2E_WORK:?set E2E_WORK}/status:/srv/status:ro
