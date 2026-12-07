@@ -362,3 +362,73 @@ jobs:
             https://github.com/open-regels/cprmv.git \
             "$BRANCH" \
             "https://$HOST/health"
+
+  e2e-live:
+    # After each deploy of acc: a handful of requests per source against the
+    # acceptance site, with the real sources behind it (serve_api/test/live). The
+    # sources are outside our control, so a failure does not fail the run: it opens or
+    # updates one tracking issue, and the next pass closes it.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/acc'
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # For the DSO_API_KEY secret. The key is sent as x-api-key to the DSO rule sets
+    # only; the tests check it is in no response. Without it those tests are skipped.
+    environment: acceptance
+    permissions:
+      contents: read
+      issues: write # open, update and close the tracking issue
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - name: Install dependencies
+        # pytest and httpx, at the versions the unit tests use.
+        run: pip install --require-hashes -r serve_api/requirements-dev.txt
+      - name: Live tests
+        id: live
+        continue-on-error: true
+        env:
+          DSO_API_KEY: ${{ secrets.DSO_API_KEY }}
+          REPORT: ${{ runner.temp }}/live.txt
+        run: |
+          pytest -p no:cacheprovider -q -rfEs --confcutdir=serve_api/test/live serve_api/test/live 2>&1 \
+            | tee "$REPORT"
+      - name: Open, update or close the tracking issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ steps.live.outcome }}
+          TITLE: 'Live end-to-end tests against acceptance failing'
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REPORT: ${{ runner.temp }}/live.txt
+        run: |
+          existing=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title \
+            --jq "[.[] | select(.title == \"$TITLE\")] | .[0].number // empty")
+          {
+            echo "Opened by the live end-to-end tests after the deploy of \`acc\` at $GITHUB_SHA, $(date -u '+%Y-%m-%d %H:%M UTC')."
+            echo
+            echo "They send a handful of requests per source to https://acc.cprmv.open-regels.nl, with the real"
+            echo "sources behind it (\`serve_api/test/live\`). A failure here is usually a source that changed or is down."
+            echo
+            echo '```'
+            tail -n 40 "$REPORT" 2>/dev/null || echo 'The tests produced no report; see the run.'
+            echo '```'
+            echo
+            echo "Run: $RUN_URL"
+          } > body.md
+          if [ "$OUTCOME" = "success" ]; then
+            if [ -n "$existing" ]; then
+              gh issue comment "$existing" --body "The live tests pass again as of $(date -u '+%Y-%m-%d'). Closing. Run: $RUN_URL"
+              gh issue close "$existing"
+            else
+              echo "Passed, and no open issue to close."
+            fi
+          elif [ -n "$existing" ]; then
+            gh issue edit "$existing" --body-file body.md
+          else
+            gh issue create --title "$TITLE" --body-file body.md --label ci
+          fi
