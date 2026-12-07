@@ -10,8 +10,8 @@ import sys
 import pytest
 from fastapi.testclient import TestClient
 
-from ..src.serve import app
-from ..src.serve import detect_cprmv_serve_reference_method_and_transform
+from ...src.serve import app
+from ...src.serve import detect_cprmv_serve_reference_method_and_transform
 
 client = TestClient(app)
 serve_module = sys.modules[detect_cprmv_serve_reference_method_and_transform.__module__]

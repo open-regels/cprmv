@@ -43,4 +43,4 @@ deps-upgrade:
 	$(MAKE) deps-linux ARGS=--upgrade
 
 tests:
-	pytest test
+	pytest

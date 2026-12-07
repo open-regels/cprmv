@@ -1,18 +1,18 @@
 import os
 from pytest import fail
 from fastapi.testclient import TestClient
-from ..src.serve import set_CPRMVMETHODSKG
-from ..src.serve import app
-from ..src.serve import CPRMV
-from ..src.serve import CPRMVMETHODS
-from ..src.serve import CPRMVSERVE
-from ..src.utils.constants import VERSION
+from ...src.serve import set_CPRMVMETHODSKG
+from ...src.serve import app
+from ...src.serve import CPRMV
+from ...src.serve import CPRMVMETHODS
+from ...src.serve import CPRMVSERVE
+from ...src.utils.constants import VERSION
 #from ..src.serve import detect_cprmv_serve_acknowledged_method
-from ..src.serve import load_rule_set
-from ..src.serve import get_rules
+from ...src.serve import load_rule_set
+from ...src.serve import get_rules
 #from ..src.serve import get_mapping
 #from ..src.serve import transform_jci_reference
-from ..src.serve import detect_cprmv_serve_reference_method_and_transform
+from ...src.serve import detect_cprmv_serve_reference_method_and_transform
 from rdflib import Literal
 from urllib.parse import quote as urlquote
 from datetime import datetime
