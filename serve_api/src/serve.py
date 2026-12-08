@@ -5,31 +5,22 @@ from fastapi import FastAPI, Depends, HTTPException, Request as FastAPIRequest
 from fastapi.security import APIKeyHeader
 from rdflib import Graph, BNode, URIRef
 from rdflib.term import Literal
-from rdflib.namespace import RDF, RDFS
+from rdflib.namespace import RDF
 from typing import Union
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
 from fastapi.responses import PlainTextResponse
 from fastapi.responses import FileResponse
 from parse import parse, search, with_pattern, Result, Match
-from urllib.request import Request, urlopen
 from urllib.parse import urlsplit
-from urllib.error import URLError
-from lxml import etree
 import re
-import shutil
 import ssl
-import tempfile
 import os
-import ciso8601
 import json
-from datetime import datetime
 from pathlib import Path
-import time
 import sys
 import importlib
 import inspect
-import pkgutil
 from starlette.datastructures import Headers
 
 import locale
@@ -350,94 +341,6 @@ def is_safe_redirect(url):
         and parts.password is None
         and parts.hostname in SAFE_REDIRECT_HOSTS
     )
-
-# old deprecated helper endpoints for which the /ref endpoint came in place
-# helper endpoint
-# @app.get("/cellar-by-eli/{elipath:path}/{language}/{format}")
-# def eli(elipath: str = "http://data.europa.eu/eli/reg/2018/1805/oj", language: str = "NLD", format: str = "fmx4"):
-#    """
-#    Same as the /cellar-by-celex endpoint but using a ELI reference to EU CELLAR instead of a CELEX reference.
-#
-#    Example ELI reference: http://data.europa.eu/eli/reg/2018/1805/oj/nld/fmx4
-#
-#    Note that currently due to a CORS issue in swagger the redirect causes a TypeError: Load failed to show up as response.
-#    Try opening the request url shown in swagger to see the actual response you get by using the CPRMV API directly.
-#    """
-#    print("cellar by eli")
-#    language = language.upper()
-#    format = format.lower()
-#    cellarurl = f"https://publications.europa.eu/webapi/rdf/sparql?default-graph-uri=&query=prefix+cdm%3A+%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E+%0D%0Aprefix+purl%3A+%3Chttp%3A%2F%2Fpurl.org%2Fdc%2Felements%2F1.1%2F%3E+%0D%0Aselect+distinct+%3Fitem%0D%0Awhere+%7B%0D%0A%3Fwork+cdm%3Aresource_legal_eli+%22{elipath}%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23anyURI%3E+.%0D%0A%3Fexpr+cdm%3Aexpression_belongs_to_work+%3Fwork+%3B%0D%0Acdm%3Aexpression_uses_language+%3Flang+.%0D%0A%3Flang+purl%3Aidentifier+%3FlangCode+.%0D%0A%3Fmanif+cdm%3Amanifestation_manifests_expression+%3Fexpr%3B%0D%0Acdm%3Amanifestation_type+%3Fformat.%0D%0A%3Fitem+cdm%3Aitem_belongs_to_manifestation+%3Fmanif.%0D%0AFILTER%28str%28%3FlangCode%29%3D%22{language}%22+%26%26+str%28%3Fformat%29%3D%22{format}%22%29%0D%0A%7D+LIMIT+100&format=application%2Fjson&timeout=0&debug=on&run=+Run+Query+"
-#    print(cellarurl)
-#    response = RedirectResponse(url=cellarurl)
-#    return response
-
-# helper endpoint
-#@app.get("/cellar-by-celex/{celexid}")
-#def celex(celexid: str = "32018R1805", language: str = "NLD", format: str = "fmx4"):
-#    """
-#    Gives a URL to the SPARQL endpoint of the European CELLAR repository
-#    running a specific query that finds publications ('work' in terms of
-#    the EU's Common Data Model) identified by the given CELEX id (for instance
-#    02016R0679-20160504 for the consolidated GDPR Act, or an example that
-#    is given on the EU website: 32018R1805) for a given language
-#    (defaults to Dutch ("NLD")) and finds the manifestation items with
-#    the given format (defaults to the EU's Formex 4 standard ("fmx4")).
-#    This can give you multiple entries (URI's) to the specific parts of
-#    the work. The result will show corresponding ruleset id's that can
-#    be used with this api (work in progress) for the given URI's
-#    (with which you can inspect the given documents).
-
-#    Note that currently only CELLAR URL's will be shown.. the corresponding
-#    ruleset id is the part after 'https://publications.europa.eu/resource/cellar/',
-#    which needs to be converted to the ruleset id this api can work with
-#    (for usage of it with the /rules endpoint) by prepending the prefix "CFMX4" and
-#    changing the '/' into a '_'. For example: the publication (you can open this
-#    in the browser)
-#    'http://publications.europa.eu/resource/cellar/83e4752e-f2e5-11e8-9982-01aa75ed71a1.0017.02/DOC_2'
-#    can be used to forge the rule set id:
-#    'CFMX483e4752e-f2e5-11e8-9982-01aa75ed71a1.0017.02_DOC_2'
-#    (Note this will be improved so you do not have to do this yourselves)
-
- #   Also note that currently due to a CORS issue in swagger the redirect causes a TypeError: Load failed to show up as response.
- #   Try opening the request url shown in swagger to see the actual response you get by using the CPRMV API directly.
- #   """
- #   cellarurl = f"https://publications.europa.eu/webapi/rdf/sparql?default-graph-uri=&query=prefix+cdm%3A+%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E+%0D%0Aprefix+purl%3A+%3Chttp%3A%2F%2Fpurl.org%2Fdc%2Felements%2F1.1%2F%3E+%0D%0Aselect+distinct+%3Fitem%0D%0Awhere+%7B%0D%0A%3Fwork+owl%3AsameAs+%3Chttp%3A%2F%2Fpublications.europa.eu%2Fresource%2Fcelex%2F{celexid}%3E+.%0D%0A%3Fexpr+cdm%3Aexpression_belongs_to_work+%3Fwork+%3B%0D%0Acdm%3Aexpression_uses_language+%3Flang+.%0D%0A%3Flang+purl%3Aidentifier+%3FlangCode+.%0D%0A%3Fmanif+cdm%3Amanifestation_manifests_expression+%3Fexpr%3B%0D%0Acdm%3Amanifestation_type+%3Fformat+.%0D%0A%3Fitem+cdm%3Aitem_belongs_to_manifestation+%3Fmanif.%0D%0AFILTER%28str%28%3FlangCode%29%3D%22{language}%22+%26%26+str%28%3Fformat%29%3D%22{format}%22%29%0D%0A%7D+LIMIT+100&format=application%2Fjson&timeout=0&debug=on&run=+Run+Query+"
- #   print(cellarurl)
- #   response = RedirectResponse(url=cellarurl)
- #   return response
-
-# Tip: use https://publications.europa.eu/webapi/rdf/sparql to edit the SPARQL query in the URL above (you get the URI in a new browser window by executing the query):
-"""
-prefix cdm: <http://publications.europa.eu/ontology/cdm#>
-prefix purl: <http://purl.org/dc/elements/1.1/>
-select distinct ?item
-where {
-?work owl:sameAs <http://publications.europa.eu/resource/celex/32018R1805> .
-?expr cdm:expression_belongs_to_work ?work ;
-cdm:expression_uses_language ?lang .
-?lang purl:identifier ?langCode .
-?manif cdm:manifestation_manifests_expression ?expr;
-cdm:manifestation_type ?format.
-?item cdm:item_belongs_to_manifestation ?manif.
-FILTER(str(?langCode)="NLD" && str(?format)="fmx4")
-} LIMIT 100
-
-or for the eli version:
-
-prefix cdm: <http://publications.europa.eu/ontology/cdm#>
-prefix purl: <http://purl.org/dc/elements/1.1/>
-select distinct ?item
-where {
-?work cdm:resource_legal_eli "http://data.europa.eu/eli/reg/2018/1805/oj"^^<http://www.w3.org/2001/XMLSchema#anyURI> .
-?expr cdm:expression_belongs_to_work ?work ;
-cdm:expression_uses_language ?lang .
-?lang purl:identifier ?langCode .
-?manif cdm:manifestation_manifests_expression ?expr;
-cdm:manifestation_type ?format.
-?item cdm:item_belongs_to_manifestation ?manif.
-FILTER(str(?langCode)="NLD" && str(?format)="fmx4")
-} LIMIT 100
-"""
 
 # abstract base class for all methods
 class RuleMethod:

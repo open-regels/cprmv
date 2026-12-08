@@ -6,5 +6,5 @@ class AcknowledgedOrganisation:
 
 class OrganisationRegister():
 
-    def get_organisation_by_ruleset(rulesetid):
+    def get_organisation_by_ruleset(self, rulesetid):
         return AcknowledgedOrganisation()

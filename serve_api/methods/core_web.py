@@ -52,13 +52,6 @@ class core_web(PublicationMethod):
                 tmp_file.close()
                 return tmp_file.name
         except URLError as e:
-            if hasattr(e, "reason"):
-                print("We failed to reach a server.")
-                print("Reason: ", e.reason)
-                raise e
-            elif hasattr(e, "code"):
-                print("The server couldn't fulfill the request.")
-                print("Error code: ", e.code)
-                raise e
-        else:
-            raise Exception(f"Unknown error loading publication from the web (core.web) ...")
+            print("We failed to reach a server.")
+            print("Reason: ", e.reason)
+            raise e

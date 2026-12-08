@@ -2,6 +2,7 @@
 name = "cprmv"
 version = "0.4.4"
 description = "CPRMV - <short description>"
+requires-python = ">=3.14"
 authors = [
   "Bas Kaptijn <bas.kaptijn@ictu.nl>",
   "Peter de Ruijter <peter.deruijter@ictu.nl>",
@@ -18,6 +19,11 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest", "pytest-cov", "httpx", "pre-commit"]
 tools = ["bandit", "black", "mypy", "ruff", "vulture"]
+
+[tool.pytest.ini_options]
+# The unit tests. test/e2e/ and test/live/ need a running stack and are run by
+# their own CI jobs, by path.
+testpaths = ["test/unit"]
 
 [tools.ruff]
 line-length = 120

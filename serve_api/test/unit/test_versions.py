@@ -8,12 +8,12 @@ import pytest
 from fastapi.testclient import TestClient
 from rdflib import Graph
 
-from ..src import serve
-from ..src.serve import FROZEN_METHODS, app
-from ..src.utils.constants import CPRMV, CPRMVMETHODS, CPRMVSERVE, COREAPI, VERSION, method_namespaces
+from ...src import serve
+from ...src.serve import FROZEN_METHODS, app
+from ...src.utils.constants import CPRMV, CPRMVMETHODS, CPRMVSERVE, COREAPI, VERSION, method_namespaces
 
 client = TestClient(app)
-SERVE_API = Path(__file__).resolve().parents[1]
+SERVE_API = Path(__file__).resolve().parents[2]
 DATA = SERVE_API / "data"
 # Any versioned IRI of the API or of the vocabulary.
 VERSIONED_IRI = re.compile(r"(?:cprmv\.open-regels\.nl/|standards/cprmv/)(\d+\.\d+\.\d+)")

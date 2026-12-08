@@ -1,0 +1,147 @@
+<?xml version="1.0" standalone="no"?>
+<dmn:definitions xmlns:dmn="http://www.omg.org/spec/DMN/20151101/dmn.xsd"
+                 xmlns:feel="http://www.omg.org/spec/FEEL/20140401"
+                 xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                 xmlns:bedr="http://toepasbare-regels.omgevingswet.overheid.nl/v1.0/Bedrijfsregel"
+                 xmlns:intr="http://toepasbare-regels.omgevingswet.overheid.nl/v1.0/Interactieregel"
+                 xmlns:uitv="http://toepasbare-regels.omgevingswet.overheid.nl/v1.0/Uitvoeringsregel"
+                 xmlns:content="http://toepasbare-regels.omgevingswet.overheid.nl/v1.0/Content"
+                 xmlns="http://toepasbare-regels.omgevingswet.overheid.nl/00000001003214345000"
+                 namespace="http://toepasbare-regels.omgevingswet.overheid.nl/00000001003214345000"
+                 id="_1f7cd4bd-a0be-4874-9ea4-20b54b9b7441"
+                 name="ConclusieAPwstest">
+	<dmn:extensionElements>
+		<intr:regelgroepen>
+			<intr:regelgroep id="RegelGroep01">
+				<intr:naam>Checken</intr:naam>
+				<intr:prioriteit>10</intr:prioriteit>
+			</intr:regelgroep>
+		</intr:regelgroepen>
+		<uitv:uitvoeringsregels>
+			<uitv:uitvoeringsregel id="UitvId0001">
+				<uitv:regelgroepRef href="#RegelGroep01"/>
+				<intr:prioriteit>1</intr:prioriteit>
+				<uitv:vasteWaarde>
+					<uitv:waardeVraag>namespace</uitv:waardeVraag>
+					<uitv:waarde>true</uitv:waarde>
+					<uitv:gegevensType>boolean</uitv:gegevensType>
+				</uitv:vasteWaarde>
+			</uitv:uitvoeringsregel>
+			<uitv:uitvoeringsregel id="UitvId0002">
+				<uitv:regelgroepRef href="#RegelGroep01"/>
+				<intr:prioriteit>1</intr:prioriteit>
+				<uitv:vraag>
+					<uitv:gegevensType>string</uitv:gegevensType>
+					<uitv:vraagTekst>Geef een korte omschrijving van de test.</uitv:vraagTekst>
+				</uitv:vraag>
+				<content:uitvoeringsregelToelichting>
+					<content:toelichting>
+						<![CDATA[Hier komt een tekst met uitleg over de aansluittest]]>
+					</content:toelichting>
+					<content:belangrijk>true</content:belangrijk>
+				</content:uitvoeringsregelToelichting>	
+			</uitv:uitvoeringsregel>
+		</uitv:uitvoeringsregels>
+	</dmn:extensionElements>
+	<dmn:inputData id="InputData0001"
+	               name="namespace">
+		<dmn:extensionElements>
+			<uitv:uitvoeringsregelRef href="#UitvId0001"/>
+		</dmn:extensionElements>
+		<dmn:variable id="InputData0001.var"
+		              name="namespace"
+		              typeRef="feel:boolean"/>
+	</dmn:inputData>
+	<dmn:inputData id="InputData0002"
+                   name="omschrijving">
+		<dmn:extensionElements>
+			<uitv:uitvoeringsregelRef href="#UitvId0002"/>
+		</dmn:extensionElements>
+		<dmn:variable id="InputData0002.var"
+                    name="omschrijving"
+                    typeRef="feel:string"/>
+	</dmn:inputData>
+	<dmn:decision id="Decision0001"
+	              name="Conclusie Aansluittest Waterschappen">
+		<dmn:extensionElements>
+			<bedr:functioneleStructuurRef href="#http://toepasbare-regels.omgevingswet.overheid.nl/00000001003214345000/id/concept/Conclusienl.imow-mnre1034.activiteit.ATActTestAanslw"/>
+		</dmn:extensionElements>
+		<dmn:variable id="Decision0001.var"
+		              name="Conclusie Aansluittest Waterschappen"
+		              typeRef="feel:string"/>
+		<dmn:informationRequirement>
+			<dmn:requiredDecision href="#Decision0002"/>
+		</dmn:informationRequirement>
+		<dmn:informationRequirement>
+			<dmn:requiredInput href="#InputData0002"/>
+		</dmn:informationRequirement>
+		<dmn:decisionTable hitPolicy="COLLECT"
+		                   outputLabel="Conclusie  Aansluittest Waterschappen">
+			<dmn:input>
+				<dmn:inputExpression typeRef="feel:boolean">
+					<dmn:text>Aansluitpunt waterschappen</dmn:text>
+				</dmn:inputExpression>
+			</dmn:input>
+			<dmn:input>
+				<dmn:inputExpression typeRef="feel:string">
+					<dmn:text>omschrijving</dmn:text>
+				</dmn:inputExpression>
+			</dmn:input>
+			<dmn:output>
+				<dmn:outputValues>
+					<dmn:text>"NietVanToepassing","Verbod","Vergunningplicht","Meldingsplicht","Informatieplicht","Toestemmingsvrij","NeemContactOpMet"</dmn:text>
+				</dmn:outputValues>
+			</dmn:output>
+			<dmn:rule>
+				<dmn:inputEntry>
+					<dmn:text>true</dmn:text>
+				</dmn:inputEntry>
+				<dmn:inputEntry>
+					<dmn:text>not(null)</dmn:text>
+				</dmn:inputEntry>
+				<dmn:outputEntry>
+					<dmn:text>"Toestemmingsvrij"</dmn:text>
+				</dmn:outputEntry>
+			</dmn:rule>
+		</dmn:decisionTable>
+	</dmn:decision>
+	<dmn:decision id="Decision0002"
+	              name="Aansluitpunt waterschappen">
+		<dmn:variable id="Decision0002.var"
+		              name="Aansluitpunt waterschappen"
+		              typeRef="feel:boolean"/>
+		<dmn:informationRequirement>
+			<dmn:requiredInput href="#InputData0001"/>
+		</dmn:informationRequirement>
+		<dmn:invocation typeRef="feel:boolean">
+			<dmn:literalExpression>
+				<dmn:text>invoke</dmn:text>
+			</dmn:literalExpression>
+			<dmn:binding>
+				<dmn:parameter name="namespace"/>
+				<dmn:literalExpression>
+					<dmn:text>namespace</dmn:text>
+				</dmn:literalExpression>
+			</dmn:binding>
+			<dmn:binding>
+				<dmn:parameter name="model name"/>
+				<dmn:literalExpression>
+					<dmn:text>"ConclusieASwsptest"</dmn:text>
+				</dmn:literalExpression>
+			</dmn:binding>
+			<dmn:binding>
+				<dmn:parameter name="decision name"/>
+				<dmn:literalExpression>
+					<dmn:text>"aansluitpunt waterschappen"</dmn:text>
+				</dmn:literalExpression>
+			</dmn:binding>
+			<dmn:binding>
+				<dmn:parameter name="parameters"/>
+				<dmn:literalExpression>
+					<dmn:text>context()</dmn:text>
+				</dmn:literalExpression>
+			</dmn:binding>
+		</dmn:invocation>
+	</dmn:decision>
+</dmn:definitions>

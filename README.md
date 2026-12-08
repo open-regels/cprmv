@@ -94,6 +94,55 @@ The two `PIP_` settings only silence pip's root-user and upgrade notices.
 `MSYS_NO_PATHCONV=1` stops Git Bash rewriting the container paths; elsewhere it
 does nothing.
 
+The unit tests run offline. `serve_api/test/sources.py` answers the API's outgoing
+requests from recordings in `serve_api/test/fixtures/<source>/`, and the `today`
+fixture fixes the date. A request with no recording fails the test, rather than
+reaching the source.
+
+**Coverage.** CI requires 90% branch coverage of every file in `serve_api/src/`
+and `serve_api/methods/`. To see the same report, run `pytest` with coverage and
+check it as CI does:
+
+```
+MSYS_NO_PATHCONV=1 docker run --rm -e PIP_ROOT_USER_ACTION=ignore -e PIP_DISABLE_PIP_VERSION_CHECK=1 -v "$PWD:/r" -w /r/serve_api python:3.14-bookworm sh -c "pip install -q --require-hashes -r requirements-dev.txt && pytest --cov=src --cov=methods --cov-branch --cov-report=term --cov-report=json:coverage.json && python ../scripts/check-coverage.py coverage.json coverage-ratchet.json"
+```
+
+A file below the floor is allowed only while it is listed in
+`serve_api/coverage-ratchet.json`, at no less than its recorded figure. The list
+is empty now; it can only shrink, and a listed figure can only rise.
+
+**Re-recording a source.** The requests are listed in
+`serve_api/test/fixtures/requests.json`. To record them again from the real
+source, after it has changed:
+
+```
+python scripts/record-fixtures.py <source>
+```
+
+DSO needs a key: set `DSO_API_KEY` in your shell first. The key is sent, never
+written to a fixture. Look at the diff of `serve_api/test/fixtures/` before you
+commit it.
+
+**End-to-end tests** (`serve_api/test/e2e/`) run the built image in its tier's
+stack, with Caddy, answering from the same recordings. CI's `e2e` job does this
+on every pull request; the steps that start the stack are in the job in
+`.github/workflows/ci.yml`, and it needs ports 80 and 8000 free. With that stack
+up, run the tests from a container with:
+
+```
+MSYS_NO_PATHCONV=1 docker run --rm -e E2E_BASE_URL=http://host.docker.internal -e E2E_API_URL=http://host.docker.internal:8000 -e PIP_ROOT_USER_ACTION=ignore -e PIP_DISABLE_PIP_VERSION_CHECK=1 -v "$PWD:/r" -w /r python:3.14-bookworm sh -c "pip install -q --require-hashes -r serve_api/requirements-dev.txt && pytest -p no:cacheprovider --confcutdir=serve_api/test/e2e serve_api/test/e2e"
+```
+
+**Live tests** (`serve_api/test/live/`) run against
+`https://acc.cprmv.open-regels.nl`, with the real sources, after each deploy of
+`acc`. To run them yourself:
+
+```
+MSYS_NO_PATHCONV=1 docker run --rm -e DSO_API_KEY -e PIP_ROOT_USER_ACTION=ignore -e PIP_DISABLE_PIP_VERSION_CHECK=1 -v "$PWD:/r" -w /r python:3.14-bookworm sh -c "pip install -q --require-hashes -r serve_api/requirements-dev.txt && pytest -p no:cacheprovider --confcutdir=serve_api/test/live serve_api/test/live"
+```
+
+Without `DSO_API_KEY` in your shell, the DSO test is skipped.
+
 The shell scripts have [bats](https://github.com/bats-core/bats-core) tests. CI
 runs `bats scripts/test deployment/vm/reconciler/test` on a runner that has `git`,
 `jq`, `curl`, `flock` and `pip-audit`; on Linux or WSL with those installed, run the
@@ -195,13 +244,16 @@ reads. A merge into `acc` or `main` is therefore a deploy.
 | --------- | -------------------------------------------------------------- | ------------ |
 | `audit`   | zizmor, Renovate config, requirements in step and hashed       | yes          |
 | `scan`    | Semgrep Code and Supply Chain                                  | yes          |
-| `test`    | compile and import the API, `pytest`, shellcheck, bats         | yes (note 1) |
+| `test`    | compile and import the API, `pytest` with the coverage floor, shellcheck, bats | yes (note 1) |
 | `build`   | build the image and check `/health`                            | yes (note 1) |
 | `requirements-review` | the Python requirements against the dependency register and the 14-day cooldown | yes (note 1) |
+| `e2e`     | the image in its tier's stack, against recorded sources        | not yet (note 2) |
 | `publish` | push the image to GHCR and attest it; after a merge only       | no           |
 | `deploy`  | wait for the tier's VM to run the commit; after a merge only   | no           |
+| `e2e-live` | live tests against acceptance, after each deploy of `acc`; a failure opens an issue | no |
 
 Note 1: required on both `acc` and `main`.
+Note 2: to be added to the rulesets once it has reported (see SECURITY-PIPELINE.md).
 
 A daily **dependency audit** runs `pip-audit` over the pinned requirements of `acc`
 and `main` and keeps a tracking issue open while anything is found. **Renovate**

@@ -1,0 +1,7 @@
+
+{ "head": { "link": [], "vars": ["item"] },
+  "results": { "distinct": false, "ordered": true, "bindings": [
+    { "item": { "type": "uri", "value": "http://publications.europa.eu/resource/cellar/83e4752e-f2e5-11e8-9982-01aa75ed71a1.0017.02/DOC_1" }},
+    { "item": { "type": "uri", "value": "http://publications.europa.eu/resource/cellar/83e4752e-f2e5-11e8-9982-01aa75ed71a1.0017.02/DOC_2" }},
+    { "item": { "type": "uri", "value": "http://publications.europa.eu/resource/cellar/83e4752e-f2e5-11e8-9982-01aa75ed71a1.0017.02/DOC_3" }},
+    { "item": { "type": "uri", "value": "http://publications.europa.eu/resource/cellar/83e4752e-f2e5-11e8-9982-01aa75ed71a1.0017.02/DOC_4" }} ] } }
