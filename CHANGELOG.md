@@ -4,6 +4,24 @@ This changelog is going to be maintained starting from CPRMV / CPRMV API v0.4.0.
 Usage of earlier versions is deprecated and at own risk.   
 Note that CPRMV / CPRMV API still is highly subjected to change.   
 
+**v0.4.4**
+- **The kinds of RuleMethod are no longer OWL subclasses but SKOS concepts in the new concept scheme cprmv:MethodKinds, and keep their IRIs (cprmv:AnalysisMethod, cprmv:PublicationMethod, ...). A RuleMethod states its kind or kinds with the new property cprmv:methodKind**
+- **The echelons are SKOS concepts in the new concept scheme cprmv:Echelons; the class cprmv:Echelon is removed. Which echelons a kind can refine from and towards is now data on the kind (cprmv:refinesFrom, cprmv:refinesTowards) instead of one SHACL shape per subclass**
+- **The SHACL shapes use core SHACL only, without SPARQL constraints or recursive shapes. They check that a method's kinds are in cprmv:MethodKinds and its echelons in cprmv:Echelons**
+- **The range of cprmv:hasPart is cprmv:Rule**
+- **The ReSpec documentation describes both concept schemes in chapter 3, with a diagram, and lists the kinds of each method**
+- **The ReSpec documentation is built in a pinned container on any machine with Docker (sh scripts/build-spec.sh), and CI checks that what is committed is what the sources build. Text and links that the old build cut up (for example "Application Profile (CPSV-AP)" and several overheid.nl links) are whole again; the published 0.4.3 documentation is left as it is**
+- **Method diagrams show the names of properties whose URI ends in /name, and the open-regels.nl module has its description in the documentation**
+- **Fixes three method definitions that pointed at core-web under a wrong name, so methods built on core-api, core-rdf and operaton now inherit from it**
+
+**v0.4.4 CPRMV API**
+- **Supports the changes in the CPRMV vocabulary version 0.4.4**
+- **A published RuleSet names every kind of its method and carries the SKOS description of those kinds, so the API output validates against the SHACL shapes on its own, without cprmv.ttl**
+- **The vocabulary version is written in one place, serve_api/pyproject.toml; namespaces and routes follow it**
+- **The /0.4.3/methods/{name} IRIs keep resolving, answered from a frozen copy of what 0.4.3 published. The route is now /{version}/methods/{name}; an unknown version or name gives 404**
+- **Unit tests for every route and method module, run offline against recorded responses from the sources, with at least 90% branch coverage per file. The image is tested in its deployment stack on every pull request, and the deployed acceptance API against the real sources after each deploy**
+- **Fixes two errors in the organisation registers found by the new tests**
+
 **v0.4.3**
 - **A RuleSet is now a frbr:Endeavor as it can be a Work, Expression, Manifestation or an Item. This makes the CPRMV applicable to any of these. Note that RuleMethods may be focused on only certain types of Endeavors**
 - **Adds support for the concept of method modules (that can bundle multiple methods) and documents all method modules, including the core methods, as part of the ReSpec documentation. There, links to working examples are provided.** 
