@@ -247,13 +247,13 @@ reads. A merge into `acc` or `main` is therefore a deploy.
 | `test`    | compile and import the API, `pytest` with the coverage floor, shellcheck, bats | yes (note 1) |
 | `build`   | build the image and check `/health`                            | yes (note 1) |
 | `requirements-review` | the Python requirements against the dependency register and the 14-day cooldown | yes (note 1) |
-| `e2e`     | the image in its tier's stack, against recorded sources        | not yet (note 2) |
+| `e2e`     | the image in its tier's stack, against recorded sources        | on `acc` (note 2) |
 | `publish` | push the image to GHCR and attest it; after a merge only       | no           |
 | `deploy`  | wait for the tier's VM to run the commit; after a merge only   | no           |
 | `e2e-live` | live tests against acceptance, after each deploy of `acc`; a failure opens an issue | no |
 
 Note 1: required on both `acc` and `main`.
-Note 2: to be added to the rulesets once it has reported (see SECURITY-PIPELINE.md).
+Note 2: required on `acc`; on `main` once it has reported on a release pull request (see SECURITY-PIPELINE.md).
 
 A daily **dependency audit** runs `pip-audit` over the pinned requirements of `acc`
 and `main` and keeps a tracking issue open while anything is found. **Renovate**
