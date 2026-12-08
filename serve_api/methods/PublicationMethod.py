@@ -2,7 +2,7 @@ from datetime import datetime
 from parse import parse
 from RuleMethod import RuleMethod
 from utils.constants import CPRMV, CPRMVSERVE
-from rdflib.namespace import RDF
+from utils.method_kinds import has_method_kind
 import os
 
 # publication method implementations must override / define the (abstract) methods in this class
@@ -14,10 +14,11 @@ class PublicationMethod(RuleMethod):
         self.organisation_register = None
         cprmvMethods = self.app.cprmvsettings["CPRMVMETHODS_KG"]
         reg = cprmvMethods.value(self.config, CPRMVSERVE["utilizes"])
-        if (reg, RDF.type, CPRMV.ServiceRegister) in cprmvMethods:
+        # The register's kind (cprmv:methodKind), not its class: kinds are concepts (#69).
+        if reg is not None and has_method_kind(cprmvMethods, reg, CPRMV.ServiceRegister):
             print(f"{self.config} utilizes service register method: {reg}")
             self.service_register = reg
-        elif (reg, RDF.type, CPRMV.OrganisationRegister) in cprmvMethods:
+        elif reg is not None and has_method_kind(cprmvMethods, reg, CPRMV.OrganisationRegister):
             print(f"{self.config} utilizes organisation register method: {reg}")
             self.organisation_register = reg
 

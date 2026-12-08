@@ -157,50 +157,73 @@ cprmv:RuleMethod a owl:Class;
     skos:definition "A Rule Method is a acknowledged known method as an instrument for defining Rule's, either from scratch through deliberation and / or based on existing Rule's."@en;
     rdfs:subClassOf cprmv:Method.
 
-cprmv:AnalysisMethod a owl:Class;
+cprmv:AnalysisMethod a skos:Concept;
+    skos:inScheme cprmv:MethodKinds;
     skos:prefLabel "AnalysisMethod"@en;
     skos:definition "A Rule Method with which an existing Rule is extended through analysis, which does not yet entirely formalises a Rule semantically but only defines what is to be seen as a separate Rule and adds metadata to it or normalises its form etcetera."@en;
-    rdfs:subClassOf cprmv:RuleMethod.
+    skos:topConceptOf cprmv:MethodKinds;
+    cprmv:refinesFrom cprmv:NaturalEchelon, cprmv:SemanticEchelon, cprmv:OntologicEchelon;
+    cprmv:refinesTowards cprmv:NaturalEchelon, cprmv:SemanticEchelon, cprmv:OntologicEchelon.
 
-cprmv:FormalisationMethod a owl:Class;
+cprmv:FormalisationMethod a skos:Concept;
+    skos:inScheme cprmv:MethodKinds;
     skos:prefLabel "FormalisationMethod"@en;
     skos:definition "A Rule Method with which an existing Rule is extended through formalisation, which entirely formalises a Rule semantically as far as possible and makes it represented in a interoperable way to the point cprmv compatible systems can comsume them within processes for delivering Public Services."@en;
-    rdfs:subClassOf cprmv:RuleMethod.
+    skos:topConceptOf cprmv:MethodKinds;
+    cprmv:refinesFrom cprmv:NaturalEchelon, cprmv:SemanticEchelon, cprmv:OntologicEchelon, cprmv:LogicEchelon;
+    cprmv:refinesTowards cprmv:LogicEchelon, cprmv:OperableEchelon.
 
-cprmv:SerialisationMethod a owl:Class;
+cprmv:SerialisationMethod a skos:Concept;
+    skos:inScheme cprmv:MethodKinds;
     skos:prefLabel "SerialisationMethod"@en;
     skos:definition "A meta Rule Method with which an existing Rule is serialised as a textual file that can be stored. Think about XML, JSON, YAML, Turtle as common ways to do this."@en;
-    rdfs:subClassOf cprmv:RuleMethod.
+    skos:topConceptOf cprmv:MethodKinds.
 
-cprmv:CodificationMethod a owl:Class;
+cprmv:CodificationMethod a skos:Concept;
+    skos:inScheme cprmv:MethodKinds;
     skos:prefLabel "CodificationMethod"@en;
     skos:definition "A Rule Method with which an existing Rule is extended through codification, which entirely formalises a Rule semantically if necesary as well as codifies them into an executable form that can be utilised by specific systems within processes for delivering Public Services."@en;
-    rdfs:subClassOf cprmv:RuleMethod.
+    skos:topConceptOf cprmv:MethodKinds;
+    cprmv:refinesFrom cprmv:NaturalEchelon, cprmv:SemanticEchelon, cprmv:OntologicEchelon, cprmv:LogicEchelon;
+    cprmv:refinesTowards cprmv:OperableEchelon.
 
-cprmv:ExecutionMethod a owl:Class;
+cprmv:ExecutionMethod a skos:Concept;
+    skos:inScheme cprmv:MethodKinds;
     skos:prefLabel "ExecutionMethod"@en;
     skos:definition "A Rule Method with which an existing Rule is executed in the context of delivering a Public Service."@en;
-    rdfs:subClassOf cprmv:RuleMethod.
+    skos:topConceptOf cprmv:MethodKinds;
+    cprmv:refinesFrom cprmv:NaturalEchelon, cprmv:LogicEchelon, cprmv:OperableEchelon;
+    cprmv:refinesTowards cprmv:OperableEchelon.
 
-cprmv:ExplanationMethod a owl:Class;
+cprmv:ExplanationMethod a skos:Concept;
+    skos:inScheme cprmv:MethodKinds;
     skos:prefLabel "ExplanationMethod"@en;
     skos:definition "An explanation method defines the method for producing Explanations in relation to cprmv:Rule(Set)'s'"@en;
-    rdfs:subClassOf cprmv:RuleMethod.
+    skos:topConceptOf cprmv:MethodKinds;
+    cprmv:refinesFrom cprmv:NaturalEchelon, cprmv:SemanticEchelon, cprmv:OntologicEchelon, cprmv:LogicEchelon, cprmv:OperableEchelon;
+    cprmv:refinesTowards cprmv:OperableEchelon.
 
-cprmv:TestMethod a owl:Class;
+cprmv:TestMethod a skos:Concept;
+    skos:inScheme cprmv:MethodKinds;
     skos:prefLabel "TestMethod"@en;
     skos:definition "A Rule Method with which Rule's are defined that describe test scenario's defined in cprmv:TestSet's containing cprmv:TestCase's, which are specialised cprmv:RuleSet's and cprmv:Rule's and that can be tested in the context of a cprmv:RuleSet's."@en;
-    rdfs:subClassOf cprmv:RuleMethod.
+    skos:topConceptOf cprmv:MethodKinds;
+    cprmv:refinesFrom cprmv:OperableEchelon;
+    cprmv:refinesTowards cprmv:SupportEchelon.
 
-cprmv:PublicationMethod a owl:Class;
+cprmv:PublicationMethod a skos:Concept;
+    skos:inScheme cprmv:MethodKinds;
     skos:prefLabel "PublicationMethod"@en;
     skos:definition "A Rule Method for publication of the definition of Rule(Set)'s apart from the Execution of them..."@en;
-    rdfs:subClassOf cprmv:RuleMethod.
+    skos:topConceptOf cprmv:MethodKinds;
+    cprmv:refinesFrom cprmv:NaturalEchelon, cprmv:SemanticEchelon, cprmv:OntologicEchelon, cprmv:LogicEchelon, cprmv:OperableEchelon;
+    cprmv:refinesTowards cprmv:OperableEchelon.
 
-cprmv:OrganisationRegister a owl:Class;
+cprmv:OrganisationRegister a skos:Concept;
+    skos:inScheme cprmv:MethodKinds;
     skos:prefLabel "OrganisationRegister"@en;
     skos:definition "A Rule Method for publication of a catalog of organisations thet produce RuleSet's as part of their service delivery."@en;
-    rdfs:subClassOf cprmv:PublicationMethod.
+    skos:broader cprmv:PublicationMethod.
 
 cprmv:AcknowledgedOrganisation a owl:Class;
     skos:prefLabel "AcknowledgedOrganisation"@en;
@@ -212,10 +235,11 @@ cprmv:OrganisationCatalog a owl:Class;
     skos:definition "A RuleSet that forms a catalog of officially acknowledged organisations (cv:PublicOrganisation) that produce RuleSet's as part of their service delivery."@en;
     rdfs:subClassOf cprmv:RuleSet.
 
-cprmv:ServiceRegister a owl:Class;
+cprmv:ServiceRegister a skos:Concept;
+    skos:inScheme cprmv:MethodKinds;
     skos:prefLabel "ServiceRegister"@en;
     skos:definition "A Rule Method for publication of a catalog of services (CPSV-AP:PublicService) in which RuleSet's are produced. There is none that does not."@en;
-    rdfs:subClassOf cprmv:PublicationMethod.
+    skos:broader cprmv:PublicationMethod.
 
 cprmv:AcknowledgedService a owl:Class;
     skos:prefLabel "AcknowledgedService"@en;
@@ -232,10 +256,11 @@ cprmv:ServiceCatalog a owl:Class;
     skos:definition "A RuleSet that forms a catalog of officially acknowledged services (CPSV-AP:PublicService) in which RuleSet's are produced."@en;
     rdfs:subClassOf cprmv:RuleSet.
 
-cprmv:ReferenceMethod a owl:Class;
+cprmv:ReferenceMethod a skos:Concept;
+    skos:inScheme cprmv:MethodKinds;
     skos:prefLabel "ReferenceMethod"@en;
     skos:definition "A meta Rule Method for the referencing of Rule(Set)'s apart from the operationalisation of them..."@en;
-    rdfs:subClassOf cprmv:PublicationMethod.
+    skos:broader cprmv:PublicationMethod.
 
 cprmv:Explanation a owl:Class;
     skos:prefLabel "TestCase"@en;
@@ -268,48 +293,64 @@ cprmv:explains a owl:ObjectProperty;
     rdfs:domain cprmv:Explanation;
     rdfs:range (owl:unionOf (cprmv:Rule cprmv:RuleSet)).
 
-cprmv:Echelon a owl:Class;
-    skos:prefLabel "echelon"@en;
-    skos:definition "An echelon is a category in which a RuleSet can be categorized in the context of service delivery, loosely based on the Theory of Hierarchical, Multilevel Systems (M. D. Mesarovic, D. Macko, Y. Takahara)."@en.
+cprmv:MethodKinds a skos:ConceptScheme;
+    skos:prefLabel "MethodKinds"@en;
+    skos:definition "The general kinds of cprmv:RuleMethod. A RuleMethod states its kind or kinds with cprmv:methodKind. The concrete methods are in the CPRMV Methods vocabulary."@en.
 
-cprmv:NaturalEchelon a owl:Class;
+cprmv:methodKind a owl:ObjectProperty;
+    skos:prefLabel "methodKind"@en;
+    skos:definition "Denotes a general kind of a cprmv:RuleMethod: a concept in cprmv:MethodKinds. A RuleMethod can have more than one kind, and has the kinds broader than its own as well."@en;
+    rdfs:domain cprmv:RuleMethod;
+    rdfs:range skos:Concept.
+
+cprmv:Echelons a skos:ConceptScheme;
+    skos:prefLabel "Echelons"@en;
+    skos:definition "An echelon is a category in which a RuleSet can be categorized in the context of service delivery, loosely based on the Theory of Hierarchical, Multilevel Systems (M. D. Mesarovic, D. Macko, Y. Takahara). The echelons a cprmv:RuleMethod can refine RuleSets from and towards are the concepts in this scheme."@en.
+
+cprmv:NaturalEchelon a skos:Concept;
+    skos:inScheme cprmv:Echelons;
     skos:prefLabel "NaturalEchelon"@en;
     skos:definition "Echelon tied to the contract management process of a service based on USM in which solutions are designed as descriptions in natural language and it's grammar and/or visualisations."@en;
-    rdfs:subClassOf cprmv:Echelon.
+    skos:topConceptOf cprmv:Echelons.
 
-cprmv:SemanticEchelon a owl:Class;
+cprmv:SemanticEchelon a skos:Concept;
+    skos:inScheme cprmv:Echelons;
     skos:prefLabel "SemanticEchelon"@en;
     skos:definition "Echelon tied to the contract management process of a service based on USM in which solutions are designed in terms of Concepts (What is) and Norms (What needs to be) based on descriptions in natural language."@en;
-    rdfs:subClassOf cprmv:Echelon.
+    skos:topConceptOf cprmv:Echelons.
 
-cprmv:OntologicEchelon a owl:Class;
+cprmv:OntologicEchelon a skos:Concept;
+    skos:inScheme cprmv:Echelons;
     skos:prefLabel "OntologicEchelon"@en;
     skos:definition "Echelon tied to the contract management process of a service based on USM in which solutions are designed in terms of information models consisting of related to Concepts and Norms (defined within the context of the semantic echelon)."@en;
-    rdfs:subClassOf cprmv:Echelon.
+    skos:topConceptOf cprmv:Echelons.
 
-cprmv:LogicEchelon a owl:Class;
+cprmv:LogicEchelon a skos:Concept;
+    skos:inScheme cprmv:Echelons;
     skos:prefLabel "LogicEchelon"@en;
     skos:definition "Echelon tied to the contract management process of a service based on USM in which solutions are designed in terms of logically formalised models such that they are operable, like decision and process models, based on related Concepts and Norms (defined within the context of the ontologic / semantic echelon)."@en;
-    rdfs:subClassOf cprmv:Echelon.
+    skos:topConceptOf cprmv:Echelons.
 
-cprmv:OperableEchelon a owl:Class;
+cprmv:OperableEchelon a skos:Concept;
+    skos:inScheme cprmv:Echelons;
     skos:prefLabel "OperableEchelon"@en;
     skos:definition "Echelon tied to the operations process of a service based on USM in which operable solutions from echelons tied to the contract management process of a service based on USM are followed in service delivery."@en;
-    rdfs:subClassOf cprmv:Echelon.
+    skos:topConceptOf cprmv:Echelons.
 
-cprmv:SupportEchelon a owl:Class;
+cprmv:SupportEchelon a skos:Concept;
+    skos:inScheme cprmv:Echelons;
     skos:prefLabel "SupportEchelon"@en;
     skos:definition "Echelon tied to the three support processes of a service based on USM in which solutions are evaluated."@en;
-    rdfs:subClassOf cprmv:Echelon.
+    skos:topConceptOf cprmv:Echelons.
 
 cprmv:refinesTowards a owl:ObjectProperty;
     skos:prefLabel "refinesTowards"@en;
-    skos:definition "Denotes the Echelon a RuleMethod refines RuleSets towards."@en;
-    rdfs:domain cprmv:RuleMethod;
-    rdfs:range cprmv:Echelon.
+    skos:definition "Denotes an echelon (a concept in cprmv:Echelons) RuleSets are refined towards. Stated on a cprmv:RuleMethod: the echelon the method refines RuleSets towards. Stated on a kind in cprmv:MethodKinds: an echelon methods of that kind can refine RuleSets towards."@en;
+    rdfs:domain (owl:unionOf (cprmv:RuleMethod skos:Concept));
+    rdfs:range skos:Concept.
 
 cprmv:refinesFrom a owl:ObjectProperty;
     skos:prefLabel "refinesFrom"@en;
-    skos:definition "Denotes the Echelon a RuleMethod refines RuleSets from."@en;
-    rdfs:domain cprmv:RuleMethod;
-    rdfs:range cprmv:Echelon.
+    skos:definition "Denotes an echelon (a concept in cprmv:Echelons) RuleSets are refined from. Stated on a cprmv:RuleMethod: the echelon the method refines RuleSets from. Stated on a kind in cprmv:MethodKinds: an echelon methods of that kind can refine RuleSets from."@en;
+    rdfs:domain (owl:unionOf (cprmv:RuleMethod skos:Concept));
+    rdfs:range skos:Concept.

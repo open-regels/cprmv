@@ -8,11 +8,12 @@ left to right direction
     }
     object "Method" as Method
     object "Resource" as Resource
-    object "Echelon" as Echelon
+    object "Concept" as Concept
     RuleMethod --|> Method
     RuleMethod --> "0..*" Resource : comment
-    RuleMethod --> "0..*" Echelon : refinesTowards
-    RuleMethod --> "0..*" Echelon : refinesFrom
+    RuleMethod --> "1..*" Concept : methodKind
+    RuleMethod --> "0..*" Concept : refinesTowards
+    RuleMethod --> "0..*" Concept : refinesFrom
 
 @enduml
 ```

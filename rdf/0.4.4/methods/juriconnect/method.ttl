@@ -4,7 +4,8 @@
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 
 cprmvmethods:juriconnect a cprmvmethods:module;
-    a cprmv:ReferenceMethod;
+    a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:ReferenceMethod;
     cprmv:id "juriconnect"@en;
     cprmv:id "juriconnect"@nl;
     cprmv:comment "Juriconnect (not fully supported yet)";

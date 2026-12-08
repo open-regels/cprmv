@@ -1,0 +1,21 @@
+@prefix ex: <http://example.com/> .
+@prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
+
+# Every RuleMethod here breaks one rule of the shapes for RuleMethods. ex:SomeKind and
+# ex:SomeEchelon are reported in their own right too, as the kind and the echelon they are
+# used as (no scheme, label or definition). test.sh checks the number of results.
+
+# 1. No kind.
+ex:noKind a cprmv:RuleMethod ;
+    cprmv:id "test" .
+
+# 2. A kind that is not in cprmv:MethodKinds.
+ex:unknownKind a cprmv:RuleMethod ;
+    cprmv:methodKind ex:SomeKind ;
+    cprmv:id "test" .
+
+# 3. An echelon that is not in cprmv:Echelons.
+ex:unknownEchelon a cprmv:RuleMethod ;
+    cprmv:methodKind cprmv:ExecutionMethod ;
+    cprmv:id "test" ;
+    cprmv:refinesFrom ex:SomeEchelon .

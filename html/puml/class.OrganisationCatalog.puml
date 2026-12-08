@@ -4,11 +4,10 @@
 left to right direction
 
     object "OrganisationCatalog" as OrganisationCatalog {
+        hasMethod
     }
     object "RuleSet" as RuleSet
-    object "OrganisationRegister" as OrganisationRegister
     OrganisationCatalog --|> RuleSet
-    OrganisationCatalog --> "1..*" OrganisationRegister : hasMethod
 
 @enduml
 ```

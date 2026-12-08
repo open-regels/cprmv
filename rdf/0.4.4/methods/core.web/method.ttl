@@ -7,7 +7,8 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
 cprmv-serve:core-web a cprmvmethods:module;
-    a cprmv:PublicationMethod;
+    a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:PublicationMethod;
     cprmv:id "core.web"@nl;
     cprmv:label "CPRMV API - Generic Web Publication Method";
     cprmv:comment "CPRMV API - Generic Web Publication Method";

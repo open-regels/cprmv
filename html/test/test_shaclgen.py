@@ -368,3 +368,94 @@ def test_a_module_readme_is_found(shaclgen, tmp_path, monkeypatch, module, folde
     readme.write_text("# Title\n\nThe text.\n", encoding="utf-8")
     monkeypatch.setattr(shaclgen, "RDF_DIR", tmp_path)
     assert shaclgen.module_readme(module) == "The text.\n"
+
+
+# concept schemes: the kinds of RuleMethod and the echelons (#69)
+
+SCHEMES = """
+    cprmv:Kinds a skos:ConceptScheme ; skos:prefLabel "Kinds" ; skos:definition "the kinds" .
+    cprmv:Levels a skos:ConceptScheme ; skos:prefLabel "Levels" ; skos:definition "the levels" .
+    cprmv:K1 a skos:Concept ; skos:inScheme cprmv:Kinds ; skos:prefLabel "K1" ; skos:definition "kind one" ;
+        cprmv:refinesFrom cprmv:L1 ; cprmv:refinesTowards cprmv:L1, cprmv:L2 .
+    cprmv:K2 a skos:Concept ; skos:inScheme cprmv:Kinds ; skos:prefLabel "K2" ; skos:definition "kind two" ;
+        skos:broader cprmv:K1 .
+    cprmv:L1 a skos:Concept ; skos:inScheme cprmv:Levels ; skos:prefLabel "L1" ; skos:definition "level one" .
+    cprmv:L2 a skos:Concept ; skos:inScheme cprmv:Levels ; skos:prefLabel "L2" ; skos:definition "level two" .
+"""
+
+
+def schemes(shaclgen):
+    return shaclgen.read_schemes(vocabulary(shaclgen, SCHEMES))
+
+
+def test_a_concept_scheme_is_read_with_its_concepts(shaclgen):
+    core = shaclgen.CPRMV
+    read = schemes(shaclgen)
+    assert set(read) == {core.Kinds, core.Levels}
+    kinds = read[core.Kinds]
+    assert (str(kinds.label), str(kinds.definition)) == ("Kinds", "the kinds")
+    assert set(kinds.concepts) == {core.K1, core.K2}
+    assert kinds.concepts[core.K2].broader == [core.K1]
+    assert kinds.concepts[core.K1].refines_from == [core.L1]
+    assert set(kinds.concepts[core.K1].refines_towards) == {core.L1, core.L2}
+
+
+def test_a_concept_scheme_is_rendered_as_a_table_of_its_concepts(shaclgen):
+    core = shaclgen.CPRMV
+    text = shaclgen.render_schemes(schemes(shaclgen))
+    assert "### <dfn>Kinds</dfn>\n the kinds\n" in text
+    assert "| Concept | Broader | Refines from | Refines towards | Definition |" in text
+    assert "| <dfn>K2</dfn> | <a>K1</a> |  |  | kind two |" in text
+    assert "| <dfn>K1</dfn> |  | <a>L1</a> | " in text
+    # A scheme whose concepts have no broader and refine nothing has only two columns.
+    assert "### <dfn>Levels</dfn>\n the levels\n" in text
+    assert "| Concept | Definition |" in text
+    assert "| <dfn>L1</dfn> | level one |" in text
+
+
+def test_a_concept_needs_a_label_and_a_definition(shaclgen):
+    graph = vocabulary(shaclgen, SCHEMES + " cprmv:K3 a skos:Concept ; skos:inScheme cprmv:Kinds .")
+    with pytest.raises(ValueError, match="#K3 has no skos:prefLabel"):
+        shaclgen.render_schemes(shaclgen.read_schemes(graph))
+
+
+def test_the_concept_diagram_draws_broader_and_refines(shaclgen):
+    lines = shaclgen.render_concept_diagram(schemes(shaclgen)).split("\n")
+    assert '    object "K1" as K1' in lines
+    assert '    object "L2" as L2' in lines
+    assert "    K2 --|> K1" in lines
+    assert "    K1 --> L1 : refinesFrom" in lines
+    assert "    K1 --> L2 : refinesTowards" in lines
+
+
+def test_a_concept_scheme_needs_a_definition(shaclgen):
+    graph = vocabulary(shaclgen, SCHEMES.replace(' ; skos:definition "the levels"', ""))
+    with pytest.raises(ValueError, match="#Levels has no skos:definition"):
+        shaclgen.render_schemes(shaclgen.read_schemes(graph))
+
+
+def test_the_concept_diagram_names_a_concept_by_its_iri_and_shows_its_label(shaclgen):
+    graph = vocabulary(shaclgen, SCHEMES.replace('skos:prefLabel "L1"', 'skos:prefLabel "Level one"'))
+    lines = shaclgen.render_concept_diagram(shaclgen.read_schemes(graph)).split("\n")
+    assert '    object "Level one" as L1' in lines
+    assert "    K1 --> L1 : refinesFrom" in lines
+
+
+def test_kinds_and_echelons_are_not_classes(shaclgen):
+    classes = read_core(shaclgen, SCHEMES)
+    assert shaclgen.CPRMV.K1 not in classes and shaclgen.CPRMV.L1 not in classes
+
+
+def test_a_method_is_documented_with_its_kinds(shaclgen):
+    x = shaclgen.CPRMVMETHODS.x
+    _, classes = shaclgen.read_methods(
+        vocabulary(shaclgen, METHOD + " m:x a cprmv:B ; cprmv:methodKind cprmv:K1, cprmv:K2 ."))
+    assert set(classes[x].kinds) == {shaclgen.CPRMV.K1, shaclgen.CPRMV.K2}
+    assert classes[x].parents == [shaclgen.CPRMV.B]
+    classes[shaclgen.CPRMV.B] = shaclgen.ClassInfo("B", "a B")
+    classes[x].kinds = [shaclgen.CPRMV.K1]
+    section = shaclgen.class_section(x, classes, show_unknown_values=False)
+    assert "method kind: <a>K1</a>\n" in section
+    lines = shaclgen.render_diagram(classes, only=[x], cpsv=False, package=False).split("\n")
+    assert "    x ..> K1 : methodKind" in lines
+    assert '    object "K1" as K1' in lines

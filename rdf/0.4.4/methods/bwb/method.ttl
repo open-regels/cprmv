@@ -4,7 +4,8 @@
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 
 cprmvmethods:bwb a cprmvmethods:module;
-    a cprmv:AnalysisMethod;
+    a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:AnalysisMethod;
     a cprmv-serve:core-xml;
     cprmv:id "bwb"@nl;
     cprmv:label "BWB (NL)";

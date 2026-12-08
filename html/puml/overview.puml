@@ -21,7 +21,7 @@ package cprmv {
         id
     }
     object "Resource" as Resource
-    object "Echelon" as Echelon
+    object "Concept" as Concept
     Method --|> Instrument
     RuleSet --> "0..*" RuleSet : isBasedOn
     RuleSet --> "1..*" RuleMethod : hasMethod
@@ -35,8 +35,9 @@ package cprmv {
     Rule --> "0..*" Resource : sourcequote
     RuleMethod --|> Method
     RuleMethod --> "0..*" Resource : comment
-    RuleMethod --> "0..*" Echelon : refinesTowards
-    RuleMethod --> "0..*" Echelon : refinesFrom
+    RuleMethod --> "1..*" Concept : methodKind
+    RuleMethod --> "0..*" Concept : refinesTowards
+    RuleMethod --> "0..*" Concept : refinesFrom
 
 }
 

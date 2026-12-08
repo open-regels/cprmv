@@ -18,10 +18,18 @@
             ns1:providedBy [ ns3:authority "Provincie Flevoland (oid)" ] ] ;
     ns1:validFrom "2026-01-01"^^xsd:date .
 
-<https://cprmv.open-regels.nl/0.4.4/methods/dmn13> a ns1:FormalisationMethod,
-        ns1:PublicationMethod,
-        ns1:RuleMethod ;
+<https://cprmv.open-regels.nl/0.4.4/methods/dmn13> a ns1:RuleMethod ;
+    ns1:methodKind ns1:FormalisationMethod,
+        ns1:PublicationMethod ;
     ns1:id "DMN 1.3"@en,
         "DMN 1.3"@nl .
 
-
+# The description of the kinds named above, as the API publishes it (#69).
+<https://standaarden.open-regels.nl/standards/cprmv/0.4.4#FormalisationMethod> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2004/02/skos/core#Concept> .
+<https://standaarden.open-regels.nl/standards/cprmv/0.4.4#FormalisationMethod> <http://www.w3.org/2004/02/skos/core#definition> "A Rule Method with which an existing Rule is extended through formalisation, which entirely formalises a Rule semantically as far as possible and makes it represented in a interoperable way to the point cprmv compatible systems can comsume them within processes for delivering Public Services."@en .
+<https://standaarden.open-regels.nl/standards/cprmv/0.4.4#FormalisationMethod> <http://www.w3.org/2004/02/skos/core#inScheme> <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#MethodKinds> .
+<https://standaarden.open-regels.nl/standards/cprmv/0.4.4#FormalisationMethod> <http://www.w3.org/2004/02/skos/core#prefLabel> "FormalisationMethod"@en .
+<https://standaarden.open-regels.nl/standards/cprmv/0.4.4#PublicationMethod> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2004/02/skos/core#Concept> .
+<https://standaarden.open-regels.nl/standards/cprmv/0.4.4#PublicationMethod> <http://www.w3.org/2004/02/skos/core#definition> "A Rule Method for publication of the definition of Rule(Set)'s apart from the Execution of them..."@en .
+<https://standaarden.open-regels.nl/standards/cprmv/0.4.4#PublicationMethod> <http://www.w3.org/2004/02/skos/core#inScheme> <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#MethodKinds> .
+<https://standaarden.open-regels.nl/standards/cprmv/0.4.4#PublicationMethod> <http://www.w3.org/2004/02/skos/core#prefLabel> "PublicationMethod"@en .

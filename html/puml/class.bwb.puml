@@ -5,10 +5,12 @@ left to right direction
 
     object "bwb" as bwb {
     }
-    object "AnalysisMethod" as AnalysisMethod
+    object "RuleMethod" as RuleMethod
     object "core-xml" as core_xml
-    bwb --|> AnalysisMethod
+    object "AnalysisMethod" as AnalysisMethod
+    bwb --|> RuleMethod
     bwb --|> core_xml
+    bwb ..> AnalysisMethod : methodKind
 
 @enduml
 ```

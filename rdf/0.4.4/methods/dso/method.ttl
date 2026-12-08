@@ -29,7 +29,8 @@ cprmvmethods:dso a cprmv-serve:core-api;
         ("x-api-key" "pass_on_from_request")
     ).
 
-cprmvmethods:dso-service-register a cprmv:ServiceRegister;
+cprmvmethods:dso-service-register a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:ServiceRegister;
     a cprmv-serve:core-api;
     a cprmv-serve:core-json;
     cprmv:id "dso-service-register"@nl;
