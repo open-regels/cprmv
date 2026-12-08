@@ -121,7 +121,7 @@ Dashboard approval) needs the requirements recompiled on the new Python
 | `spec`             | `spec.yml`             | Not a required check yet. On a pull request or push that touches the specification: builds it with `sh scripts/build-spec.sh` in the pinned image and fails when the result differs from what is committed (PDFs aside), or when the build wrote an earlier version's folder; keeps the built specification as the `specification` artifact |
 | `release-sbom`     | `sbom.yml`             | Not a required check. Tests the SBOM script; on push to `main` the release in `serve_api/RELEASE` must exist and have its SBOM; on a pull request that changes it, it must match `requirements.txt`; uploads the SBOM as a 90-day artifact |
 | `build`            | `ci.yml`               | Image build and `/health` smoke test; read-only token, runs on pull requests too. Saves the image as the `cprmv-api-ci` artifact, kept for one day, for `e2e`                                       |
-| `e2e`              | `ci.yml`               | The image from `build` in its tier's `compose.yml` with Caddy (`deployment/e2e/compose.override.yml`), answering from the recorded sources (`serve_api/test/shim/`), and the HTTP tests in `serve_api/test/e2e`. The tier is the base branch on a pull request, the pushed branch on a push, `acc` on a manual run. Read-only token. Not yet required (see "Branch rulesets") |
+| `e2e`              | `ci.yml`               | The image from `build` in its tier's `compose.yml` with Caddy (`deployment/e2e/compose.override.yml`), answering from the recorded sources (`serve_api/test/shim/`), and the HTTP tests in `serve_api/test/e2e`. The tier is the base branch on a pull request, the pushed branch on a push, `acc` on a manual run. Read-only token. Required on `acc`; on `main` after the next release (see "Branch rulesets") |
 | `publish`          | `ci.yml`               | Push to `acc` or `main` only: push to GHCR (tags `sha-<commit>` and `acc`; on `main` `sha-<commit>`, `stable`, `<version>` from `serve_api/pyproject.toml` and `vYYYY.MM.N` from `serve_api/RELEASE`), verify the pushed digest, attest provenance; the only job with write permissions |
 | `deploy`           | `ci.yml`               | Push only: waits for the VM of the tier (environment `acceptance` for `acc`, `stable` for `main`, created by GitHub on first use) to report the commit; **not required**, it fails when the VM is down |
 | `e2e-live`         | `ci.yml`               | Push to `acc` only, after `deploy`: the tests in `serve_api/test/live` against `https://acc.cprmv.open-regels.nl` with the real sources. Environment `acceptance`, for `DSO_API_KEY`; `issues: write`. A failure does not fail the run: it opens or updates the issue "Live end-to-end tests against acceptance failing" (label `ci`), and the next pass closes it. Not required |
@@ -281,12 +281,18 @@ diff cannot show. Both were created on 26 November 2026 with `audit` and `scan`;
 `test` and `build` were added later that day, to `acc` after they had first reported
 on a pull request into `acc` and to `main` after the first release pull request (a
 required check that has never reported blocks every merge). `requirements-review`
-was added to both on 28 November 2026, after it had first reported.
+was added to both on 28 November 2026, after it had first reported. `e2e` was added
+to `acc` on 8 December 2026, after it had first reported on a pull request into
+`acc` (#29).
 
-| Ruleset                 | ID         | Branch | Required checks                                         |
-| ----------------------- | ---------- | ------ | ------------------------------------------------------- |
-| `acc supply-chain gate` | `28148785` | `acc`  | `audit`, `scan`, `test`, `build`, `requirements-review` |
-| `main promotion gate`   | `28148786` | `main` | `audit`, `scan`, `test`, `build`, `requirements-review` |
+| Ruleset                 | ID         | Branch | Required checks                                                |
+| ----------------------- | ---------- | ------ | -------------------------------------------------------------- |
+| `acc supply-chain gate` | `28148785` | `acc`  | `audit`, `scan`, `test`, `build`, `requirements-review`, `e2e` |
+| `main promotion gate`   | `28148786` | `main` | `audit`, `scan`, `test`, `build`, `requirements-review`        |
+
+`requirements-review` and `e2e` are tied to GitHub Actions (`"integration_id":
+15368`), so only a run of this repository's workflows satisfies them, not a status
+any other app posts under the same name.
 
 Both require a pull request with zero approvals and merge commits only, and both
 block branch deletion and force pushes. Neither has bypass actors.
@@ -305,11 +311,9 @@ gh api -X PUT repos/open-regels/cprmv/rulesets/28148785 --input .github/rulesets
 
 Keep the file and the live ruleset in step: change one, change the other.
 
-**`e2e` is still to be added, by the owner,** in that way. It first reported on a
-pull request into `acc` on 7 December 2026 (#29), so it can go into
-`acc supply-chain gate` now, and into `main promotion gate` after it has reported on
-a release pull request; add it to `.github/rulesets/acc.json` and `main.json` and
-to the table above at the same time. `e2e-live` stays out of the rulesets: it runs
+**`e2e` is still to be added to `main promotion gate`, by the owner,** after it has
+reported on the next release pull request into `main`; add it to `main.json` and to
+the table above at the same time. `e2e-live` stays out of the rulesets: it runs
 after a merge, not on a pull request.
 
 If semgrep.dev is unreachable or `SEMGREP_APP_TOKEN` is revoked, `scan` fails and
