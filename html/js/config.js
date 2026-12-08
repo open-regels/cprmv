@@ -9,7 +9,7 @@ let respecConfig = {
 
   // shortName = Repository name
   shortName: "cprmv",
-  publishDate: "2026-11-06",
+  publishDate: "2026-12-08",
   publishVersion: "0.4.4",
 
   previousPublishVersion: "0.4.3",
