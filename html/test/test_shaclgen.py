@@ -428,6 +428,19 @@ def test_the_concept_diagram_draws_broader_and_refines(shaclgen):
     assert "    K1 --> L2 : refinesTowards" in lines
 
 
+def test_a_concept_scheme_needs_a_definition(shaclgen):
+    graph = vocabulary(shaclgen, SCHEMES.replace(' ; skos:definition "the levels"', ""))
+    with pytest.raises(ValueError, match="#Levels has no skos:definition"):
+        shaclgen.render_schemes(shaclgen.read_schemes(graph))
+
+
+def test_the_concept_diagram_names_a_concept_by_its_iri_and_shows_its_label(shaclgen):
+    graph = vocabulary(shaclgen, SCHEMES.replace('skos:prefLabel "L1"', 'skos:prefLabel "Level one"'))
+    lines = shaclgen.render_concept_diagram(shaclgen.read_schemes(graph)).split("\n")
+    assert '    object "Level one" as L1' in lines
+    assert "    K1 --> L1 : refinesFrom" in lines
+
+
 def test_kinds_and_echelons_are_not_classes(shaclgen):
     classes = read_core(shaclgen, SCHEMES)
     assert shaclgen.CPRMV.K1 not in classes and shaclgen.CPRMV.L1 not in classes

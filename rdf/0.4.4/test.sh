@@ -1,23 +1,44 @@
 #!/bin/sh
-
-echo Testing with basic test file...
+# Validates the examples, the method definitions and stored API output against the shapes,
+# and checks each run gives the number of results expected. Exits non-zero if one does not.
 # requires pyshacl : to install use: pip install pyshacl
-# The kinds of RuleMethod and the echelons are data (SKOS concepts) in cprmv.ttl, so it is
-# validated as data too, besides being the ontology (-e).
-pyshacl -s cprmv.shacl.ttl -i both -e cprmv.ttl -f human test.ttl cprmv.ttl
+#
+# The results expected besides 0: test.ttl and the API outputs report cprmv:id missing on
+# the list node of cprmv:hasPart (#72); testinvalid.ttl is meant to fail (see the file).
 
-echo Testing with invalid RuleMethods: expected Conforms: False, each of the 4 nodes in it reported...
-pyshacl -s cprmv.shacl.ttl -i both -e cprmv.ttl -f human testinvalid.ttl cprmv.ttl
+failed=0
 
-echo Testing api all method definitions in the methods subfolder...
-pyshacl -s cprmv.shacl.ttl -i both -e cprmv.ttl -f human `ls methods/*/method.ttl` cprmv.ttl
+# check <expected results> <description> <data file>...
+check() {
+  expected=$1
+  echo "$2: expecting $expected result(s)"
+  shift 2
+  report=$(pyshacl -s cprmv.shacl.ttl -i both -e cprmv.ttl -f human "$@")
+  if echo "$report" | grep -q '^Conforms: True'; then
+    found=0
+  else
+    found=$(echo "$report" | sed -n 's/^Results (\([0-9]*\)):.*/\1/p')
+  fi
+  if [ "$found" = "$expected" ]; then
+    echo "  ok"
+  else
+    echo "$report"
+    echo "  FAILED: $found result(s), expected $expected"
+    failed=1
+  fi
+}
 
-echo Testing api output for all 4 implemented methods...
-echo BWB
-pyshacl -s cprmv.shacl.ttl -i both -e cprmv.ttl -f human testbwb.ttl cprmv.ttl
-echo CVDR
-pyshacl -s cprmv.shacl.ttl -i both -e cprmv.ttl -f human testcvdr.ttl cprmv.ttl
-echo DMN13
-pyshacl -s cprmv.shacl.ttl -i both -e cprmv.ttl -f human testdmn.ttl cprmv.ttl
-echo FMX4
-pyshacl -s cprmv.shacl.ttl -i both -e cprmv.ttl -f human testfmx4.ttl cprmv.ttl
+# The kinds of RuleMethod and the echelons are data (SKOS concepts) in cprmv.ttl, so where
+# the files use them without describing them, cprmv.ttl is passed as data too, besides
+# being the ontology (-e).
+check 6 "Basic test file" test.ttl cprmv.ttl
+check 5 "Invalid RuleMethods" testinvalid.ttl cprmv.ttl
+check 0 "All method definitions in the methods subfolder" `ls methods/*/method.ttl` cprmv.ttl
+
+# API output describes the kinds it names, so it is validated on its own.
+check 1 "API output, BWB" testbwb.ttl
+check 1 "API output, CVDR" testcvdr.ttl
+check 1 "API output, DMN13" testdmn.ttl
+check 59 "API output, FMX4" testfmx4.ttl
+
+exit $failed

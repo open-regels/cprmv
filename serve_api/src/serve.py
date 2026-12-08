@@ -36,7 +36,9 @@ from .utils.constants import (
     PATH_DELIMITER,
     RULE_ID_PATH,
 )
-from .utils.method_kinds import stated_method_kinds, unmatched_method_kinds
+from .utils.method_kinds import (
+    describe_method_kinds, named_method_kinds, unmatched_method_kinds,
+)
 
 type Definition = dict[str, Union[str, dict]]
 
@@ -596,10 +598,10 @@ def get_rules(
         # cprmv:id and a cprmv:methodKind. So copy the method's type and id into the
         # output graph, assert the cprmv:RuleMethod type explicitly (a method that
         # gets its kind only from the method nodes it is `a` does not state it), and
-        # add its kinds: those it states, or else those of its nearest method nodes
-        # (#69). cprmv:comment is not copied: it is optional and RuleMethodShape
-        # constrains it to xsd:string, which the language-tagged method comments
-        # would violate.
+        # name every kind it has, with the SKOS description of those kinds, so that
+        # the output validates without cprmv.ttl (#69). cprmv:comment is not
+        # copied: it is optional and RuleMethodShape constrains it to xsd:string,
+        # which the language-tagged method comments would violate.
         out = iterative_cbd(g,r) #g.cbd(r)
         methods_kg = app.cprmvsettings["CPRMVMETHODS_KG"]
         for method in set(out.objects(None, CPRMV.hasMethod)):
@@ -607,8 +609,10 @@ def get_rules(
             for p, o in methods_kg.predicate_objects(method):
                 if p in (RDF.type, CPRMV.id):
                     out.add((method, p, o))
-            for kind in stated_method_kinds(methods_kg, method):
+            kinds = named_method_kinds(methods_kg, method)
+            for kind in kinds:
                 out.add((method, CPRMV.methodKind, kind))
+            describe_method_kinds(methods_kg, kinds, out)
         result = out.serialize(format=formatarg)
     if (type(result) != str):
         result = json.dumps(result, indent=4, ensure_ascii=False)

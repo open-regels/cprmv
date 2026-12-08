@@ -278,3 +278,22 @@ feat(spec): method kinds and echelons as concept schemes (#69)
 - [ ] All checks of the Global Constraints, run by the owner; `test.sh` by hand.
 - [ ] Push `feat/soft-typing` to `origin` (asked first) and open a pull request against `acc`: "Closes #69", the table of Task 1 Step 1, the Review Focus, the difference in `/methods/…` output (Task 2 Step 4), no attribution.
 - [ ] Never merge it; the owner does, on GitHub.
+
+### Task 5: The review of #73
+
+The changes and why are in the design, "Changed after review". Steps:
+
+- [x] `cprmv.shacl.ttl`: drop the SPARQL constraint, `cprmv:shapes` and the `owl`
+  prefix; drop `sh:targetNode` from `MethodKindShape`; check broader kinds through
+  `[ sh:oneOrMorePath skos:broader ]` and `MethodKindConceptShape`.
+- [x] `method_kinds.py`: `named_method_kinds` and `describe_method_kinds` replace
+  `stated_method_kinds`; `serve.py` publishes the named kinds with their description.
+- [x] The stored API outputs gain the description of the kinds they name.
+- [x] `testinvalid.ttl` loses the not-allowed echelon; `test.sh` checks the counts
+  (6, 5, 0, 1, 1, 1, 59).
+- [x] `shaclgen.py`: the concept diagram's aliases from the IRI; a scheme without a
+  definition raises.
+- [x] `ch01.md`: the echelons of a kind are information, not a constraint.
+- [ ] Rebuild the specification in the container; API and generator tests.
+- [ ] Commit `fix: core SHACL only, self-contained API output, every kind named (#69)`
+  after approval; push; answer the review comments.

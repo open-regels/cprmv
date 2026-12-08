@@ -615,3 +615,12 @@
     ns1:id "cellarfmx4"@en,
         "cellarfmx4"@nl .
 
+# The description of the kinds named above, as the API publishes it (#69).
+<https://standaarden.open-regels.nl/standards/cprmv/0.4.4#AnalysisMethod> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2004/02/skos/core#Concept> .
+<https://standaarden.open-regels.nl/standards/cprmv/0.4.4#AnalysisMethod> <http://www.w3.org/2004/02/skos/core#definition> "A Rule Method with which an existing Rule is extended through analysis, which does not yet entirely formalises a Rule semantically but only defines what is to be seen as a separate Rule and adds metadata to it or normalises its form etcetera."@en .
+<https://standaarden.open-regels.nl/standards/cprmv/0.4.4#AnalysisMethod> <http://www.w3.org/2004/02/skos/core#inScheme> <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#MethodKinds> .
+<https://standaarden.open-regels.nl/standards/cprmv/0.4.4#AnalysisMethod> <http://www.w3.org/2004/02/skos/core#prefLabel> "AnalysisMethod"@en .
+<https://standaarden.open-regels.nl/standards/cprmv/0.4.4#PublicationMethod> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2004/02/skos/core#Concept> .
+<https://standaarden.open-regels.nl/standards/cprmv/0.4.4#PublicationMethod> <http://www.w3.org/2004/02/skos/core#definition> "A Rule Method for publication of the definition of Rule(Set)'s apart from the Execution of them..."@en .
+<https://standaarden.open-regels.nl/standards/cprmv/0.4.4#PublicationMethod> <http://www.w3.org/2004/02/skos/core#inScheme> <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#MethodKinds> .
+<https://standaarden.open-regels.nl/standards/cprmv/0.4.4#PublicationMethod> <http://www.w3.org/2004/02/skos/core#prefLabel> "PublicationMethod"@en .

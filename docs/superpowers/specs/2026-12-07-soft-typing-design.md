@@ -315,3 +315,30 @@ has at least one kind and none has `a cprmv:<kind>` left.
   names in `serve_api/` and `html/shaclgen.py`, in the pull request.
 - **The SPARQL constraint behaves differently in pyshacl than intended**: the
   examples in `test.ttl` and `testinvalid.ttl`.
+
+## Changed after review (8 December 2026)
+
+The review of #73 led to these changes to the design above:
+
+- **Core SHACL only.** The SPARQL constraint on `RuleMethodShape` is dropped, with
+  the `cprmv:shapes` node that declared its prefixes. SHACL-SPARQL is an optional
+  extension that not every engine supports, and the echelons only serve to
+  categorise methods. The echelons a kind states are information: the shapes check
+  only that an echelon is in `cprmv:Echelons`. `testinvalid.ttl` loses its case of an
+  echelon the kind does not allow.
+- **No recursion.** `MethodKindShape` checked broader kinds by referring to itself.
+  Now a property shape with the path `[ sh:oneOrMorePath skos:broader ]` points to a
+  separate `MethodKindConceptShape` (scheme, label, definition).
+- **API output validates on its own.** `sh:targetNode` on the eleven kinds is
+  dropped: it made them focus nodes in every validation, so a RuleSet from the API,
+  which does not carry `cprmv.ttl`, got their missing scheme, label and definition
+  as violations. A published RuleSet now carries the SKOS description (`a`,
+  `inScheme`, `prefLabel`, `definition`, `broader`) of the kinds it names and of
+  their broader kinds, not their echelons. `test.sh` validates the stored API outputs
+  without `cprmv.ttl` as data.
+- **A RuleSet names every kind of its method**, through its method nodes, less a kind
+  that is only broader than another it names (`named_method_kinds`). `bwb` is thus
+  also a SerialisationMethod (from `core-xml`) and `dso` a PublicationMethod and a
+  SerialisationMethod besides a FormalisationMethod.
+- **`test.sh` checks the number of results** of each run and exits non-zero on a
+  difference.

@@ -6,6 +6,10 @@ of the method nodes it is `a` (cprmvmethods:dso a cprmv-serve:core-api, core-api
 cprmv-serve:core-web, core-web cprmv:methodKind cprmv:PublicationMethod), and every kind
 broader than those (skos:broader: a ReferenceMethod is a PublicationMethod).
 
+A published RuleSet names every kind of its method, less those that are only broader than
+another it names, and carries the SKOS description of the kinds it names and of their
+broader kinds, so that it validates against cprmv.shacl.ttl without cprmv.ttl.
+
 The Python classes of the methods keep their own hierarchy; unmatched_method_kinds
 reports where it and the kinds in the knowledge graph disagree.
 """
@@ -36,19 +40,12 @@ def _chain(kg: Graph, method: URIRef) -> list[list[URIRef]]:
     return levels
 
 
-def stated_method_kinds(kg: Graph, method: URIRef) -> set[URIRef]:
-    """The kinds the method states; if it states none, those of its nearest method nodes."""
-    for level in _chain(kg, method):
-        kinds = {kind for node in level for kind in kg.objects(node, CPRMV.methodKind)}
-        if kinds:
-            return kinds
-    return set()
+# What a published RuleSet carries of each kind: enough for cprmv:MethodKindShape.
+KIND_DESCRIPTION = (RDF.type, SKOS.inScheme, SKOS.prefLabel, SKOS.definition, SKOS.broader)
 
 
-def method_kinds(kg: Graph, method: URIRef) -> set[URIRef]:
-    """Every kind the method has: through its method nodes and along skos:broader."""
-    kinds = {kind for level in _chain(kg, method) for node in level
-             for kind in kg.objects(node, CPRMV.methodKind)}
+def _with_broader(kg: Graph, kinds) -> set[URIRef]:
+    """The kinds and every kind broader than them."""
     found, todo = set(), list(kinds)
     while todo:
         kind = todo.pop()
@@ -56,6 +53,29 @@ def method_kinds(kg: Graph, method: URIRef) -> set[URIRef]:
             found.add(kind)
             todo.extend(kg.objects(kind, SKOS.broader))
     return found
+
+
+def method_kinds(kg: Graph, method: URIRef) -> set[URIRef]:
+    """Every kind the method has: through its method nodes and along skos:broader."""
+    return _with_broader(kg, {kind for level in _chain(kg, method) for node in level
+                              for kind in kg.objects(node, CPRMV.methodKind)})
+
+
+def named_method_kinds(kg: Graph, method: URIRef) -> set[URIRef]:
+    """Every kind the method has, less those that are only broader than another of them."""
+    kinds = method_kinds(kg, method)
+    implied = set()
+    for kind in kinds:
+        implied |= _with_broader(kg, kg.objects(kind, SKOS.broader)) - {kind}
+    return kinds - implied
+
+
+def describe_method_kinds(kg: Graph, kinds, out: Graph) -> None:
+    """Copy into out the SKOS description of the kinds and of every kind broader than them."""
+    for kind in _with_broader(kg, kinds):
+        for p in KIND_DESCRIPTION:
+            for o in kg.objects(kind, p):
+                out.add((kind, p, o))
 
 
 def has_method_kind(kg: Graph, method: URIRef, kind: URIRef) -> bool:

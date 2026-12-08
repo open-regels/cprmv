@@ -6,18 +6,6 @@
 @prefix cpsv: <http://purl.org/vocab/cpsv#> .
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
-@prefix owl: <http://www.w3.org/2002/07/owl#> .
-
-# The prefixes the SPARQL constraints use.
-cprmv:shapes
-    a owl:Ontology ;
-    sh:declare [
-        sh:prefix "cprmv" ;
-        sh:namespace "https://standaarden.open-regels.nl/standards/cprmv/0.4.4#"^^xsd:anyURI ;
-    ] , [
-        sh:prefix "skos" ;
-        sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ;
-    ] .
 
 cprmv:RuleSetShape
     a sh:NodeShape ;
@@ -154,38 +142,32 @@ cprmv:RuleMethodShape
         sh:path cprmv:refinesFrom ;
         sh:minCount 0 ;
         sh:node cprmv:EchelonShape ;
-    ] ;
-    # An echelon a method refines from (towards) must be one that one of its kinds, or a
-    # kind broader than those, can refine from (towards). A kind that states no echelons
-    # for a property, nor any kind above it, does not limit that property.
-    sh:sparql [
-        a sh:SPARQLConstraint ;
-        sh:message "{$this} refines {?path} {?value}, which none of its kinds allows" ;
-        sh:prefixes cprmv:shapes ;
-        sh:select """
-            SELECT $this ?path ?value
-            WHERE {
-                $this ?path ?value .
-                FILTER (?path IN (cprmv:refinesFrom, cprmv:refinesTowards))
-                FILTER EXISTS {
-                    $this cprmv:methodKind/skos:broader* ?kind .
-                    ?kind ?path ?any .
-                }
-                FILTER NOT EXISTS {
-                    $this cprmv:methodKind/skos:broader* ?allowing .
-                    ?allowing ?path ?value .
-                }
-            }
-        """ ;
     ] .
 
-# A kind of RuleMethod: a concept in cprmv:MethodKinds, with a label and a definition, and
-# echelons from cprmv:Echelons. Checked where it is used and, for the kinds CPRMV defines,
-# always.
+# A kind of RuleMethod: a concept in cprmv:MethodKinds, with a label and a definition, as
+# is every kind broader than it; the echelons it states are from cprmv:Echelons. Checked
+# where a kind is used. Core SHACL only: no SPARQL constraints, and no shape that refers
+# to itself (the broader kinds are checked through a path, not by recursion).
 cprmv:MethodKindShape
     a sh:NodeShape ;
     sh:targetObjectsOf cprmv:methodKind ;
-    sh:targetNode cprmv:AnalysisMethod, cprmv:FormalisationMethod, cprmv:SerialisationMethod, cprmv:CodificationMethod, cprmv:ExecutionMethod, cprmv:ExplanationMethod, cprmv:TestMethod, cprmv:PublicationMethod, cprmv:OrganisationRegister, cprmv:ServiceRegister, cprmv:ReferenceMethod ;
+    sh:node cprmv:MethodKindConceptShape ;
+    sh:property [
+        sh:path [ sh:oneOrMorePath skos:broader ] ;
+        sh:node cprmv:MethodKindConceptShape ;
+    ] ;
+    sh:property [
+        sh:path cprmv:refinesTowards ;
+        sh:node cprmv:EchelonShape ;
+    ] ;
+    sh:property [
+        sh:path cprmv:refinesFrom ;
+        sh:node cprmv:EchelonShape ;
+    ] .
+
+# A concept in cprmv:MethodKinds, with a label and a definition.
+cprmv:MethodKindConceptShape
+    a sh:NodeShape ;
     sh:property [
         sh:path skos:inScheme ;
         sh:hasValue cprmv:MethodKinds ;
@@ -197,18 +179,6 @@ cprmv:MethodKindShape
     sh:property [
         sh:path skos:definition ;
         sh:minCount 1 ;
-    ] ;
-    sh:property [
-        sh:path skos:broader ;
-        sh:node cprmv:MethodKindShape ;
-    ] ;
-    sh:property [
-        sh:path cprmv:refinesTowards ;
-        sh:node cprmv:EchelonShape ;
-    ] ;
-    sh:property [
-        sh:path cprmv:refinesFrom ;
-        sh:node cprmv:EchelonShape ;
     ] .
 
 # An echelon: a concept in cprmv:Echelons. Only those can be refined from or towards.
@@ -219,13 +189,6 @@ cprmv:EchelonShape
         sh:path skos:inScheme ;
         sh:hasValue cprmv:Echelons ;
     ] .
-
-
-
-
-
-
-
 
 cprmv:OrganisationCatalogShape
     a sh:NodeShape ;

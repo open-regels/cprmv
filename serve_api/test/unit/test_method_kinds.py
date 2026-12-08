@@ -6,11 +6,12 @@ from fastapi.testclient import TestClient
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import RDF, SKOS
 
-from ...src.serve import app, CPRMV, CPRMVMETHODS, CPRMVSERVE
+from ...src.serve import app, CPRMV, CPRMVMETHODS
 from ...src.utils.method_kinds import (
     has_method_kind,
+    describe_method_kinds,
     method_kinds,
-    stated_method_kinds,
+    named_method_kinds,
     unmatched_method_kinds,
 )
 
@@ -106,14 +107,36 @@ def test_method_kinds_follow_the_method_chain():
     assert has_method_kind(KG, CPRMVMETHODS.dso, CPRMV.PublicationMethod)
 
 
-def test_the_stated_kinds_are_the_nearest_in_the_chain():
-    # bwb states its kind; that it is a core-xml (a SerialisationMethod) does not add one.
-    assert stated_method_kinds(KG, CPRMVMETHODS.bwb) == {CPRMV.AnalysisMethod}
-    # dso states none; of its method nodes core-api states none and sttr a
-    # FormalisationMethod. core-web's PublicationMethod is one level further.
-    assert stated_method_kinds(KG, CPRMVMETHODS.dso) == {CPRMV.FormalisationMethod}
-    assert stated_method_kinds(KG, CPRMVSERVE["core-api"]) == {CPRMV.PublicationMethod}
-    assert stated_method_kinds(KG, CPRMVMETHODS.module) == set()
+def test_the_named_kinds_are_every_kind_along_the_chain():
+    # bwb states AnalysisMethod and is a core-xml, a SerialisationMethod.
+    assert named_method_kinds(KG, CPRMVMETHODS.bwb) == {
+        CPRMV.AnalysisMethod, CPRMV.SerialisationMethod}
+    # dso states none: sttr gives FormalisationMethod, core-api > core-web
+    # PublicationMethod, and a SerialisationMethod further on.
+    assert named_method_kinds(KG, CPRMVMETHODS.dso) == {
+        CPRMV.FormalisationMethod, CPRMV.PublicationMethod, CPRMV.SerialisationMethod}
+    assert named_method_kinds(KG, CPRMVMETHODS.module) == set()
+
+
+def test_a_kind_only_broader_than_a_named_one_is_not_named():
+    g = Graph()
+    method = URIRef("http://example.com/reference")
+    g.add((method, CPRMV.methodKind, CPRMV.ReferenceMethod))
+    g.add((CPRMV.ReferenceMethod, SKOS.broader, CPRMV.PublicationMethod))
+    assert method_kinds(g, method) == {CPRMV.ReferenceMethod, CPRMV.PublicationMethod}
+    assert named_method_kinds(g, method) == {CPRMV.ReferenceMethod}
+
+
+def test_a_kind_is_described_with_its_broader_kinds():
+    out = Graph()
+    describe_method_kinds(KG, {CPRMV.ReferenceMethod}, out)
+    assert set(out.subjects()) == {CPRMV.ReferenceMethod, CPRMV.PublicationMethod}
+    assert (CPRMV.ReferenceMethod, SKOS.broader, CPRMV.PublicationMethod) in out
+    for kind in (CPRMV.ReferenceMethod, CPRMV.PublicationMethod):
+        assert (kind, SKOS.inScheme, CPRMV.MethodKinds) in out
+        assert out.value(kind, SKOS.prefLabel) and out.value(kind, SKOS.definition)
+        # The echelons are not part of the description.
+        assert out.value(kind, CPRMV.refinesFrom) is None
 
 
 def test_a_chain_with_a_cycle_ends():
@@ -124,7 +147,7 @@ def test_a_chain_with_a_cycle_ends():
     g.add((b, CPRMV.methodKind, CPRMV.TestMethod))
     g.add((CPRMV.TestMethod, SKOS.broader, CPRMV.TestMethod))
     assert method_kinds(g, a) == {CPRMV.TestMethod}
-    assert stated_method_kinds(g, a) == {CPRMV.TestMethod}
+    assert named_method_kinds(g, a) == {CPRMV.TestMethod}
 
 
 def test_publication_methods_find_their_register():
@@ -151,11 +174,15 @@ def test_the_start_up_check_reports_a_class_without_its_kind():
     ]
 
 
-def test_a_published_rule_set_carries_the_kind_of_its_method(today):
+def test_a_published_rule_set_names_and_describes_the_kinds_of_its_method(today):
     path = quote("BWBR0015703_2025-07-01_0, Artikel 20, onderdeel a.", safe="")
     graph = Graph().parse(data=client.get(f"/rules/{path}", params={"format": "turtle"}).text,
                           format="turtle")
     (method,) = set(graph.objects(None, CPRMV.hasMethod))
     assert (method, RDF.type, CPRMV.RuleMethod) in graph
-    assert set(graph.objects(method, CPRMV.methodKind)) == stated_method_kinds(KG, method)
-    assert set(graph.objects(method, CPRMV.methodKind))
+    kinds = set(graph.objects(method, CPRMV.methodKind))
+    assert kinds and kinds == named_method_kinds(KG, method)
+    # Every kind it names, and every broader one, is described for the shapes.
+    for kind in method_kinds(KG, method):
+        assert (kind, SKOS.inScheme, CPRMV.MethodKinds) in graph
+        assert graph.value(kind, SKOS.prefLabel) and graph.value(kind, SKOS.definition)

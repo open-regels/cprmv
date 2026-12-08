@@ -488,6 +488,8 @@ def render_schemes(schemes):
         refines = any(c.refines_from or c.refines_towards for c in concepts)
         header = ["Concept"] + (["Broader"] if broader else []) \
             + (["Refines from", "Refines towards"] if refines else []) + ["Definition"]
+        if scheme.definition is None:
+            raise ValueError(f"{uri} has no skos:definition, so it cannot be documented")
         lines = [f"### <dfn>{uri.fragment}</dfn>\n {scheme.definition}\n\n",
                  "concepts:\n\n",
                  "| " + " | ".join(header) + " |",
@@ -515,8 +517,9 @@ def render_concept_diagram(schemes):
     for uri, scheme in schemes.items():
         lines.append(f'package "{uri.fragment}" {{')
         for concept_uri, concept in scheme.concepts.items():
-            name = alias(concept_label(concept_uri, every_concept))
-            lines.append(f'    object "{concept.label}" as {name}')
+            # The alias comes from the IRI, as the arrows' do; the label is only the text.
+            name = alias(local_name(concept_uri))
+            lines.append(f'    object "{concept_label(concept_uri, every_concept)}" as {name}')
             arrows += [f"    {name} --|> {alias(local_name(b))}" for b in concept.broader]
             arrows += [f"    {name} --> {alias(local_name(e))} : refinesFrom" for e in concept.refines_from]
             arrows += [f"    {name} --> {alias(local_name(e))} : refinesTowards" for e in concept.refines_towards]
