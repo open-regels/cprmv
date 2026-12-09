@@ -1,0 +1,11 @@
+@base <http://example.com/> .
+@prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
+@prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
+@prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+
+cprmvmethods:regalgo a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:FormalisationMethod;
+    cprmv:id "RegAlgo"@en;
+    cprmv:id "RegAlgo"@fr;
+    cprmv:label "RegAlgo";
+    cprmv:comment "An (experimental) French formalisation and codification method to express a set of rules (seen as an algorithm) directly in Python code."@en.

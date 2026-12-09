@@ -81,7 +81,7 @@ cprmvmethods:rulemethods a owl:Class;
     skos:prefLabel "rulemethods"@en;
     skos:definition "Value list of acknowledged rule methods."@en;
     cprmvmethods:acknowledged (
-        cprmvmethods:alef-regelspraak
+        cprmvmethods:regelspraak
         cprmvmethods:jas
         cprmvmethods:flint
         cprmvmethods:bwb
@@ -140,7 +140,7 @@ cprmvmethods:formalisationmethods a owl:Class;
         cprmvmethods:sttr
         cprmvmethods:iou-norms
         cprmvmethods:regelrecht
-        cprmvmethods:alef-regelspraak
+        cprmvmethods:regelspraak
         cprmvmethods:catala
         cprmvmethods:openfisca
         cprmvmethods:regalgo

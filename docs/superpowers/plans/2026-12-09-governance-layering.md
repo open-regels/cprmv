@@ -52,6 +52,8 @@
 
 - [ ] **Step 1: The failing test:** every member of every `acknowledged` list has a `cprmv:id` in `CPRMVMETHODS_KG` (fails on `alef-regelspraak` and `regalgo`).
 - [ ] **Step 2: Correct, regenerate, run the API, generator and vocabulary checks.** Expected: 198 passed, 13 xfailed; `test.sh` exits 0.
+**Found while doing it (9 December 2026):** the test found two more acknowledged methods without a definition, `cprmv-serve:core-markdown` and `cprmv-serve:core-python` (folders with a README only); both get a minimal definition like `core-yaml` (SerialisationMethod). `regalgo` is FormalisationMethod, as in the `formalisationmethods` list it is in. The `owl:imports` list at the top of `cprmvmethods.ttl` names folders (`alef-regelspraak`, `core.json`, …), not method nodes, and is left as it is. No Python class loads for the new definitions. API: 198 passed, 13 xfailed (more rdflib deprecation warnings, of the same kinds, as the catalog grew).
+
 - [ ] **Step 3: Stage, hand over, commit after approval:** `fix(methods): every acknowledged method has a definition (#76)`
 
 ### Task 1: The areas

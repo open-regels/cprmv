@@ -81,7 +81,7 @@ cprmvmethods:rulemethods a owl:Class;
     skos:prefLabel "rulemethods"@en;
     skos:definition "Value list of acknowledged rule methods."@en;
     cprmvmethods:acknowledged (
-        cprmvmethods:alef-regelspraak
+        cprmvmethods:regelspraak
         cprmvmethods:jas
         cprmvmethods:flint
         cprmvmethods:bwb
@@ -140,7 +140,7 @@ cprmvmethods:formalisationmethods a owl:Class;
         cprmvmethods:sttr
         cprmvmethods:iou-norms
         cprmvmethods:regelrecht
-        cprmvmethods:alef-regelspraak
+        cprmvmethods:regelspraak
         cprmvmethods:catala
         cprmvmethods:openfisca
         cprmvmethods:regalgo
@@ -296,6 +296,24 @@ cprmv-serve:core-json a cprmvmethods:module;
     cprmvmethods:hasMethods (
         cprmv-serve:core-json
     ).
+@base <http://example.com/> .
+@prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
+@prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
+
+cprmv-serve:core-markdown a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:SerialisationMethod;
+    cprmv:id "core.markdown"@nl;
+    cprmv:label "CPRMV API - Generic Markdown Serialisation Method";
+    cprmv:comment "CPRMV API - Generic Markdown Serialisation Method".
+@base <http://example.com/> .
+@prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
+@prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
+
+cprmv-serve:core-python a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:SerialisationMethod;
+    cprmv:id "core.python"@nl;
+    cprmv:label "CPRMV API - Generic Python Serialisation Method";
+    cprmv:comment "CPRMV API - Generic Python Serialisation Method".
 @base <http://example.com/> .
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
@@ -724,6 +742,17 @@ cprmvmethods:operaton a cprmvmethods:module;
     cprmvmethods:hasMethods (
         cprmvmethods:operaton
     ).
+@base <http://example.com/> .
+@prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
+@prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
+@prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+
+cprmvmethods:regalgo a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:FormalisationMethod;
+    cprmv:id "RegAlgo"@en;
+    cprmv:id "RegAlgo"@fr;
+    cprmv:label "RegAlgo";
+    cprmv:comment "An (experimental) French formalisation and codification method to express a set of rules (seen as an algorithm) directly in Python code."@en.
 @base <http://example.com/> .
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
