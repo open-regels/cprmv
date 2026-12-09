@@ -110,11 +110,17 @@ cprmv-serve:instance
 ```
 
 - A method is supported if its `dct:spatial` is a selected area, or it is selected by
-  name, and it is not excluded. No `selectsArea` and no `selectsMethod`: all are
+  name, and it is not excluded. The API's own `core-*` methods (in `cprmv-serve`, without an
+  area) are always supported unless excluded by name: they are part of the API, and
+  selecting an area must not drop them. No `selectsArea` and no `selectsMethod`: all are
   supported (only exclusions apply).
-- Methods a supported method needs are supported with it: the registers of a
-  publication method (`dso` needs `dso-service-register`, which needs `roo`), and the
-  reference methods the API resolves references with are selected like any other.
+- Methods a supported method needs are supported with it, whatever their area and even
+  when excluded (with a warning at start-up): the methods it is (`rdf:type`:
+  `iou-operaton` is an `operaton`, which is a worldwide `dmn13`, so selecting NLD brings
+  `dmn13`; `dso` is an `sttr`) and what it states with `cprmv-serve:utilizes`, which are
+  the registers of a publication method (`dso` needs `dso-service-register`, which needs
+  `roo`). The reference methods the API resolves references with are selected like
+  any other.
 - An instance's own methods (subjects the catalog lacks) are supported unless
   excluded.
 

@@ -108,6 +108,15 @@
   - `/methods` carries `supports` for exactly the loaded methods.
   The overlay is applied in the tests by a fixture that re-runs the start-up on a fresh graph (no module reload), so the other tests keep the catalog.
 - [ ] **Step 2: Implement, run all checks.** Expected: existing tests unchanged, the new ones pass, coverage ≥ 90% for `instance.py` and `serve.py`.
+**Found while doing it (9 December 2026):**
+- Start-up is one function, `configure(config_dir)`: it loads the catalog, applies the overlay, loads the supported methods and states `supports`. The module calls it with `CPRMV_CONFIG_DIR`; the tests call it with an overlay and again without one afterwards. The two module-level loads of the catalog are gone into it (nothing between them and `load_methods` used the graph at import).
+- Selecting an area dropped the API's `core-*` methods (no area); they are now always supported unless excluded by name (design updated).
+- The dependency links are `cprmv-serve:utilizes` and `rdf:type` to another method: selecting NLD first dropped the worldwide `dmn13` that the Dutch `iou-operaton` and `operaton.open-regels.nl` are built on (found in review). A needed method that is excluded is still supported, with a warning; so excluding `bwb` alongside NLD keeps it, as `repository-overheid-nl-bwb` is a `bwb`.
+- An unsupported method's reference or rule set id gets the answer an unknown one gets (`{"error": "not a valid or supported reference..."}`, and the rules endpoint's "No supported publication repository …"), not a 500.
+- The overlays are written in `tmp_path` by the tests rather than kept as fixture files: each is one or two lines.
+- `instance.py` 100% branch coverage, `serve.py` 96%. API: 216 passed (202 + 14), 13 xfailed. The tests were written after the code in this task, so they were not seen failing first.
+- `README.md` has a section "Configure an instance".
+
 - [ ] **Step 3: Stage, hand over, commit after approval:** `feat(api): an instance overlay selects and configures methods (#76)`
 
 ### Task 4: The specification

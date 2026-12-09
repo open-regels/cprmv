@@ -205,6 +205,47 @@ The specification's Markdown and diagrams are generated from the same RDF, and t
 `test` check compares them. Regenerate them as described in
 [html/README.md](html/README.md) ("Tests van shaclgen.py").
 
+Every method in `cprmvmethods` states where it is deemed applicable with
+`dct:spatial`: a country (`http://publications.europa.eu/resource/authority/country/NLD`),
+the European Union (`…/country/EUR`) or the whole world
+(`http://sws.geonames.org/6295630/`). A test checks that each acknowledged method has
+one.
+
+### Configure an instance
+
+An API instance supports the whole catalog by default. To support part of it, or to
+set something differently from the catalog, give it a folder of Turtle files in
+`CPRMV_CONFIG_DIR` (mounted into the container, for example). The API reads them
+after the catalog, at start-up:
+
+```turtle
+@prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
+@prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
+@prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix core-api: <https://cprmv.open-regels.nl/0.4.4/methods/core-api#> .
+
+# Supported: the Dutch and worldwide methods, Formex 4, but not FLINT.
+cprmv-serve:instance
+    cprmv-serve:selectsArea <http://publications.europa.eu/resource/authority/country/NLD>,
+                            <http://sws.geonames.org/6295630/> ;
+    cprmv-serve:selectsMethod cprmvmethods:fmx4 ;
+    cprmv-serve:excludesMethod cprmvmethods:flint .
+
+# Replaces the catalog's value: for each subject and property stated here.
+cprmvmethods:roo core-api:api-base-url <https://roo.test.example/v1/> .
+```
+
+- No `selectsArea` and no `selectsMethod`: every method is supported, less the
+  excluded ones.
+- The API's own `core-*` methods are always supported, and so is every method a
+  supported one needs, whatever its area and even if excluded: the methods it is `a`
+  (`iou-operaton` brings `operaton` and the worldwide `dmn13`) and the methods it
+  `cprmv-serve:utilizes` (`dso` brings `dso-service-register` and `roo`).
+- A subject with a `cprmv:id` the catalog lacks is a method of the instance's own; it
+  is loaded if a Python class for it is in the image.
+- A method not supported is not loaded, but stays in `/methods`, which states
+  `cprmv-serve:instance cprmv-serve:supports` for each method the instance loaded.
+
 ## From pull request to production
 
 Development and CI live on GitHub. Two long-lived branches each drive a tier:
