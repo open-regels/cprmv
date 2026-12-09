@@ -4,10 +4,11 @@
 left to right direction
 
     object "ServiceCatalog" as ServiceCatalog {
-        hasMethod
     }
     object "RuleSet" as RuleSet
+    object "RuleMethod" as RuleMethod
     ServiceCatalog --|> RuleSet
+    ServiceCatalog --> "1..*" RuleMethod : hasMethod
 
 @enduml
 ```

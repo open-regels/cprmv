@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from rdflib import Graph, Namespace
+from rdflib import Graph, Namespace, URIRef
 from rdflib.namespace import XSD
 
 HTML = Path(__file__).resolve().parents[1]
@@ -217,6 +217,19 @@ def test_core_adds_a_property_known_only_from_a_shape(shaclgen):
     """)
     prop = classes[core.A].properties[EX.p]
     assert (str(prop.label), str(prop.definition), prop.min_count) == ("p", "a p", 1)
+
+
+def test_a_property_known_only_from_a_shape_has_its_declared_range(shaclgen):
+    # dct:spatial: described in the vocabulary with a range, but no domain, as a domain
+    # would make everything with an area a RuleMethod under inference (#76).
+    core = shaclgen.CPRMV
+    classes = read_core(shaclgen, """
+        ex:p skos:prefLabel "p" ; skos:definition "a p" ; rdfs:range ex:Location .
+        [] a sh:NodeShape ; sh:targetClass cprmv:A ; sh:property [ sh:path ex:p ; sh:minCount 0 ] .
+    """)
+    prop = classes[core.A].properties[EX.p]
+    assert prop.ranges == [EX.Location]
+    assert prop.cardinality() == "0..*"
 
 
 def test_methods_keep_rdfs_range_to_their_own_classes(shaclgen):
@@ -459,3 +472,27 @@ def test_a_method_is_documented_with_its_kinds(shaclgen):
     lines = shaclgen.render_diagram(classes, only=[x], cpsv=False, package=False).split("\n")
     assert "    x ..> K1 : methodKind" in lines
     assert '    object "K1" as K1' in lines
+
+
+# where a method is applicable (#76)
+
+
+def test_a_method_is_documented_with_where_it_is_applicable(shaclgen):
+    x = shaclgen.CPRMVMETHODS.x
+    nld = URIRef("http://publications.europa.eu/resource/authority/country/NLD")
+    earth = URIRef("http://sws.geonames.org/6295630/")
+    other = URIRef("http://example.org/area")
+    _, classes = shaclgen.read_methods(vocabulary(
+        shaclgen, METHOD + f" m:x <http://purl.org/dc/terms/spatial> <{nld}>, <{earth}>, <{other}> ."))
+    assert set(classes[x].areas) == {nld, earth, other}
+    classes[x].areas = [nld, earth, other]
+    section = shaclgen.class_section(x, classes, show_unknown_values=False)
+    assert (f"applicable in: [the Netherlands]({nld}), [worldwide]({earth}), [{other}]({other})\n"
+            in section)
+
+
+def test_a_method_without_an_area_says_nothing_about_it(shaclgen):
+    x = shaclgen.CPRMVMETHODS.x
+    _, classes = shaclgen.read_methods(vocabulary(shaclgen, METHOD))
+    assert classes[x].areas == []
+    assert "applicable in" not in shaclgen.class_section(x, classes, show_unknown_values=False)

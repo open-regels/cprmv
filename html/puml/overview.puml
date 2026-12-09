@@ -22,6 +22,7 @@ package cprmv {
     }
     object "Resource" as Resource
     object "Concept" as Concept
+    object "Location" as Location
     Method --|> Instrument
     RuleSet --> "0..*" RuleSet : isBasedOn
     RuleSet --> "1..*" RuleMethod : hasMethod
@@ -38,6 +39,7 @@ package cprmv {
     RuleMethod --> "1..*" Concept : methodKind
     RuleMethod --> "0..*" Concept : refinesTowards
     RuleMethod --> "0..*" Concept : refinesFrom
+    RuleMethod --> "0..*" Location : spatial
 
 }
 

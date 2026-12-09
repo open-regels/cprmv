@@ -2,6 +2,7 @@
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:eli a cprmvmethods:module;
     cprmv:id "eli"@nl;
@@ -12,6 +13,7 @@ cprmvmethods:eli a cprmvmethods:module;
     ).
 
 cprmvmethods:elifmx4 a cprmv:RuleMethod;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/EUR>;
     cprmv:methodKind cprmv:ReferenceMethod;
     cprmv:id "elifmx4"@en;
     cprmv:id "elifmx4 on EU CELLAR"@nl;
@@ -19,6 +21,7 @@ cprmvmethods:elifmx4 a cprmv:RuleMethod;
     cprmv-serve:reference-format "http://data.europa.eu/eli/{typedoc}/{year}/{naturalnumber}/{start-date}".
 
 cprmvmethods:elinl a cprmv:RuleMethod;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:methodKind cprmv:ReferenceMethod;
     cprmv:id "elinl"@en;
     cprmv:id "elinl"@nl;

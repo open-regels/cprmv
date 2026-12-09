@@ -2,8 +2,10 @@
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:operaton a cprmvmethods:module;
+    dct:spatial <http://sws.geonames.org/6295630/>;
     a cprmv-serve:core-web;
     a cprmvmethods:dmn13;
     a cprmv:RuleMethod;
