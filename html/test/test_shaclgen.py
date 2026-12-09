@@ -219,6 +219,19 @@ def test_core_adds_a_property_known_only_from_a_shape(shaclgen):
     assert (str(prop.label), str(prop.definition), prop.min_count) == ("p", "a p", 1)
 
 
+def test_a_property_known_only_from_a_shape_has_its_declared_range(shaclgen):
+    # dct:spatial: described in the vocabulary with a range, but no domain, as a domain
+    # would make everything with an area a RuleMethod under inference (#76).
+    core = shaclgen.CPRMV
+    classes = read_core(shaclgen, """
+        ex:p skos:prefLabel "p" ; skos:definition "a p" ; rdfs:range ex:Location .
+        [] a sh:NodeShape ; sh:targetClass cprmv:A ; sh:property [ sh:path ex:p ; sh:minCount 0 ] .
+    """)
+    prop = classes[core.A].properties[EX.p]
+    assert prop.ranges == [EX.Location]
+    assert prop.cardinality() == "0..*"
+
+
 def test_methods_keep_rdfs_range_to_their_own_classes(shaclgen):
     methods = shaclgen.CPRMVMETHODS
     classes = read_method_terms(shaclgen, """

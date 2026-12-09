@@ -905,6 +905,12 @@ properties:<table>
 <td>0..*</td>
 <td>Denotes an echelon (a concept in cprmv:Echelons) RuleSets are refined from. Stated on a cprmv:RuleMethod: the echelon the method refines RuleSets from. Stated on a kind in cprmv:MethodKinds: an echelon methods of that kind can refine RuleSets from.</td>
 </tr>
+<tr>
+<td>spatial</td>
+<td><a href="http://purl.org/dc/terms/Location">http://purl.org/dc/terms/Location</a></td>
+<td>0..*</td>
+<td>Where a cprmv:RuleMethod is deemed applicable: a country (<a href="http://publications.europa.eu/resource/authority/country/NLD">http://publications.europa.eu/resource/authority/country/NLD</a>, ...), the European Union (<a href="http://publications.europa.eu/resource/authority/country/EUR">http://publications.europa.eu/resource/authority/country/EUR</a>) or the whole world (<a href="http://sws.geonames.org/6295630/">http://sws.geonames.org/6295630/</a>, the Earth). It only categorises methods: any CPRMV API instance may support any method. Reused from Dublin Core.</td>
+</tr>
 </tbody></table>
 </section><section id="acknowledgedorganisation"><div class="header-wrapper"><h3 id="x3-11-acknowledgedorganisation"><bdi class="secno">3.11 </bdi><dfn id="dfn-acknowledgedorganisation" tabindex="0" aria-haspopup="dialog">AcknowledgedOrganisation</dfn></h3><a class="self-link" href="#acknowledgedorganisation" aria-label="Permalink for Section 3.11"></a></div>
 <p> A Rule denoting the official acknowledgement of an organisation (cv:PublicOrganisation) that produce RuleSet's as part of their service delivery.</p>
@@ -941,8 +947,8 @@ properties:<table>
 </thead>
 <tbody><tr>
 <td>method</td>
-<td></td>
-<td>1..1</td>
+<td>RuleMethod</td>
+<td>1..*</td>
 <td>denotes the cprmv:RuleMethod used to define the cprmv:RuleSet</td>
 </tr>
 </tbody></table>
@@ -981,8 +987,8 @@ properties:<table>
 </thead>
 <tbody><tr>
 <td>method</td>
-<td></td>
-<td>1..1</td>
+<td>RuleMethod</td>
+<td>1..*</td>
 <td>denotes the cprmv:RuleMethod used to define the cprmv:RuleSet</td>
 </tr>
 </tbody></table>

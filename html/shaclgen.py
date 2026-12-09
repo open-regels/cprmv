@@ -241,6 +241,18 @@ def warn_if_undocumented(uri, info):
         warn(f"{uri} does not define a skos:definition")
 
 
+def add_declared_ranges(graph, uri, prop, classes, rules):
+    """The rdfs:range of the property, as far as the rules show ranges."""
+    for range_uri in as_list(graph, graph.value(uri, RDFS.range)):
+        if not rules.ranges_outside_classes:
+            if range_uri in classes:
+                add_range(prop, range_uri, rules)
+        elif range_uri in classes:
+            prop.declared_ranges.append(range_uri)
+        elif range_uri not in OWL:
+            add_range(prop, range_uri, rules)
+
+
 def add_range(prop, uri, rules):
     if not (rules.unique_ranges and uri in prop.ranges):
         prop.ranges.append(uri)
@@ -267,14 +279,7 @@ def read_properties(graph, classes, rules):
                 continue
             prop = read_property(graph, uri)
             warn_if_undocumented(uri, prop)
-            for range_uri in as_list(graph, graph.value(uri, RDFS.range)):
-                if not rules.ranges_outside_classes:
-                    if range_uri in classes:
-                        add_range(prop, range_uri, rules)
-                elif range_uri in classes:
-                    prop.declared_ranges.append(range_uri)
-                elif range_uri not in OWL:
-                    add_range(prop, range_uri, rules)
+            add_declared_ranges(graph, uri, prop, classes, rules)
             prop.values = as_list(graph, graph.value(domain, uri))
             classes[domain].properties[uri] = prop
 
@@ -294,6 +299,9 @@ def read_shapes(graph, classes, rules):
                 if not rules.shapes_add_properties:
                     continue
                 properties[path] = read_property(graph, path)
+                # A property only a shape names (dct:spatial) still has the range the
+                # vocabulary states for it.
+                add_declared_ranges(graph, path, properties[path], classes, rules)
             prop = properties[path]
             min_count = last(graph, constraint, SH.minCount)
             max_count = last(graph, constraint, SH.maxCount)

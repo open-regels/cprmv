@@ -58,7 +58,7 @@ Every member of `cprmvmethods:rulemethods`' acknowledged list:
 
 | Area | Methods | Why |
 | --- | --- | --- |
-| NLD | `bwb`, `cvdr`, `juriconnect`, `elinl`, `repository-overheid-nl-bwb`, `repository-overheid-nl-cvdr` | Dutch official publications and their references |
+| NLD | `bwb`, `cvdr`, `juriconnect`, `elinl`, `repository-overheid-nl` (the module, acknowledged itself), `repository-overheid-nl-bwb`, `repository-overheid-nl-cvdr` | Dutch official publications and their references |
 | NLD | `dso`, `dso-service-register`, `sttr` | the Dutch Omgevingswet's digital system |
 | NLD | `roo`, `roo-catalogus`, `roo-uri` | the Dutch register of government organisations |
 | NLD | `jas`, `regelspraak` (listed as `alef-regelspraak`), `regelrecht` | Dutch methods: Wetsanalyse, the tax authority's RegelSpraak, RegelRecht |

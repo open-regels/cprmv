@@ -9,11 +9,13 @@ left to right direction
     object "Method" as Method
     object "Resource" as Resource
     object "Concept" as Concept
+    object "Location" as Location
     RuleMethod --|> Method
     RuleMethod --> "0..*" Resource : comment
     RuleMethod --> "1..*" Concept : methodKind
     RuleMethod --> "0..*" Concept : refinesTowards
     RuleMethod --> "0..*" Concept : refinesFrom
+    RuleMethod --> "0..*" Location : spatial
 
 @enduml
 ```

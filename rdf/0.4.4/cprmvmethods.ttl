@@ -203,3 +203,30 @@ cprmvmethods:referencemethods a owl:Class;
         cprmvmethods:elifmx4
         cprmvmethods:elinl
     ).
+
+# The CPRMV API instance (#76): API terms, not part of the vocabulary. An instance states
+# them in its overlay (CPRMV_CONFIG_DIR) to select what it supports; the API states
+# cprmv-serve:supports for each method it has loaded.
+cprmv-serve:instance
+    skos:prefLabel "instance"@en;
+    skos:definition "The CPRMV API instance that serves this knowledge. Without cprmv-serve:selectsArea and cprmv-serve:selectsMethod it supports every method of the catalog, less those it excludes."@en.
+
+cprmv-serve:selectsArea a owl:ObjectProperty;
+    skos:prefLabel "selectsArea"@en;
+    skos:definition "An area (a value of dct:spatial) the instance supports the methods of: every method whose dct:spatial is this area."@en;
+    rdfs:range dct:Location.
+
+cprmv-serve:selectsMethod a owl:ObjectProperty;
+    skos:prefLabel "selectsMethod"@en;
+    skos:definition "A method the instance supports, whatever its area."@en;
+    rdfs:range cprmv:RuleMethod.
+
+cprmv-serve:excludesMethod a owl:ObjectProperty;
+    skos:prefLabel "excludesMethod"@en;
+    skos:definition "A method the instance does not support, even if it is in a selected area or selected by name."@en;
+    rdfs:range cprmv:RuleMethod.
+
+cprmv-serve:supports a owl:ObjectProperty;
+    skos:prefLabel "supports"@en;
+    skos:definition "A method the instance has loaded and supports. Stated by the API at start-up, not in an overlay."@en;
+    rdfs:range cprmv:RuleMethod.

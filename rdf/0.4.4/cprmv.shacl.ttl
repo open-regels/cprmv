@@ -6,6 +6,7 @@
 @prefix cpsv: <http://purl.org/vocab/cpsv#> .
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmv:RuleSetShape
     a sh:NodeShape ;
@@ -119,6 +120,13 @@ cprmv:RuleMethodShape
     sh:property [
         sh:path cprmv:id ;
         sh:minCount 1 ;
+    ] ;
+    # Where the method is deemed applicable: a country, the European Union or the Earth,
+    # as an IRI (#76). Optional: a published RuleSet carries its method without it.
+    sh:property [
+        sh:path dct:spatial ;
+        sh:minCount 0 ;
+        sh:nodeKind sh:IRI ;
     ] ;
     sh:property [
         sh:path cprmv:comment ;

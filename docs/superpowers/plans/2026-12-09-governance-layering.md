@@ -69,6 +69,12 @@
 
 - [ ] **Step 1: The failing tests:** every acknowledged method states `dct:spatial`, each an IRI of the three kinds in the design; the table (NLD / EUR / FRA / Earth sets) as data; `repository-overheid-nl-bwb` has NLD only after loading (the copy).
 - [ ] **Step 2: Add the areas and the terms, regenerate, run all checks.** Expected: the new tests pass; `test.sh` exits 0 with testinvalid's count raised by one.
+**Found while doing it (9 December 2026):**
+- `repository-overheid-nl` (the module) is itself in the acknowledged `rulemethods` list; it gets NLD (added to the design's table).
+- `dct:spatial` is described in `cprmv.ttl` (label, definition, `rdfs:range dct:Location`) so the specification can document it: the first property CPRMV reuses from another vocabulary. **No `rdfs:domain`**: under `test.sh`'s inference it made every node with an area a `cprmv:RuleMethod` (the module, `frbr-sru`, `git`), which then failed `RuleMethodShape` (the trap of #72).
+- The generator took a range only from an `owl:ObjectProperty` with a domain. Now a property only a shape names takes its `rdfs:range` too (`add_declared_ranges`, one helper for both). Side effect: `hasMethod` of `OrganisationCatalog` and `ServiceCatalog` now shows its range `RuleMethod` and `1..*` (was empty and `1..1`), with an arrow in their diagrams: what the shapes and the vocabulary say.
+- The specification is rebuilt in this commit, as in Task 0, so each commit passes the `spec` check.
+
 - [ ] **Step 3: Stage, hand over, commit after approval:** `feat(methods): where each method is applicable, as dct:spatial (#76)`
 
 ### Task 2: The generated data is checked

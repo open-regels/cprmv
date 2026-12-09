@@ -5,7 +5,7 @@ from fastapi import FastAPI, Depends, HTTPException, Request as FastAPIRequest
 from fastapi.security import APIKeyHeader
 from rdflib import Graph, BNode, URIRef
 from rdflib.term import Literal
-from rdflib.namespace import RDF
+from rdflib.namespace import DCTERMS, RDF
 from typing import Union
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
@@ -381,7 +381,9 @@ def get_method_config(methodid):
                 for parent in cprmvMethods.objects(stack[0], RDF.type):
                     stack.append(parent)
                     for p, o in cprmvMethods.predicate_objects(parent):
-                        if p != RDF.type and not p.startswith(CPRMV):
+                        # dct:spatial is where the method itself is applicable, not
+                        # inherited from the method nodes it is `a` (#76).
+                        if p != RDF.type and p != DCTERMS.spatial and not p.startswith(CPRMV):
                             #print(f"adding {method} {p} {o}")
                             cprmvMethods.add((method, p, o))
                 stack.pop(0)
