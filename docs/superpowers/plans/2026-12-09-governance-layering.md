@@ -86,6 +86,8 @@
 
 - [ ] **Step 1: The failing tests:** passes on the checkout; fails on a copy with one changed line in `cprmvmethods.ttl`.
 - [ ] **Step 2: Write it, add the step, run the scripts tests** (and zizmor's check of the workflow, as CI runs it).
+**Found while doing it (9 December 2026):** the check failed on the first run: `serve_api/data/cprmv.ttl` still had the `rdfs:domain` of `dct:spatial` that Task 1 removed from `rdf/0.4.4/cprmv.ttl` after its last `make -B methods`. Regenerated in this commit. The check also compares the XSL files (all of `built_data`), not only the two Turtle files `bump-vocabulary.py` checks. `README.md` and `METHODS.md` now say `make -B methods` and that `serve_api/data/` is not edited by hand. zizmor is not installed locally; its CI job checks the workflow.
+
 - [ ] **Step 3: Stage, hand over, commit after approval:** `ci: check serve_api/data is what rdf/ defines (#76)`
 
 ### Task 3: The instance overlay

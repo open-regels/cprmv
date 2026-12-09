@@ -353,7 +353,6 @@ cprmv:refinesTowards a owl:ObjectProperty;
 dct:spatial
     skos:prefLabel "spatial"@en;
     skos:definition "Where a cprmv:RuleMethod is deemed applicable: a country (http://publications.europa.eu/resource/authority/country/NLD, ...), the European Union (http://publications.europa.eu/resource/authority/country/EUR) or the whole world (http://sws.geonames.org/6295630/, the Earth). It only categorises methods: any CPRMV API instance may support any method. Reused from Dublin Core."@en;
-    rdfs:domain cprmv:RuleMethod;
     rdfs:range dct:Location.
 
 cprmv:refinesFrom a owl:ObjectProperty;

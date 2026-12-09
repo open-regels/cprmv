@@ -195,7 +195,10 @@ is kept as the run's `specification` artifact for 30 days.
 
 Methods are defined in RDF under `rdf/<version>/methods/<module>/` and implemented
 as Python modules in `serve_api/methods/`. After changing the RDF, run
-`make methods` in `serve_api/` to refresh `serve_api/data/`. The naming rules
+`make -B methods` in `serve_api/` to refresh `serve_api/data/` (`-B`: the target has
+the name of the `methods/` folder). Never edit `serve_api/data/` by hand: the `test`
+check fails unless it is what `rdf/<version>/` defines (`python
+scripts/check-method-data.py`). The naming rules
 between the two are in [METHODS.md](METHODS.md).
 
 The specification's Markdown and diagrams are generated from the same RDF, and the
