@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from rdflib import Graph, Namespace
+from rdflib import Graph, Namespace, URIRef
 from rdflib.namespace import XSD
 
 HTML = Path(__file__).resolve().parents[1]
@@ -472,3 +472,27 @@ def test_a_method_is_documented_with_its_kinds(shaclgen):
     lines = shaclgen.render_diagram(classes, only=[x], cpsv=False, package=False).split("\n")
     assert "    x ..> K1 : methodKind" in lines
     assert '    object "K1" as K1' in lines
+
+
+# where a method is applicable (#76)
+
+
+def test_a_method_is_documented_with_where_it_is_applicable(shaclgen):
+    x = shaclgen.CPRMVMETHODS.x
+    nld = URIRef("http://publications.europa.eu/resource/authority/country/NLD")
+    earth = URIRef("http://sws.geonames.org/6295630/")
+    other = URIRef("http://example.org/area")
+    _, classes = shaclgen.read_methods(vocabulary(
+        shaclgen, METHOD + f" m:x <http://purl.org/dc/terms/spatial> <{nld}>, <{earth}>, <{other}> ."))
+    assert set(classes[x].areas) == {nld, earth, other}
+    classes[x].areas = [nld, earth, other]
+    section = shaclgen.class_section(x, classes, show_unknown_values=False)
+    assert (f"applicable in: [the Netherlands]({nld}), [worldwide]({earth}), [{other}]({other})\n"
+            in section)
+
+
+def test_a_method_without_an_area_says_nothing_about_it(shaclgen):
+    x = shaclgen.CPRMVMETHODS.x
+    _, classes = shaclgen.read_methods(vocabulary(shaclgen, METHOD))
+    assert classes[x].areas == []
+    assert "applicable in" not in shaclgen.class_section(x, classes, show_unknown_values=False)

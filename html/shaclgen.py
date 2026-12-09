@@ -19,7 +19,7 @@ from pathlib import Path
 
 from rdflib import Graph, Namespace, BNode
 from rdflib.term import URIRef
-from rdflib.namespace import RDF, RDFS, OWL, SH, XSD, split_uri
+from rdflib.namespace import DCTERMS, RDF, RDFS, OWL, SH, XSD, split_uri
 
 
 def read_version(package_json):
@@ -144,6 +144,7 @@ class ClassInfo:
     parents: list[URIRef] = field(default_factory=list)
     properties: dict[URIRef, Property] = field(default_factory=dict)
     kinds: list[URIRef] = field(default_factory=list)  # a method's cprmv:methodKind
+    areas: list[URIRef] = field(default_factory=list)  # where a method is applicable: dct:spatial
 
 
 @dataclass
@@ -348,6 +349,7 @@ def read_methods(graph):
             if not info.parents:
                 info.parents = list(graph.objects(uri, RDF.type))
             info.kinds = list(graph.objects(uri, CPRMV.methodKind))
+            info.areas = list(graph.objects(uri, DCTERMS.spatial))
             methods[uri] = info
     return modules, methods
 
@@ -432,6 +434,16 @@ def property_rows(prop_uri, prop, classes, *, show_unknown_values):
     return rows
 
 
+# The names of the areas the methods are applicable in (#76): EU authority tables, and
+# GeoNames' Earth for worldwide. Another area is shown as its IRI.
+AREA_NAMES = {
+    URIRef("http://publications.europa.eu/resource/authority/country/NLD"): "the Netherlands",
+    URIRef("http://publications.europa.eu/resource/authority/country/FRA"): "France",
+    URIRef("http://publications.europa.eu/resource/authority/country/EUR"): "the European Union",
+    URIRef("http://sws.geonames.org/6295630/"): "worldwide",
+}
+
+
 def diagram_name(name):
     """The name of a class in the file name of its diagram."""
     return name.replace(".", "-").replace("_", "-")
@@ -452,6 +464,9 @@ def class_section(uri, classes, *, show_unknown_values):
             lines.append(f"subclass of: [{parent}]({parent})\n\n")
     for kind in info.kinds:
         lines.append(f"method kind: <a>{kind.fragment}</a>\n\n")
+    if info.areas:
+        areas = ", ".join(f"[{AREA_NAMES.get(area, area)}]({area})" for area in info.areas)
+        lines.append(f"applicable in: {areas}\n\n")
     caption = f"class diagram {label}"
     lines.append(
         f"<figure id='concepts'><img src='./media/class.{diagram_name(label)}.png' alt='{caption}' />"

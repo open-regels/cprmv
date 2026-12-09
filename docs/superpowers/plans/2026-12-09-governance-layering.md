@@ -126,7 +126,11 @@
 - Modify: `html/ch01.md` (a paragraph on the levels: national, regional, worldwide as `dct:spatial`; local as an instance's choice)
 - Regenerate: `html/`, then `sh scripts/build-spec.sh`
 
-- [ ] **Step 1: The failing generator test**, then the generator change; regenerate; build in the container.
+- [x] **Step 1: The failing generator test**, then the generator change; regenerate; build in the container.
+
+Found while doing it:
+- The area is shown with a name for the four areas in use (`AREA_NAMES` in `shaclgen.py`: the Netherlands, France, the European Union, worldwide), as a link to its IRI; another area is shown as its IRI.
+- 21 of the 32 methods with an area show it: the other 11 (catala, openfisca, flint, regelspraak, regelrecht, jas, regalgo, cprmvapi, frbr-sru, git, repository-overheid-nl) are in no method module, and the specification has no section for such a method; it names them only as IRIs in the acknowledged lists. Not changed here.
 - [ ] **Step 2: Stage, hand over, commit after approval:** `feat(spec): where methods are applicable (#76)`
 
 ### Task 5: The pull request
