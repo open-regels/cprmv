@@ -1,16 +1,18 @@
-"""/organisations (and later /services): catalogues read through register methods (#80).
+"""/organisations and /services: catalogues read through register methods (#80).
 
 The core knows no register. It finds the register methods of a kind among the methods
 the instance supports, in the order the method data acknowledges them, asks each
 through the interface of methods/Register.py, and puts the pages together:
 
 - Aggregated, the default: every register of the kind. A register that cannot answer
-  the request (CannotAnswer) is left out and listed under skipped, with its reason.
+  the request (CannotAnswer), or that needs an x-api-key the request lacks (401), is
+  left out and listed under skipped, with its reason.
 - Selected: register=<id>, repeatable, reads only those. An id the instance does not
   have as a register of the kind gives 404; a selected register that cannot answer,
   400.
 
-Filters other than the generic ones (q, id, valid_on) are a register's own: they are
+Filters other than the generic ones (q, id, valid_on, and organisation for
+/services) are a register's own: they are
 accepted only when exactly one register is selected, and only those it declares.
 
 Paging runs over the registers in their order: the total is the sum of their totals,
@@ -20,15 +22,18 @@ from datetime import date
 
 from rdflib import BNode, Graph, Literal, Namespace, URIRef
 from rdflib.collection import Collection
+from urllib.parse import quote, urlsplit
+
 from rdflib.namespace import RDF, RDFS, SKOS, XSD
 
 from .constants import CPRMV, CPSV
-from .errors import BadRequest, NotFound, is_cannot_answer
+from .errors import BadRequest, NotFound, http_status_of, is_cannot_answer
 from .paging import HYDRA, page_links
 
 CV = Namespace("http://data.europa.eu/m8g/")
 
-GENERIC_FILTERS = ("q", "id", "valid_on")
+ORGANISATION_FILTERS = ("q", "id", "valid_on")
+SERVICE_FILTERS = ("q", "id", "valid_on", "organisation")
 
 
 def valid_on_date(value):
@@ -82,7 +87,7 @@ def find_page(registers, aggregated, filters, page):
         try:
             counted.append((register_id, method, method.count(filters)))
         except Exception as e:
-            if aggregated and is_cannot_answer(e):
+            if aggregated and (is_cannot_answer(e) or http_status_of(e) == 401):
                 skipped.append({"register": register_id, "reason": str(e)})
             else:
                 raise
@@ -96,6 +101,11 @@ def find_page(registers, aggregated, filters, page):
             entries += found
         before += n
     return entries, total, skipped
+
+
+def is_absolute_iri(value):
+    parts = urlsplit(value)
+    return bool(parts.scheme) and (bool(parts.netloc) or parts.scheme == "urn")
 
 
 def catalogue_json(entries, total, skipped, page, links):
@@ -113,8 +123,11 @@ def catalogue_rdf(entries, total, page, links, registers, valid_on, catalog_clas
 
     Each catalog is a cprmv:OrganisationCatalog (or ServiceCatalog), a RuleSet whose
     rules are the register's entries on this page: each entry is the organisation or
-    service itself, by its IRI, also typed cprmv:Rule. describe_methods(graph) adds the
-    description of the register methods, as /rules does, so the page validates on its own.
+    service itself, by its IRI (a node of its own when its id is no absolute IRI), also
+    typed cprmv:Rule. A service names its organisation
+    as cv:hasCompetentAuthority (CPSV-AP 3, as decided on #80), and its rule sets with
+    rdfs:seeAlso. describe_methods(graph) adds the description of the register methods,
+    as /rules does, so the page validates on its own.
     """
     g = Graph()
     g.bind("hydra", HYDRA)
@@ -145,7 +158,9 @@ def catalogue_rdf(entries, total, page, links, registers, valid_on, catalog_clas
         for e in entries:
             if e["register"] != register_id:
                 continue
-            member = URIRef(e["id"])
+            # An id that is no absolute IRI, such as the DSO's activity code, which every
+            # municipality's service of that activity shares, names a node of its own.
+            member = URIRef(e["id"]) if is_absolute_iri(e["id"]) else BNode()
             members.append(member)
             g.add((member, RDF.type, CPRMV.Rule))
             g.add((member, RDF.type, member_class))
@@ -156,6 +171,10 @@ def catalogue_rdf(entries, total, page, links, registers, valid_on, catalog_clas
                 g.add((member, RDF.type, URIRef(e["type"])))
             if e.get("rules"):
                 g.add((member, RDFS.seeAlso, URIRef(e["rules"])))
+            if e.get("organisation"):
+                g.add((member, CV.hasCompetentAuthority, URIRef(e["organisation"])))
+            for ruleset in e.get("rulesets") or ():
+                g.add((member, RDFS.seeAlso, URIRef("/rules/" + quote(ruleset, safe=""))))
         head = BNode()
         Collection(g, head, members)
         g.add((catalog, CPRMV.hasPart, head))
@@ -163,16 +182,16 @@ def catalogue_rdf(entries, total, page, links, registers, valid_on, catalog_clas
     return g
 
 
-def read_catalogue(available, names, query, page, link_base):
+def read_catalogue(available, names, query, page, link_base, generic=ORGANISATION_FILTERS):
     """Validate a request and answer its page: (entries, total, skipped, registers, filters, links).
 
     query is the request's query parameters other than register, page, page_size and
-    format: the generic filters and a register's own.
+    format: the generic filters (generic) and a register's own.
     """
     registers, aggregated = select_registers(available, names)
-    filters = {k: v for k, v in query.items() if k in GENERIC_FILTERS and k != "valid_on" and v not in (None, "")}
+    filters = {k: v for k, v in query.items() if k in generic and k != "valid_on" and v not in (None, "")}
     filters["valid_on"] = valid_on_date(query.get("valid_on"))
-    own = {k: v for k, v in query.items() if k not in GENERIC_FILTERS}
+    own = {k: v for k, v in query.items() if k not in generic}
     check_filters(registers, aggregated, own)
     filters.update(own)
     entries, total, skipped = find_page(registers, aggregated, filters, page)

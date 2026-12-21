@@ -32,6 +32,7 @@ from .utils.constants import (
     CPRMV,
     CPRMVMETHODS,
     CPRMVSERVE,
+    CPSV,
     FRBR,
     FORMAT,
     LANGUAGE,
@@ -47,7 +48,9 @@ from .utils.method_kinds import (
 from .utils.instance import mark_supported, read_overlay, supported_methods
 from .utils.errors import ApiError, BadRequest, NotFound, SourceFailed, http_status_of
 from .utils.method_kinds import has_method_kind
-from .utils.registers import catalogue_json, catalogue_rdf, read_catalogue, CV
+from .utils.registers import (
+    catalogue_json, catalogue_rdf, read_catalogue, CV, ORGANISATION_FILTERS, SERVICE_FILTERS,
+)
 from .utils.paging import (
     describe_page_in_json, describe_page_in_rdf, last_page, link_header, page_links,
     page_the_parts, requested_page, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE,
@@ -287,10 +290,7 @@ def rules(
     states how many parts there are; a page also links to the first, previous, next and last page, in the answer and
     in a Link header.
     """
-    if api_key is not None:
-        headers = dict(app.current_request_headers.get())
-        headers['x-api-key'] = api_key
-        app.current_request_headers.set(headers)
+    pass_on_api_key(api_key)
     try:
         # The path as the client sent it, still percent-encoded, so links to other pages name the same rule.
         path = request.scope.get("raw_path", request.url.path.encode()).decode("latin-1")
@@ -301,6 +301,14 @@ def rules(
         return PlainTextResponse(str(e), status_code=e.http_status)
     headers = {"Link": link_header(links)} if links else None
     return PlainTextResponse(result, headers=headers)
+
+# The x-api-key of the request, for the methods that pass it on to their source (DSO).
+def pass_on_api_key(api_key):
+    if api_key is not None:
+        headers = dict(app.current_request_headers.get())
+        headers['x-api-key'] = api_key
+        app.current_request_headers.set(headers)
+
 
 # The register methods of a kind that this instance supports, as (id, method), in the
 # order the method data acknowledges them (#80).
@@ -340,19 +348,59 @@ def organisations(
     cprmv-json gives total, page, page_size, links to the first, previous, next and last page, and the items.
     The RDF formats give a hydra:Collection of one cprmv:OrganisationCatalog per register, with the same links.
     """
+    return answer_catalogue(request, CPRMV.OrganisationRegister, ORGANISATION_FILTERS, register, page, page_size,
+                            format, CPRMV.OrganisationCatalog, CV.PublicOrganisation)
+
+
+@app.get("/services")
+def services(
+    request: FastAPIRequest,
+    organisation: Union[str, None] = Query(default=None, description="The organisation whose services to list: its IRI, as an organisation register gives it (see /organisations), or another identifier the service register understands, such as an OIN for the DSO."),
+    q: Union[str, None] = Query(default=None, description="Part of the service's name, in any case; a register without names says what it searches instead."),
+    id: Union[str, None] = Query(default=None, description="One service, by the IRI its register gives it."),
+    valid_on: Union[str, None] = Query(default=None, description="The date the catalogue is valid on, YYYY-MM-DD; default today."),
+    register: list[str] = Query(default=[], description="Read only this register method (repeatable), by its id, such as dso-service-register. Without it, every service register of this instance. With exactly one, the filters it declares (see /methods/{name}) may be used as further parameters."),
+    page: int = Query(default=1, description="The page, from 1."),
+    page_size: int = Query(default=DEFAULT_PAGE_SIZE, description=f"Services on a page, from 1 to {MAX_PAGE_SIZE}."),
+    format: str = FORMAT,
+    api_key: None | str = Depends(header_scheme),
+):
+    """
+    The services in the service registers this instance supports, a page at a time (#80).
+
+    Each register is read through its own method, of kind cprmv:ServiceRegister: the API itself knows no register.
+    Without register=, the answer aggregates every such register; one that cannot answer the request, or that needs
+    an x-api-key the request lacks, is left out and listed under skipped. An entry gives the service's IRI (id), name,
+    type, the register it comes from, a /rules path to the register's own record (rules), the organisation that is its
+    competent authority, and the ids of its rule sets.
+
+    The DSO service register needs organisation= and an x-api-key, which it passes on to the DSO: it is for callers
+    that hold a key of their own, not for the browser.
+
+    cprmv-json gives total, page, page_size, links to the first, previous, next and last page, and the items.
+    The RDF formats give a hydra:Collection of one cprmv:ServiceCatalog per register, with the same links; each service
+    names its competent authority with cv:hasCompetentAuthority.
+    """
+    pass_on_api_key(api_key)
+    return answer_catalogue(request, CPRMV.ServiceRegister, SERVICE_FILTERS, register, page, page_size,
+                            format, CPRMV.ServiceCatalog, CPSV.PublicService)
+
+
+# One page of /organisations or /services: the registers of kind read through their
+# methods, in cprmv-json or an RDF format (#80).
+def answer_catalogue(request, kind, generic, register, page, page_size, format, catalog_class, member_class):
     try:
         asked = requested_page(page, page_size)
         query = {k: v for k, v in request.query_params.items() if k not in CATALOGUE_PARAMETERS}
         path = request.scope.get("raw_path", request.url.path.encode()).decode("latin-1")
         entries, total, skipped, registers, filters, links = read_catalogue(
-            registers_of_kind(CPRMV.OrganisationRegister), register, query, asked,
-            (path, list(request.query_params.multi_items())))
+            registers_of_kind(kind), register, query, asked,
+            (path, list(request.query_params.multi_items())), generic)
         if format == "cprmv-json":
             result = json.dumps(catalogue_json(entries, total, skipped, asked, links), indent=4, ensure_ascii=False)
         elif format in RDF_FORMATS:
             result = catalogue_rdf(entries, total, asked, links, registers, filters["valid_on"],
-                                   CPRMV.OrganisationCatalog, CV.PublicOrganisation,
-                                   describe_methods_of).serialize(format=format)
+                                   catalog_class, member_class, describe_methods_of).serialize(format=format)
         else:
             raise BadRequest(f"Unsupported format {format!r}: use cprmv-json or one of {', '.join(RDF_FORMATS)}.")
     except Exception as e:

@@ -12,9 +12,21 @@
   },
   {
     "method": "GET",
+    "url": "https://api-organisaties.overheid.nl/v1/overheidsorganisaties/identificatie-uitgebreid?oin=00000001002220647000",
+    "accept": "application/json",
+    "file": "roo/oin-00000001002220647000.json"
+  },
+  {
+    "method": "GET",
     "url": "https://api-organisaties.overheid.nl/v1/overheidsorganisaties/identificatie-uitgebreid?oin=00000001003214345000",
     "accept": "application/json",
     "file": "roo/oin-00000001003214345000.json"
+  },
+  {
+    "method": "GET",
+    "url": "https://api-organisaties.overheid.nl/v1/overheidsorganisaties/identificatie-uitgebreid?organisatiecode=gm0344",
+    "accept": "application/json",
+    "file": "roo/gm0344.json"
   },
   {
     "method": "GET",
@@ -144,6 +156,12 @@
     "url": "https://service.omgevingswet.overheid.nl/publiek/toepasbare-regels/api/toepasbareregelsuitvoerengegevens/v1/toepasbareRegels/999999999/sttrBestand",
     "accept": "application/xml",
     "file": "dso/unknown-sttr.json"
+  },
+  {
+    "method": "GET",
+    "url": "https://service.omgevingswet.overheid.nl/publiek/toepasbare-regels/api/toepasbareregelsuitvoerengegevens/v1/toepasbareRegels?oin=00000001002220647000&datum=21-12-2026&pageSize=500&page=1",
+    "accept": "application/hal+json",
+    "file": "dso/list-gm0344-2026-12-21.json"
   },
   {
     "method": "GET",

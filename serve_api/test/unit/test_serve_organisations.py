@@ -284,3 +284,11 @@ def test_own_filters_need_exactly_one_register_that_declares_them():
         check_filters([("a", a)], True, {"kind": "x"})
     with pytest.raises(BadRequest):
         check_filters([("a", a), ("b", Listed("b", 1))], False, {"kind": "x"})
+
+
+@pytest.mark.parametrize("value, absolute", [
+    ("https://identifier.overheid.nl/tooi/id/gemeente/gm0344", True), ("urn:isbn:0451450523", True),
+    ("nl.imow-gm0344.activiteit.Dakkapel", False), ("mailto:", False)])
+def test_which_ids_name_their_node_in_rdf(value, absolute):
+    from ...src.utils.registers import is_absolute_iri
+    assert is_absolute_iri(value) is absolute
