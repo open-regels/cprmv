@@ -17,6 +17,7 @@ cprmvmethods:operaton.open-regels.nl a cprmvmethods:iou-operaton;
     cprmv:id "operaton.open-regels.nl"@nl;
     cprmv:label "Operaton as repository at open-regels.nl IOU showcase environment";
     cprmv:comment "zie open-regels.nl"@nl;
+    cprmv-serve:operaton-engine-rest-url "https://operaton.open-regels.nl/engine-rest/";
     cprmv-serve:repository-publication-location-format "https://operaton.open-regels.nl/engine-rest/deployment/{deploymentid}/resources/{resourceid}/data".
 
 cprmvmethods:norms-backend.linkeddata.open-regels.nl a cprmvmethods:iou-norms;

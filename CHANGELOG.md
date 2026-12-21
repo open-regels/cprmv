@@ -28,6 +28,7 @@ Note that CPRMV / CPRMV API still is highly subjected to change.
 - **Errors have their own HTTP status instead of 200 or 500: 400 for a request the API does not support (an unsupported format or version part of an id), 401 for a missing API key, 404 for something that does not exist, 502 when a source answers with something the API cannot use and 504 when it does not answer in time. /ref answers 404 for an unsupported reference**
 - **A version part of an id that is not a number or latest gives 400, and so does a zichtdatum (z=...) in a juriconnect reference, which is not supported yet (#85)**
 - **The unused as_seen_on argument of the publication methods is removed**
+- **A DMN in Operaton can be referenced by the key of a decision and its version: DMN1.3_{key}_{date}_{index}, where the version is Operaton's and the date the day it was deployed. DMN1.3_{key} gives the latest version and DMN1.3_{key}_{date}_latest the latest deployed by that date; the rule set carries the id of the version found. Such a reference survives a redeploy of the model. The id by deployment and resource id is still accepted. An Operaton instance names its engine with cprmv-serve:operaton-engine-rest-url**
 
 **v0.4.3**
 - **A RuleSet is now a frbr:Endeavor as it can be a Work, Expression, Manifestation or an Item. This makes the CPRMV applicable to any of these. Note that RuleMethods may be focused on only certain types of Endeavors**

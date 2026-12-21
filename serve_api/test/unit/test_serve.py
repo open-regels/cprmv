@@ -83,8 +83,11 @@ def test_detect_cprmv_serve_reference_method_and_transform():
     assert detect_cprmv_serve_reference_method_and_transform('jci1.3:c:BWBR0015703&hoofdstuk=3&paragraaf=3.2&artikel=20&g=2025-07-01') == '/rules/BWBR0015703_2025-07-01_latest%2CHoofdstuk%203%2CParagraaf%203.2%2CArtikel%2020'
 
 @pytest.mark.parametrize("cprmvid, module, id_parts", [
-    ("DMN1.3_A_B_1", "operaton_open_regels_nl",
-     {"rulesetid": "A", "date": "B", "index": "1", "cprmvid": "DMN1.3_A_B_1", "deploymentid": "", "resourceid": ""}),
+    # The deployment-based form; the key-based one is in test_methods_operaton.py (#81).
+    ("DMN1.3_e62cb254-0e74-11f1-a5e9-f68ed60940f5Re62cb255-0e74-11f1-a5e9-f68ed60940f5_B_1", "operaton_open_regels_nl",
+     {"rulesetid": "e62cb254-0e74-11f1-a5e9-f68ed60940f5Re62cb255-0e74-11f1-a5e9-f68ed60940f5", "date": "B", "index": "1",
+      "cprmvid": "DMN1.3_e62cb254-0e74-11f1-a5e9-f68ed60940f5Re62cb255-0e74-11f1-a5e9-f68ed60940f5_B_1",
+      "deploymentid": "e62cb254-0e74-11f1-a5e9-f68ed60940f5", "resourceid": "e62cb255-0e74-11f1-a5e9-f68ed60940f5"}),
     ("BWBAA_BB_0", "repository_overheid_nl_bwb",
      {"rulesetid": "AA", "date": "BB", "index": "0", "cprmvid": "BWBAA_BB_0"}),
     ("CVDAA_4", "repository_overheid_nl_cvdr",

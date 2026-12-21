@@ -2030,6 +2030,7 @@ properties:<table>
 <p>The Operaton method is a well known execution as well as publication method for BPMN process and DMN decision models.
 It can be combined with the dmn13 method as such.</p>
 <section id="operaton"><div class="header-wrapper"><h4 id="x5-10-1-operaton"><bdi class="secno">5.10.1 </bdi><dfn id="dfn-operaton" tabindex="0" aria-haspopup="dialog">Operaton</dfn></h4><a class="self-link" href="#operaton" aria-label="Permalink for Section 5.10.1"></a></div>
+<p> DMN decision models in an Operaton engine. A rule set is a DMN file, referenced by the key of a decision in it and the version of that key (DMN1.3_{key}<em>{date}</em>{index}), or by its deployment and resource id. An instance names its engine with cprmv-serve:operaton-engine-rest-url.</p>
 <p>subclass of: <a href="https://cprmv.open-regels.nl/0.4.4/methods/module">https://cprmv.open-regels.nl/0.4.4/methods/module</a></p>
 <p>subclass of: <a href="#dfn-core-web" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-core-web-2">core.web</a></p>
 <p>subclass of: <a href="#dfn-dmn13" class="internalDFN" data-link-type="dfn" id="ref-for-dfn-dmn13-1">dmn13</a></p>
@@ -2140,14 +2141,32 @@ properties:<table>
 </section></section><section id="iou-method-module"><div class="header-wrapper"><h3 id="x5-13-iou-method-module"><bdi class="secno">5.13 </bdi>iou (method module)</h3><a class="self-link" href="#iou-method-module" aria-label="Permalink for Section 5.13"></a></div>
 <p><strong>Supported Rule Set Formats:</strong></p>
 <ol>
-<li><strong>Operaton server at operaton.open-regels.nl:</strong></li>
+<li><strong>Operaton server at operaton.open-regels.nl, by decision key (preferred):</strong></li>
+</ol>
+<ul>
+<li><p>Format: <code>DMN1.3_{key}_{date}_{index}</code>, where <code>{key}</code> is the key of the decision in Operaton (the DMN's decision id), <code>{index}</code> is Operaton's version of that key and <code>{date}</code> the day that version was deployed (Dutch time)</p>
+</li>
+<li><p><code>DMN1.3_{key}</code> gives the latest version, and <code>DMN1.3_{key}_{date}_latest</code> the latest version deployed on or before <code>{date}</code>. The rule set gets the id of the version found, with its date and version, so a reference can be pinned to it</p>
+</li>
+<li><p>A version with another date than its deployment date gives 404, naming the right id</p>
+</li>
+<li><p>Keys may contain <code>_</code> and <code>R</code>. Only decisions deployed without a tenant are found</p>
+</li>
+<li><p>Example: <code>DMN1.3_RONL_BijstandsnormBedragen_2025-09-05_1</code></p>
+</li>
+<li><p>Fetches from: <a href="https://operaton.open-regels.nl/">https://operaton.open-regels.nl/</a></p>
+<p>A key stays the same when a model is deployed again, so a reference by key survives a redeploy. Give a decision a meaningful id before publishing it: a modeler default such as <code>Decision_01ofdqx</code> makes a poor key.</p>
+</li>
+</ul>
+<ol start="2">
+<li><strong>Operaton server at operaton.open-regels.nl, by deployment and resource id:</strong></li>
 </ol>
 <ul>
 <li>Format: <code>DMN1.3_{deploymentid}R{resourceid}_{date}_{index}</code> (A date and index must be provided but are not used)</li>
 <li>Example: <code>DMN1.3_e62cb254-0e74-11f1-a5e9-f68ed60940f5Re62cb255-0e74-11f1-a5e9-f68ed60940f5_2026-01-01_1, LiteralExpression_2021</code></li>
-<li>Fetches from: <a href="http://operaton.open-regels.nl/">http://operaton.open-regels.nl/</a></li>
+<li>Fetches from: <a href="https://operaton.open-regels.nl/">https://operaton.open-regels.nl/</a></li>
 </ul>
-<ol start="2">
+<ol start="3">
 <li><strong>IOU Norms API at open-regels.nl:</strong></li>
 </ol>
 <ul>

@@ -32,6 +32,8 @@ def test_health(site):
     # Operaton, a DMN deployment.
     ("DMN1.3_e62cb254-0e74-11f1-a5e9-f68ed60940f5Re62cb255-0e74-11f1-a5e9-f68ed60940f5_2026-01-01_1, "
      "LiteralExpression_2021", "LiteralExpression_2021"),
+    # Operaton, a DMN by its decision key and version (#81).
+    ("DMN1.3_RONL_BijstandsnormBedragen_2025-09-05_1", "DMN1.3_RONL_BijstandsnormBedragen_2025-09-05_1"),
     # The IOU norms backend.
     ("IOU-NORMS_BWBR0015703_2026-01-01_1", "IOU-NORMS_BWBR0015703_2026-01-01_1"),
     # The organisation register.
