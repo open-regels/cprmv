@@ -8,7 +8,7 @@
 @prefix vann: <http://purl.org/vocab/vann/> .
 @prefix dct: <http://purl.org/dc/terms/> .
 @prefix eli: <http://data.europa.eu/eli/ontology#> .
-@prefix frbr: <http://purl.org/vocab/frbr/core> .
+@prefix frbr: <http://purl.org/vocab/frbr/core#> .
 @prefix cv: <http://data.europa.eu/m8g/> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema> .
 @prefix prov: <http://www.w3.org/ns/prov#> .
@@ -41,14 +41,14 @@ cprmv:Tool a owl:Class;
     rdfs:subClassOf cprmv:Instrument.
 
 cprmv:Method a owl:Class;
-    skos:prefLabel "Tool"@en;
+    skos:prefLabel "Method"@en;
     skos:definition "Denotes a method that is used in relation to rules as an instrument."@en;
     rdfs:subClassOf cprmv:Instrument.
 
 cprmv:RuleSet a owl:Class;
     skos:prefLabel "RuleSet"@en;
     skos:definition "A bundle of specifying artefacts (being cprmv:Rule's) agreed upon as the output of a deliberation process within the service delivery of a cpsv:Publicservice. Also when combined with the CPSV-AP, being a cv:Output, a cprmv:RuleSet cprmv:is_part_of a dcat.Dataset. "@en;
-    rdfs:subClassOf frbr:Endeavor;
+    rdfs:subClassOf frbr:Endeavour;
     rdfs:subClassOf cv:Output;
     rdfs:subClassOf prov:Bundle.
 
