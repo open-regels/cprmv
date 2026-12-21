@@ -80,11 +80,15 @@ Docker: `cd serve_api && make install && fastapi dev src/serve.py`.
 
 ### Run the tests
 
-The API tests run from `serve_api/` with `pytest`, as CI runs them. In a container:
+The API tests run from `serve_api/` with `pytest`, as CI runs them. In a container,
+from the root of the repository:
 
 ```
-MSYS_NO_PATHCONV=1 docker run --rm -e PIP_ROOT_USER_ACTION=ignore -e PIP_DISABLE_PIP_VERSION_CHECK=1 -v "$PWD/serve_api:/s" -w /s python:3.14-bookworm sh -c "pip install -q --require-hashes -r requirements-dev.txt && pytest"
+MSYS_NO_PATHCONV=1 docker run --rm -e PIP_ROOT_USER_ACTION=ignore -e PIP_DISABLE_PIP_VERSION_CHECK=1 -v "$PWD:/r" -w /r/serve_api python:3.14-bookworm sh -c "pip install -q --require-hashes -r requirements-dev.txt && pytest"
 ```
+
+The whole repository is mounted, not only `serve_api/`: `test_live_suite.py` runs the
+live tests from the root of the repository, and fails when it is not there.
 
 `python:3.14-bookworm` is the image that `serve_api/Dockerfile` and `PY_IMAGE` in
 `serve_api/Makefile` pin by digest; the tag is enough here, because
