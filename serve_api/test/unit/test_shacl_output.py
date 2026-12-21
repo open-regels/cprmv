@@ -19,7 +19,7 @@ SHAPES = Graph().parse(RDF_DIR / "cprmv.shacl.ttl", format="turtle")
 VOCABULARY = Graph().parse(RDF_DIR / "cprmv.ttl", format="turtle")
 client = TestClient(app)
 
-KNOWN = "known: the API output does not conform yet; "
+KNOWN = "known, #99: the API output does not conform yet; "
 
 
 @pytest.mark.parametrize("ident", [
