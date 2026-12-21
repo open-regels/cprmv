@@ -32,6 +32,7 @@ from .utils.constants import (
     CPRMV,
     CPRMVMETHODS,
     CPRMVSERVE,
+    FRBR,
     FORMAT,
     LANGUAGE,
     UNFORMAT,
@@ -684,6 +685,14 @@ def get_rules(
             for kind in kinds:
                 out.add((method, CPRMV.methodKind, kind))
             describe_method_kinds(methods_kg, kinds, out)
+        # A rule set based on an IRI that is not a RuleSet is based on the file it was
+        # published as: its FRBR Item, as the shapes accept (#99). Stated here, in the
+        # RDF formats, and not in the graph: cprmv-json would then show the type in
+        # place of the IRI.
+        for ruleset, source in set(out.subject_objects(CPRMV.isBasedOn)):
+            if ((ruleset, RDF.type, CPRMV.RuleSet) in out and isinstance(source, URIRef)
+                    and (source, RDF.type, CPRMV.RuleSet) not in g):
+                out.add((source, RDF.type, FRBR.Item))
         result = out.serialize(format=formatarg)
     if (type(result) != str):
         result = json.dumps(result, indent=4, ensure_ascii=False)

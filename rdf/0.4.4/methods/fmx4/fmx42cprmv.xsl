@@ -21,7 +21,7 @@
     cprmv:validFrom "</xsl:text>2026-01-01<xsl:text xml:space="preserve">"^^xsd:date;
     cprmv:id "</xsl:text><xsl:value-of select="$cprmvid"/><xsl:text xml:space="preserve">"@nl;
     cprmv:id "3</xsl:text><xsl:value-of select="BIB.INSTANCE/DOCUMENT.REF/YEAR"/><xsl:text xml:space="preserve">R</xsl:text><xsl:value-of select="BIB.INSTANCE/NO.DOC/NO.CURRENT"/><xsl:text xml:space="preserve">.NLD.fmx4.</xsl:text><xsl:value-of select="BIB.INSTANCE/DOCUMENT.REF/@FILE"/><xsl:text xml:space="preserve">"@nl;
-    cprmv:hasMethod cprmvmethods:cellarfmx4;
+    cprmv:hasMethod cprmvmethods:fmx4;
     cprmv:isOutputOf [
         a cpsv:PublicService;
         cprmv:id "some cpsv:PublicService instance ";
