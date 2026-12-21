@@ -3,8 +3,8 @@
 # and checks each run gives the number of results expected. Exits non-zero if one does not.
 # requires pyshacl : to install use: pip install pyshacl
 #
-# The results expected besides 0: test.ttl and the API outputs report cprmv:id missing on
-# the list node of cprmv:hasPart (#72); testinvalid.ttl is meant to fail (see the file).
+# Everything conforms except testinvalid.ttl, which is meant to fail (see the file).
+# html/test/test_shacl.py runs the same validation in CI (#72).
 
 failed=0
 
@@ -31,14 +31,14 @@ check() {
 # The kinds of RuleMethod and the echelons are data (SKOS concepts) in cprmv.ttl, so where
 # the files use them without describing them, cprmv.ttl is passed as data too, besides
 # being the ontology (-e).
-check 6 "Basic test file" test.ttl cprmv.ttl
+check 0 "Basic test file" test.ttl cprmv.ttl
 check 6 "Invalid RuleMethods" testinvalid.ttl cprmv.ttl
 check 0 "All method definitions in the methods subfolder" `ls methods/*/method.ttl` cprmv.ttl
 
 # API output describes the kinds it names, so it is validated on its own.
-check 1 "API output, BWB" testbwb.ttl
-check 1 "API output, CVDR" testcvdr.ttl
-check 1 "API output, DMN13" testdmn.ttl
-check 59 "API output, FMX4" testfmx4.ttl
+check 0 "API output, BWB" testbwb.ttl
+check 0 "API output, CVDR" testcvdr.ttl
+check 0 "API output, DMN13" testdmn.ttl
+check 0 "API output, FMX4" testfmx4.ttl
 
 exit $failed
