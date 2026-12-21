@@ -76,7 +76,7 @@ def test_a_rule_set_without_a_version_finds_the_one_in_force_today(today, source
 
 def test_a_running_api_uses_todays_date(today, sources):
     # Review Focus 1. No recording exists for the 2nd; the request made proves the
-    # date moved on. as_seen_on, the default frozen at import (#66), is never read.
+    # date moved on. The date is read per request (PublicationMethod.interpret_publication_id).
     rules("BWBR0015703, Artikel 20")
     today("2026-12-02")
     rules("BWBR0015703, Artikel 20")

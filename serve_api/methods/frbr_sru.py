@@ -22,9 +22,9 @@ class frbr_sru(core_web):
             return False
         return True
 
-    # as_seen_on (zichtdatum) argument not implemented. Always defaults to default used in SRU service which is "today" ..
+    # A zichtdatum (the date the publications are seen as on) is not implemented: the SRU service applies its own "today" (#66).
     # only implemented for AnalysisMethods, not the non-FRBR methods
-    def find_publication_version_valid_on_date(self, publication, as_seen_on=datetime.now().strftime('%Y-%m-%d')):
+    def find_publication_version_valid_on_date(self, publication):
         date = str(publication[CPRMVSERVE['id_parts']]['valid-on'])
         print(f"OK date {date}")
         cprmvMethods = self.app.cprmvsettings["CPRMVMETHODS_KG"]
