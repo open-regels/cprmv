@@ -21,6 +21,7 @@ Note that CPRMV / CPRMV API still is highly subjected to change.
 - **The /0.4.3/methods/{name} IRIs keep resolving, answered from a frozen copy of what 0.4.3 published. The route is now /{version}/methods/{name}; an unknown version or name gives 404**
 - **Unit tests for every route and method module, run offline against recorded responses from the sources, with at least 90% branch coverage per file. The image is tested in its deployment stack on every pull request, and the deployed acceptance API against the real sources after each deploy**
 - **Fixes two errors in the organisation registers found by the new tests**
+- **Browsers may read the API from any origin (CORS): GET and HEAD, without credentials, so clients that run in the browser, such as the CPSV editor and the PRA, can call it directly**
 
 **v0.4.3**
 - **A RuleSet is now a frbr:Endeavor as it can be a Work, Expression, Manifestation or an Item. This makes the CPRMV applicable to any of these. Note that RuleMethods may be focused on only certain types of Endeavors**
