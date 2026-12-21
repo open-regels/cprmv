@@ -77,12 +77,12 @@ class PublicationMethod(RuleMethod):
                 return self.interpret_publication(publication)
         return None
 
-    # Finds the publication date and index of the publication on that date and which was in effect on a given date
-    # as could have been seen on a given second date which defaults to today, ignoring publications that possibly
-    # were published lateron to become in effect in the past.
+    # Finds the publication date and index of the publication on that date and which was in effect on a given date.
+    # Seeing the publications as on a second date (a zichtdatum, ignoring publications that were published later on to
+    # become in effect in the past) is not implemented (#66).
     # NOTE This functionality might not make sense for all publication methods in the end, but for the currently
     # supported ones it does.
-    def find_publication_version_valid_on_date(self, publication, as_seen_on=datetime.now().strftime('%Y-%m-%d')):
+    def find_publication_version_valid_on_date(self, publication):
         # method = self.config
         found_date = publication[CPRMVSERVE['id_parts']]['valid-on']
         found_index = 1
