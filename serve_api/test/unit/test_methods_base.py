@@ -1,9 +1,12 @@
 """The base classes of the methods: their defaults, which subclasses may override."""
 import sys
+from datetime import date
+
+import pytest
 
 from rdflib import Graph, Literal
 
-from ...src.serve import app, CPRMVMETHODS
+from ...src.serve import app, CPRMVMETHODS, CPRMVSERVE
 
 
 def base(name):
@@ -38,6 +41,21 @@ def test_the_default_serialisation_leaves_the_graph_as_it_is():
     assert base("SerialisationMethod")(app, CPRMVMETHODS.cprmvapi).get_cprmv_rule_set_from_raw_publication(graph) is graph
 
 
-def test_core_json_names_its_method_by_label():
+def test_core_json_names_its_method_by_its_node():
+    # #99: the label as a literal under cprmv:method is no method the shapes can check.
     method = app.cprmvmethods["iou_norms"]
-    assert method.determin_method({}, {}) == Literal(method.get_method_label())
+    assert method.determin_method({}, {}) == method.config
+
+
+@pytest.mark.parametrize("id_parts, valid_from", [
+    ({"valid-on": "2026-12-01", "date": "now"}, "2026-12-01"),
+    ({"date": "2026-01-01"}, "2026-01-01"),
+])
+def test_core_json_is_valid_from_the_date_it_was_found_or_named(id_parts, valid_from):
+    method = app.cprmvmethods["iou_norms"]
+    assert method.determin_valid_from({CPRMVSERVE["id_parts"]: id_parts}) == valid_from
+
+
+def test_core_json_without_a_date_is_valid_from_today():
+    method = app.cprmvmethods["iou_norms"]
+    assert method.determin_valid_from({CPRMVSERVE["id_parts"]: {"date": "na"}}) == date.today().isoformat()

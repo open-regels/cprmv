@@ -20,10 +20,12 @@ package cprmv {
     object "RuleMethod" as RuleMethod {
         id
     }
+    object "Item" as Item
     object "Resource" as Resource
     object "Concept" as Concept
     object "Location" as Location
     Method --|> Instrument
+    RuleSet --> "0..*" Item : isBasedOn
     RuleSet --> "0..*" RuleSet : isBasedOn
     RuleSet --> "1..*" RuleMethod : hasMethod
     RuleSet --> "0..*" Rule : hasPart

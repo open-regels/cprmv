@@ -16,6 +16,7 @@ Note that CPRMV / CPRMV API still is highly subjected to change.
 - **The frbr: prefix has the FRBR Core namespace with its '#', and the class is spelled frbr:Endeavour: a RuleSet is a subclass of http://purl.org/vocab/frbr/core#Endeavour and cprmv:isBasedOn a subproperty of http://purl.org/vocab/frbr/core#relatedEndeavour, instead of IRIs that FRBR Core does not have (coreEndeavor, corerelatedEndeavour)**
 - **cprmv:Method is labelled "Method" instead of "Tool"**
 - **The range of cprmv:hasPart is rdf:List: its value is the list of Rules, whose members cprmv:hasPartShape requires to be cprmv:Rule. With the range cprmv:Rule, SHACL validation with inference took the list node for a Rule and asked it for a cprmv:id, so the examples and the API outputs did not conform. They do now, and CI validates them**
+- **A RuleSet's cprmv:isBasedOn may point at the file it was published as, typed frbr:Item, besides another RuleSet: the shapes accept either**
 - **Every acknowledged method has a section in the ReSpec documentation, with its definition, kinds and area: catala, openfisca, flint, regelspraak, regelrecht, jas, regalgo, cprmvapi and core.markdown, core.python and core.yaml were named only by their IRI, because no method module listed them. frbr-sru and git are modules too. cprmvmethods:repository-overheid-nl is a method module only and no longer an acknowledged rule method; its two methods, repository-overheid-nl-bwb and repository-overheid-nl-cvdr, stay acknowledged**
 
 **v0.4.4 CPRMV API**
@@ -31,6 +32,7 @@ Note that CPRMV / CPRMV API still is highly subjected to change.
 - **A version part of an id that is not a number or latest gives 400, and so does a zichtdatum (z=...) in a juriconnect reference, which is not supported yet (#85)**
 - **The unused as_seen_on argument of the publication methods is removed**
 - **A DMN in Operaton can be referenced by the key of a decision and its version: DMN1.3_{key}_{date}_{index}, where the version is Operaton's and the date the day it was deployed. DMN1.3_{key} gives the latest version and DMN1.3_{key}_{date}_latest the latest deployed by that date; the rule set carries the id of the version found. Such a reference survives a redeploy of the model. The id by deployment and resource id is still accepted. An Operaton instance names its engine with cprmv-serve:operaton-engine-rest-url**
+- **The rule sets of the JSON methods (ROO, the IOU norms) and of FMX4 validate against the SHACL shapes on their own. The JSON methods name their method with cprmv:hasMethod instead of cprmv:method (a key in cprmv-json too), state cprmv:validFrom, and give an implied service as cprmv:isOutputOf where they know none, instead of the literal "unknown". In the RDF formats the source URL under cprmv:isBasedOn is typed frbr:Item; cprmv-json keeps it as the URL. FMX4 rule sets name the fmx4 method instead of the undefined cellarfmx4**
 
 **v0.4.3**
 - **A RuleSet is now a frbr:Endeavor as it can be a Work, Expression, Manifestation or an Item. This makes the CPRMV applicable to any of these. Note that RuleMethods may be focused on only certain types of Endeavors**

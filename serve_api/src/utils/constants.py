@@ -61,6 +61,7 @@ The Rule ID Path consisting of the Rule Set ID followed by a comma-separated pat
 
 CPRMV = Namespace(f"https://standaarden.open-regels.nl/standards/cprmv/{VERSION}#")
 CPSV = Namespace("http://purl.org/vocab/cpsv#")
+FRBR = Namespace("http://purl.org/vocab/frbr/core#")
 CPRMVSERVE, CPRMVMETHODS = method_namespaces(VERSION)
 COREAPI = Namespace(f"https://cprmv.open-regels.nl/{VERSION}/methods/core-api#")
 
