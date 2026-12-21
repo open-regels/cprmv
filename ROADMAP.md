@@ -60,3 +60,8 @@ Expected Q1 2027:
 - **Adds supports of signing the Rulesets using a key tied to the competent authority so it's authenticity can be validated when the CPRMV API is used as publishing node**
 - **Improves security**
 - **Search over large lists of rulesets, offloaded to the systems behind the methods: where a source pages and searches itself (the DSO does), the method passes that on; an indexing service such as the Linked Data Explorer / TriplyDB becomes a CPRMV method of its own. A store for indexes is optional and not tied to TriplyDB, so the CPRMV API keeps working outside the IOU** (#80)
+
+Later:
+
+**CPRMV / CPRMV API**
+- **BPMN as a method: BPMN process descriptions served as rule sets, with references to the decisions they call, so the CPSV editor can cite them next to DMNs. Processes on the IOU's Operaton are deployed under a tenant, so this needs the tenant settled in the method instance** (#83)
