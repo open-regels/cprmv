@@ -242,9 +242,41 @@ def warn_if_undocumented(uri, info):
         warn(f"{uri} does not define a skos:definition")
 
 
+def list_member_property(graph, path):
+    """The property P of a shape path ( P [ sh:zeroOrMorePath rdf:rest ] rdf:first ), or None.
+
+    That path reaches the members of the RDF list that P points to (cprmv:hasPartShape).
+    """
+    if not isinstance(path, BNode):
+        return None
+    steps = list(graph.items(path))
+    if len(steps) != 3 or not isinstance(steps[0], URIRef) or steps[2] != RDF.first:
+        return None
+    if graph.value(steps[1], SH.zeroOrMorePath) != RDF.rest:
+        return None
+    return steps[0]
+
+
+def list_member_classes(graph, uri):
+    """The classes the shapes give the members of the list that property uri points to."""
+    return [cls
+            for shape in graph.subjects(SH.path, None)
+            if list_member_property(graph, graph.value(shape, SH.path)) == uri
+            for cls in graph.objects(shape, SH["class"])]
+
+
 def add_declared_ranges(graph, uri, prop, classes, rules):
-    """The rdfs:range of the property, as far as the rules show ranges."""
+    """The rdfs:range of the property, as far as the rules show ranges.
+
+    A range of rdf:List counts as the class of the list's members, as a shape gives it:
+    cprmv:hasPart points to a list of cprmv:Rule (#72).
+    """
     for range_uri in as_list(graph, graph.value(uri, RDFS.range)):
+        if range_uri == RDF.List:
+            for member in list_member_classes(graph, uri):
+                if member in classes:
+                    prop.declared_ranges.append(member)
+            continue
         if not rules.ranges_outside_classes:
             if range_uri in classes:
                 add_range(prop, range_uri, rules)

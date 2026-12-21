@@ -15,6 +15,7 @@ Note that CPRMV / CPRMV API still is highly subjected to change.
 - **Fixes three method definitions that pointed at core-web under a wrong name, so methods built on core-api, core-rdf and operaton now inherit from it**
 - **The frbr: prefix has the FRBR Core namespace with its '#', and the class is spelled frbr:Endeavour: a RuleSet is a subclass of http://purl.org/vocab/frbr/core#Endeavour and cprmv:isBasedOn a subproperty of http://purl.org/vocab/frbr/core#relatedEndeavour, instead of IRIs that FRBR Core does not have (coreEndeavor, corerelatedEndeavour)**
 - **cprmv:Method is labelled "Method" instead of "Tool"**
+- **The range of cprmv:hasPart is rdf:List: its value is the list of Rules, whose members cprmv:hasPartShape requires to be cprmv:Rule. With the range cprmv:Rule, SHACL validation with inference took the list node for a Rule and asked it for a cprmv:id, so the examples and the API outputs did not conform. They do now, and CI validates them**
 - **Every acknowledged method has a section in the ReSpec documentation, with its definition, kinds and area: catala, openfisca, flint, regelspraak, regelrecht, jas, regalgo, cprmvapi and core.markdown, core.python and core.yaml were named only by their IRI, because no method module listed them. frbr-sru and git are modules too. cprmvmethods:repository-overheid-nl is a method module only and no longer an acknowledged rule method; its two methods, repository-overheid-nl-bwb and repository-overheid-nl-cvdr, stay acknowledged**
 
 **v0.4.4 CPRMV API**

@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-cov", "httpx", "pre-commit"]
+dev = ["pytest", "pytest-cov", "httpx", "pre-commit", "pyshacl"]
 tools = ["bandit", "black", "mypy", "ruff", "vulture"]
 
 [tool.pytest.ini_options]
