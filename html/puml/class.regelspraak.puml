@@ -1,0 +1,14 @@
+```puml
+@startuml
+!pragma layout elk
+left to right direction
+
+    object "regelspraak" as regelspraak {
+    }
+    object "RuleMethod" as RuleMethod
+    object "FormalisationMethod" as FormalisationMethod
+    regelspraak --|> RuleMethod
+    regelspraak ..> FormalisationMethod : methodKind
+
+@enduml
+```

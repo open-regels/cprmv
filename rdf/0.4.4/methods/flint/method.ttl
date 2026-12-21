@@ -5,9 +5,13 @@
 @prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:flint a cprmv:RuleMethod;
+    a cprmvmethods:module;
     dct:spatial <http://sws.geonames.org/6295630/>;
     cprmv:methodKind cprmv:AnalysisMethod;
     cprmv:id "Calculemus / FLINT"@en;
     cprmv:id "Calculemus / FLINT"@nl;
     cprmv:comment "zie: https://normativesystems.gitlab.io/knowledge-modeling/documentation-website/docs/"@nl;
-    cprmv:comment "see: https://normativesystems.gitlab.io/knowledge-modeling/documentation-website/docs/"@en.
+    cprmv:comment "see: https://normativesystems.gitlab.io/knowledge-modeling/documentation-website/docs/"@en;
+    cprmvmethods:hasMethods (
+        cprmvmethods:flint
+    ).
