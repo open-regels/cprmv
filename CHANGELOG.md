@@ -13,6 +13,8 @@ Note that CPRMV / CPRMV API still is highly subjected to change.
 - **The ReSpec documentation is built in a pinned container on any machine with Docker (sh scripts/build-spec.sh), and CI checks that what is committed is what the sources build. Text and links that the old build cut up (for example "Application Profile (CPSV-AP)" and several overheid.nl links) are whole again; the published 0.4.3 documentation is left as it is**
 - **Method diagrams show the names of properties whose URI ends in /name, and the open-regels.nl module has its description in the documentation**
 - **Fixes three method definitions that pointed at core-web under a wrong name, so methods built on core-api, core-rdf and operaton now inherit from it**
+- **The frbr: prefix has the FRBR Core namespace with its '#', and the class is spelled frbr:Endeavour: a RuleSet is a subclass of http://purl.org/vocab/frbr/core#Endeavour and cprmv:isBasedOn a subproperty of http://purl.org/vocab/frbr/core#relatedEndeavour, instead of IRIs that FRBR Core does not have (coreEndeavor, corerelatedEndeavour)**
+- **cprmv:Method is labelled "Method" instead of "Tool"**
 
 **v0.4.4 CPRMV API**
 - **Supports the changes in the CPRMV vocabulary version 0.4.4**
@@ -22,6 +24,10 @@ Note that CPRMV / CPRMV API still is highly subjected to change.
 - **Unit tests for every route and method module, run offline against recorded responses from the sources, with at least 90% branch coverage per file. The image is tested in its deployment stack on every pull request, and the deployed acceptance API against the real sources after each deploy**
 - **Fixes two errors in the organisation registers found by the new tests**
 - **Browsers may read the API from any origin (CORS): GET and HEAD, without credentials, so clients that run in the browser, such as the CPSV editor and the PRA, can call it directly**
+- **A method name answers with that method's own specification: /methods/bwb gives the bwb method instead of the BWB repository instance, and names such as roo and dso give their own description instead of nearly the whole graph. A method's cprmv:id is accepted as a name (RegelSpraak, core.api), and a name that is mentioned but not described gives 404. /methods without a name still gives all methods. /methods?method_name= answers from the current version**
+- **Errors have their own HTTP status instead of 200 or 500: 400 for a request the API does not support (an unsupported format or version part of an id), 401 for a missing API key, 404 for something that does not exist, 502 when a source answers with something the API cannot use and 504 when it does not answer in time. /ref answers 404 for an unsupported reference**
+- **A version part of an id that is not a number or latest gives 400, and so does a zichtdatum (z=...) in a juriconnect reference, which is not supported yet (#85)**
+- **The unused as_seen_on argument of the publication methods is removed**
 
 **v0.4.3**
 - **A RuleSet is now a frbr:Endeavor as it can be a Work, Expression, Manifestation or an Item. This makes the CPRMV applicable to any of these. Note that RuleMethods may be focused on only certain types of Endeavors**
