@@ -52,10 +52,17 @@ def test_a_raw_publication(site):
 
 
 def test_a_juriconnect_reference_redirects_to_its_rules(site):
-    response = site.get("/ref", params={"reference": "jci1.31:c:BWBR0015703&artikel=20&g=2025-07-01&z=2025-07-01"},
+    response = site.get("/ref", params={"reference": "jci1.31:c:BWBR0015703&artikel=20&g=2025-07-01"},
                         follow_redirects=False)
     assert response.status_code == 307
-    assert response.headers["location"].startswith("/rules/BWBR0015703_2025-07-01_2025-07-01")
+    assert response.headers["location"].startswith("/rules/BWBR0015703_2025-07-01_latest")
+
+
+def test_a_juriconnect_reference_with_a_zichtdatum_is_refused(site):
+    # Until the zichtdatum is supported (#85); before #87 it served another version.
+    response = site.get("/ref", params={"reference": "jci1.31:c:BWBR0015703&artikel=20&g=2025-07-01&z=2025-07-01"},
+                        follow_redirects=False)
+    assert response.status_code == 400
 
 
 def test_an_eli_reference_redirects_to_cellar(site):

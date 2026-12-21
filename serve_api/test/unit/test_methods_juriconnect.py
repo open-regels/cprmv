@@ -9,8 +9,17 @@ def transform(reference):
 
 
 def test_a_dated_reference(today):
-    assert transform("jci1.31:c:BWBR0015703&artikel=20&o=a&g=2025-07-01&z=2025-07-01") == (
-        "/rules/BWBR0015703_2025-07-01_2025-07-01%2CArtikel%2020%2Conderdeel%20a")
+    assert transform("jci1.31:c:BWBR0015703&artikel=20&o=a&g=2025-07-01") == (
+        "/rules/BWBR0015703_2025-07-01_latest%2CArtikel%2020%2Conderdeel%20a")
+
+
+def test_a_zichtdatum_is_refused(today):
+    # #87: z went into the version part of the id, and the BWB repository answered it
+    # with the first version of the law. Refused until the zichtdatum is supported (#85).
+    with pytest.raises(Exception) as raised:
+        transform("jci1.31:c:BWBR0015703&artikel=20&o=a&g=2025-07-01&z=2025-07-01")
+    assert raised.value.http_status == 400
+    assert "zichtdatum (z=2025-07-01) is not supported yet" in str(raised.value)
 
 
 def test_without_a_date_the_version_in_force_today(today):

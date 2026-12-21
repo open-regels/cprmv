@@ -3,6 +3,8 @@
 The body of an error answer stays what it was; only the status changes:
 
 - 404 for an id that no method recognises, or a rule path that matches no rule;
+- 400 for a request the API does not support, such as a version part of a
+  rule set id that is neither a number nor latest;
 - 401 for a method that needs an x-api-key header, called without one;
 - 502 when the source fails, cannot be reached, or answers with something the
   method cannot read;
@@ -25,6 +27,10 @@ class ApiError(Exception):
         super().__init__(message)
         if http_status is not None:
             self.http_status = http_status
+
+
+class BadRequest(ApiError):
+    http_status = 400
 
 
 class NotFound(ApiError):

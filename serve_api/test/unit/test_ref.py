@@ -16,7 +16,7 @@ from ...src.serve import detect_cprmv_serve_reference_method_and_transform
 client = TestClient(app)
 serve_module = sys.modules[detect_cprmv_serve_reference_method_and_transform.__module__]
 
-JCI = "jci1.31:c:BWBR0015703&artikel=20&z=2025-07-01&g=2025-07-01"
+JCI = "jci1.31:c:BWBR0015703&artikel=20&g=2025-07-01"
 ELI = "http://data.europa.eu/eli/reg/2018/1805/oj"
 CELLAR_ITEM = "http://publications.europa.eu/resource/cellar/0b3f2c5e-1234-11e8-a8b3-01aa75ed71a1.0006.01/DOC_1"
 
@@ -130,3 +130,11 @@ def test_an_unsupported_reference_is_404():
     response = get_ref("not-a-reference")
     assert response.status_code == 404
     assert response.json() == {"error": "not a valid or supported reference..."}
+
+
+def test_a_reference_with_a_zichtdatum_is_400():
+    # #87: refused, instead of redirected to an id that serves another version.
+    response = get_ref("jci1.31:c:BWBR0015703&artikel=20&g=2025-07-01&z=2025-07-01")
+    assert response.status_code == 400
+    assert "location" not in response.headers
+    assert "zichtdatum" in response.json()["error"]

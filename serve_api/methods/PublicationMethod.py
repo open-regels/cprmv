@@ -3,9 +3,22 @@ from parse import parse
 from RuleMethod import RuleMethod
 from utils.constants import CPRMV, CPRMVSERVE
 from utils.method_kinds import has_method_kind
+from utils.errors import BadRequest
 import os
 
 # publication method implementations must override / define the (abstract) methods in this class
+# The version part ({index}) of a rule set id is a number or "latest". Anything else,
+# such as a second date (a zichtdatum, #85), went to the repository as it was: the BWB
+# repository redirected it to the first version of the law, which was then served under
+# the requested id (#87).
+def refuse_unsupported_index(publication_id, id_parts):
+    index = id_parts.get('index')
+    if index is None or index == 'latest' or str(index).isdigit():
+        return
+    raise BadRequest(f"The version part \"{index}\" of {publication_id} is not supported: use a number, or latest. "
+                     "A second date (a zichtdatum) is not supported yet.")
+
+
 class PublicationMethod(RuleMethod):
 
     def __init__(self, app, method_config):
@@ -62,6 +75,7 @@ class PublicationMethod(RuleMethod):
             if result is not None:
                 publication = {}
                 publication[CPRMVSERVE['id_parts']] = result.named
+                refuse_unsupported_index(publication_id, publication[CPRMVSERVE['id_parts']])
                 if 'index' in publication[CPRMVSERVE['id_parts']] and publication[CPRMVSERVE['id_parts']]['index'] == 'latest':
                     if 'date' in publication[CPRMVSERVE['id_parts']] and self.valid_date(publication[CPRMVSERVE['id_parts']]['date']):
                         publication[CPRMVSERVE['id_parts']]['valid-on'] = publication[CPRMVSERVE['id_parts']]['date']
