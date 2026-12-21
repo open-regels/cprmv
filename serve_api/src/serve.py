@@ -317,7 +317,7 @@ def ref(
 
     - Juriconnect:
 
-        Supports both jci version 1.3 as 1.31. The usage of sighting date is not (yet) supported (it can be included in the URL but it won't have any effect as the cprmv api does not yet support it as part of the rule id path). The sighting date therefor always implicitly defaults to today (which is the default in the Juriconnect standard too).
+        Supports both jci version 1.3 as 1.31. A sighting date (z, the zichtdatum) is not supported yet: a reference with one is answered with 400. Without it, the sighting date is today, which is the default in the Juriconnect standard too.
 
         Also, only references to single consolidations are supported. Note that what the juriconnect standard supports within the CPRMV API might not yet be supported in the BWB support implementation within the CPRMV API. For instance some types of items can not yet be referenced. Currently supported of the juriconnect standard therefor is: "artikel", "hoofdstuk", "paragraaf", "onderdeel", "lid".
 
@@ -333,7 +333,15 @@ def ref(
     # The redirect carries no request headers: a client re-sends its own headers
     # (x-api-key included) to the new location, and echoing them back only exposes
     # the key in logs and tooling (issue #1).
-    redirect_url = detect_cprmv_serve_reference_method_and_transform(reference)
+    try:
+        redirect_url = detect_cprmv_serve_reference_method_and_transform(reference)
+    except Exception as e:
+        # A reference method refuses what it does not support, such as a zichtdatum
+        # (#87). It raises from utils.errors, which is not this module's ApiError, so
+        # the status is read from the error itself.
+        if getattr(e, "http_status", None) is None:
+            raise
+        return JSONResponse({"error": str(e)}, status_code=http_status_of(e))
     if redirect_url is not None and is_safe_redirect(redirect_url):
         # is_safe_redirect allows only a path on this API or a CELLAR URL, so the
         # reference cannot send the caller to another site.

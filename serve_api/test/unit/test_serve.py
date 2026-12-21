@@ -77,16 +77,18 @@ def test_health_reads_the_release_per_request(monkeypatch):
 
 def test_detect_cprmv_serve_reference_method_and_transform():
     assert detect_cprmv_serve_reference_method_and_transform('') == None
-    assert detect_cprmv_serve_reference_method_and_transform('jci1.31:c:BWBR0015703&hoofdstuk=3&paragraaf=3.2&artikel=20&z=2025-07-01&g=2025-07-01') == '/rules/BWBR0015703_2025-07-01_2025-07-01%2CHoofdstuk%203%2CParagraaf%203.2%2CArtikel%2020'
+    with pytest.raises(Exception) as raised:  # #87: a zichtdatum is refused until #85
+        detect_cprmv_serve_reference_method_and_transform('jci1.31:c:BWBR0015703&hoofdstuk=3&paragraaf=3.2&artikel=20&z=2025-07-01&g=2025-07-01')
+    assert raised.value.http_status == 400
     assert detect_cprmv_serve_reference_method_and_transform('jci1.3:c:BWBR0015703&hoofdstuk=3&paragraaf=3.2&artikel=20&g=2025-07-01') == '/rules/BWBR0015703_2025-07-01_latest%2CHoofdstuk%203%2CParagraaf%203.2%2CArtikel%2020'
 
 @pytest.mark.parametrize("cprmvid, module, id_parts", [
-    ("DMN1.3_A_B_C", "operaton_open_regels_nl",
-     {"rulesetid": "A", "date": "B", "index": "C", "cprmvid": "DMN1.3_A_B_C", "deploymentid": "", "resourceid": ""}),
-    ("BWBAA_BB_CC", "repository_overheid_nl_bwb",
-     {"rulesetid": "AA", "date": "BB", "index": "CC", "cprmvid": "BWBAA_BB_CC"}),
-    ("CVDAA_CC", "repository_overheid_nl_cvdr",
-     {"rulesetid": "AA", "date": "na", "index": "CC", "cprmvid": "CVDAA_CC"}),
+    ("DMN1.3_A_B_1", "operaton_open_regels_nl",
+     {"rulesetid": "A", "date": "B", "index": "1", "cprmvid": "DMN1.3_A_B_1", "deploymentid": "", "resourceid": ""}),
+    ("BWBAA_BB_0", "repository_overheid_nl_bwb",
+     {"rulesetid": "AA", "date": "BB", "index": "0", "cprmvid": "BWBAA_BB_0"}),
+    ("CVDAA_4", "repository_overheid_nl_cvdr",
+     {"rulesetid": "AA", "date": "na", "index": "4", "cprmvid": "CVDAA_4"}),
     ("CFMX4AA_DOC_2", "eucellar_fmx4", {"rulesetid": "AA", "docid": "DOC_2", "cprmvid": "CFMX4AA_DOC_2"}),
     ("DSO_14_2026-01-01_1", "dso",
      {"rulesetid": "14", "date": "2026-01-01", "index": "1", "cprmvid": "DSO_14_2026-01-01_1"}),
@@ -95,6 +97,15 @@ def test_detect_publication(cprmvid, module, id_parts):
     publication = detect_publication(cprmvid)
     assert type(publication["method_module"]).__name__ == module
     assert publication[CPRMVSERVE["id_parts"]] == id_parts
+
+
+@pytest.mark.parametrize("cprmvid", ["BWBR0015703_2025-07-01_2026-12-01", "BWBR0015703_2025-07-01_x", "CVDR613930_new"])
+def test_detect_publication_refuses_an_unsupported_version_part(cprmvid):
+    # #87: the BWB repository redirected such an id to the first version of the law.
+    with pytest.raises(Exception) as raised:
+        detect_publication(cprmvid)
+    assert raised.value.http_status == 400
+    assert "is not supported: use a number, or latest" in str(raised.value)
 
 
 def test_detect_publication_unknown_identifier():

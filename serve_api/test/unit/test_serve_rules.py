@@ -118,3 +118,11 @@ def test_the_api_key_is_passed_on_and_not_returned(today, sources):
     assert response.status_code == 200 and str(CPRMV.id) in response.json()
     assert value not in response.text
     assert value not in json.dumps(dict(response.headers))
+
+
+def test_a_second_date_as_version_part_is_400(today, sources):
+    # #87: it answered with the 2004 version of the law, under the requested id.
+    response = rules("BWBR0015703_2025-07-01_2026-12-01")
+    assert response.status_code == 400
+    assert "is not supported: use a number, or latest" in response.json()["error"]
+    assert not sources.requests

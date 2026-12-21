@@ -1,6 +1,7 @@
 from datetime import datetime
 from ReferenceMethod import ReferenceMethod
 from utils.constants import CPRMVSERVE, CPRMVMETHODS
+from utils.errors import BadRequest
 from rdflib.namespace import RDF
 
 class juriconnect(ReferenceMethod):
@@ -43,7 +44,9 @@ class juriconnect(ReferenceMethod):
             if kv[0] == mapping[str(CPRMVSERVE['reference-mapping-valid-on'])]:
                 id_parts['date'] = kv[1]
             elif kv[0] == mapping[str(CPRMVSERVE['reference-mapping-seen-on'])]:
-                id_parts['index'] = kv[1]
+                # A zichtdatum went into the version part of the id, and the BWB repository
+                # answered it with the first version of the law (#87). Refused until #85.
+                raise BadRequest(f"A zichtdatum ({kv[0]}={kv[1]}) is not supported yet.")
             elif kv[0] in mapping:
                 locstr_path = locstr_path+delim+mapping[kv[0]]+'%20'+kv[1]
                 delim = '%2C'
