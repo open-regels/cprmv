@@ -3,6 +3,7 @@ from contextvars import ContextVar
 from fastmcp import FastMCP
 from fastapi import FastAPI, Depends, HTTPException, Request as FastAPIRequest
 from fastapi.security import APIKeyHeader
+from fastapi.middleware.cors import CORSMiddleware
 from rdflib import Graph, BNode, URIRef
 from rdflib.term import Literal
 from rdflib.namespace import DCTERMS, RDF
@@ -145,6 +146,20 @@ app.current_request_headers = ContextVar(
 )
 # Define the custom header name (as a feature for the core_api module)
 header_scheme = APIKeyHeader(name="x-api-key", auto_error=False)
+
+# Browsers may read the API (CORS): clients that run in the browser, such as the CPSV editor
+# and the PRA, call it directly (#80). Everything it serves is public and read-only, so any
+# origin may read it, without credentials. Only reading is allowed across origins (GET and
+# HEAD), with no request headers beyond the ones a browser always sends: the x-api-key the
+# DSO methods pass on stays a server-side affair.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["GET", "HEAD"],
+    allow_credentials=False,
+    expose_headers=["Content-Disposition"],
+    max_age=86400,
+)
 
 @app.middleware("http")
 async def store_request_headers(request: FastAPIRequest, call_next):
