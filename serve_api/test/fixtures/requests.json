@@ -135,5 +135,17 @@
       "accept": "application/json",
       "file": "roo/oin-00000001003214345000.json"
     }
+  ],
+  "roo-catalogue": [
+    {
+      "url": "https://api-organisaties.overheid.nl/v1/overheidsorganisaties",
+      "accept": "application/json",
+      "file": "roo/catalogue.json"
+    },
+    {
+      "url": "https://standaarden.overheid.nl/tooi/sparql?query=PREFIX+tooiont%3A+%3Chttps%3A%2F%2Fidentifier.overheid.nl%2Ftooi%2Fdef%2Font%2F%3E+SELECT+%3Forg+%3Fbegin+%3Fend+WHERE+%7B+%7B+%3Forg+tooiont%3Abegindatum+%3Fbegin+%7D+UNION+%7B+%3Forg+tooiont%3Aeinddatum+%3Fend+%7D+%7D",
+      "accept": "application/sparql-results+json",
+      "file": "roo/tooi-dates.json"
+    }
   ]
 }

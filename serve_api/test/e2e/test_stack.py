@@ -47,6 +47,21 @@ def test_rules_from_each_kind_of_source(stack, ident, expected):
     assert f'"{expected}"' in response.text
 
 
+def test_organisations_through_the_register_modules(stack):
+    # #80: the ROO catalogue, searched by name and paged, behind Caddy.
+    response = stack.get("/organisations", params={"q": "utrecht", "valid_on": "2026-12-21", "page_size": 5})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total"] == 13 and len(body["items"]) == 5
+    assert 'rel="next"' in response.headers["link"]
+
+
+def test_a_rule_set_is_paged(stack):
+    response = rules(stack, "BWBR0015703_2025-07-01_0", page=2, page_size=3)
+    assert response.status_code == 200
+    assert response.json()["total"] == 11 and 'rel="prev"' in response.headers["link"]
+
+
 def test_a_raw_publication(stack):
     response = stack.get(f"/raw/{quote('BWBR0015703_2025-07-01_0', safe='')}")
     assert response.status_code == 200

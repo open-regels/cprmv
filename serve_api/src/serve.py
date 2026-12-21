@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from fastmcp import FastMCP
-from fastapi import FastAPI, Depends, HTTPException, Request as FastAPIRequest
+from fastapi import FastAPI, Depends, HTTPException, Query, Request as FastAPIRequest
 from fastapi.security import APIKeyHeader
 from fastapi.middleware.cors import CORSMiddleware
 from rdflib import Graph, BNode, URIRef
@@ -45,10 +45,12 @@ from .utils.method_kinds import (
     describe_method_kinds, named_method_kinds, unmatched_method_kinds,
 )
 from .utils.instance import mark_supported, read_overlay, supported_methods
-from .utils.errors import ApiError, NotFound, SourceFailed, http_status_of
+from .utils.errors import ApiError, BadRequest, NotFound, SourceFailed, http_status_of
+from .utils.method_kinds import has_method_kind
+from .utils.registers import catalogue_json, catalogue_rdf, read_catalogue, CV
 from .utils.paging import (
     describe_page_in_json, describe_page_in_rdf, last_page, link_header, page_links,
-    page_the_parts, requested_page,
+    page_the_parts, requested_page, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE,
 )
 
 type Definition = dict[str, Union[str, dict]]
@@ -247,7 +249,9 @@ def methods(version: str | None = None, method_name: str | None = None, format: 
         g = kg
     return PlainTextResponse(g.serialize(format=format))
 
-@app.get("/rules/{rule_id_path}")
+# :path, so that a rule id may hold a slash, as an IRI does: the id of an organisation in
+# the ROO catalogue is its TOOI URI, and the server decodes %2F before routing (#80).
+@app.get("/rules/{rule_id_path:path}")
 def rules(
     request: FastAPIRequest,
     rule_id_path: str = RULE_ID_PATH,
@@ -297,6 +301,66 @@ def rules(
         return PlainTextResponse(str(e), status_code=e.http_status)
     headers = {"Link": link_header(links)} if links else None
     return PlainTextResponse(result, headers=headers)
+
+# The register methods of a kind that this instance supports, as (id, method), in the
+# order the method data acknowledges them (#80).
+def registers_of_kind(kind):
+    kg = app.cprmvsettings["CPRMVMETHODS_KG"]
+    by_config = {m.config: m for m in app.cprmvmethods.values()}
+    found = []
+    for config in get_acknowledged_methods(CPRMVMETHODS.rulemethods):
+        method = by_config.get(config)
+        if method is not None and has_method_kind(kg, config, kind) and hasattr(method, "find"):
+            found.append((method.register_id(), method))
+    return found
+
+
+CATALOGUE_PARAMETERS = {"register", "page", "page_size", "format"}
+
+
+@app.get("/organisations")
+def organisations(
+    request: FastAPIRequest,
+    q: Union[str, None] = Query(default=None, description="Part of the organisation's name, in any case."),
+    id: Union[str, None] = Query(default=None, description="One organisation, by the IRI its register gives it."),
+    valid_on: Union[str, None] = Query(default=None, description="The date the catalogue is valid on, YYYY-MM-DD; default today."),
+    register: list[str] = Query(default=[], description="Read only this register method (repeatable), by its id, such as roo-catalogus. Without it, every organisation register of this instance. With exactly one, the filters it declares (see /methods/{name}) may be used as further parameters."),
+    page: int = Query(default=1, description="The page, from 1."),
+    page_size: int = Query(default=DEFAULT_PAGE_SIZE, description=f"Organisations on a page, from 1 to {MAX_PAGE_SIZE}."),
+    format: str = FORMAT,
+):
+    """
+    The organisations in the organisation registers this instance supports, a page at a time (#80).
+
+    Each register is read through its own method, of kind cprmv:OrganisationRegister: the API itself knows no register.
+    Without register=, the answer aggregates every such register; one that cannot answer the request is left out and
+    listed under skipped. An entry gives the organisation's IRI (id), name, type, the register it comes from, and a
+    /rules path to that register's own record of it (rules).
+
+    cprmv-json gives total, page, page_size, links to the first, previous, next and last page, and the items.
+    The RDF formats give a hydra:Collection of one cprmv:OrganisationCatalog per register, with the same links.
+    """
+    try:
+        asked = requested_page(page, page_size)
+        query = {k: v for k, v in request.query_params.items() if k not in CATALOGUE_PARAMETERS}
+        path = request.scope.get("raw_path", request.url.path.encode()).decode("latin-1")
+        entries, total, skipped, registers, filters, links = read_catalogue(
+            registers_of_kind(CPRMV.OrganisationRegister), register, query, asked,
+            (path, list(request.query_params.multi_items())))
+        if format == "cprmv-json":
+            result = json.dumps(catalogue_json(entries, total, skipped, asked, links), indent=4, ensure_ascii=False)
+        elif format in RDF_FORMATS:
+            result = catalogue_rdf(entries, total, asked, links, registers, filters["valid_on"],
+                                   CPRMV.OrganisationCatalog, CV.PublicOrganisation,
+                                   describe_methods_of).serialize(format=format)
+        else:
+            raise BadRequest(f"Unsupported format {format!r}: use cprmv-json or one of {', '.join(RDF_FORMATS)}.")
+    except Exception as e:
+        # The register modules raise their own copies of the error classes: the status
+        # is read from the error, as for /rules (#67).
+        return PlainTextResponse(json.dumps({"error": str(e)}), status_code=http_status_of(e))
+    return PlainTextResponse(result, headers={"Link": link_header(links)})
+
 
 @app.get("/raw/{rule_id_path}")
 def rules(
@@ -622,6 +686,9 @@ def get_raw_publication(
         # The body stays as it was; the status says what went wrong (#67).
         raise ApiError(json.dumps({"error retrieving raw Rule Set publication": str(e)}), http_status_of(e)) from e
 
+RDF_FORMATS = ('json-ld', 'turtle', 'n3', 'xml', 'ttl', 'turtle2')
+
+
 # The rule (set) a /rules path addresses, in the chosen format, and the links to the
 # other pages when a page was asked for (#80). link_base is the request's path and
 # its query parameters, from which those links are made.
@@ -638,7 +705,7 @@ def get_rules(
         asked = requested_page(page, page_size)
     except ApiError as e:
         raise ApiError(json.dumps({"error": str(e)}), e.http_status) from e
-    if formatarg not in ['cprmv-json', 'json-ld', 'turtle', 'n3', 'xml', 'ttl', 'turtle2']:
+    if formatarg not in ['cprmv-json', *RDF_FORMATS]:
         print('Info: using default format cprmv-json...')
         formatarg = "cprmv-json"
     try:
@@ -713,16 +780,7 @@ def get_rules(
         # copied: it is optional and RuleMethodShape constrains it to xsd:string,
         # which the language-tagged method comments would violate.
         out = iterative_cbd(g,r) #g.cbd(r)
-        methods_kg = app.cprmvsettings["CPRMVMETHODS_KG"]
-        for method in set(out.objects(None, CPRMV.hasMethod)):
-            out.add((method, RDF.type, CPRMV.RuleMethod))
-            for p, o in methods_kg.predicate_objects(method):
-                if p in (RDF.type, CPRMV.id):
-                    out.add((method, p, o))
-            kinds = named_method_kinds(methods_kg, method)
-            for kind in kinds:
-                out.add((method, CPRMV.methodKind, kind))
-            describe_method_kinds(methods_kg, kinds, out)
+        describe_methods_of(out)
         # A rule set based on an IRI that is not a RuleSet is based on the file it was
         # published as: its FRBR Item, as the shapes accept (#99). Stated here, in the
         # RDF formats, and not in the graph: cprmv-json would then show the type in
@@ -736,6 +794,22 @@ def get_rules(
     if (type(result) != str):
         result = json.dumps(result, indent=4, ensure_ascii=False)
     return result, links
+
+# Adds to out the description of every method a rule set in it names with cprmv:hasMethod:
+# its type and id, and every kind it has with the SKOS description of those kinds, so that
+# the output validates on its own (#69; see get_rules).
+def describe_methods_of(out):
+    methods_kg = app.cprmvsettings["CPRMVMETHODS_KG"]
+    for method in set(out.objects(None, CPRMV.hasMethod)):
+        out.add((method, RDF.type, CPRMV.RuleMethod))
+        for p, o in methods_kg.predicate_objects(method):
+            if p in (RDF.type, CPRMV.id):
+                out.add((method, p, o))
+        kinds = named_method_kinds(methods_kg, method)
+        for kind in kinds:
+            out.add((method, CPRMV.methodKind, kind))
+        describe_method_kinds(methods_kg, kinds, out)
+
 
 # The IRI of a method in a version's knowledge, by the last part of its IRI
 # (core-api, bwb, repository-overheid-nl-bwb) or by its cprmv:id (core.api,
