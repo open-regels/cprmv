@@ -83,6 +83,14 @@ LANGUAGE: Union[str, None] = Query(
     default=None,
     description="Language for the output (currently only 'nl' is supported)",
 )
+PAGE: Union[int, None] = Query(
+    default=None,
+    description="The page of the rule's parts to answer, from 1 (#80). Without page and page_size the answer holds every part. The total number of parts is stated in every answer: as total in cprmv-json, as hydra:totalItems in the RDF formats.",
+)
+PAGE_SIZE: Union[int, None] = Query(
+    default=None,
+    description="The number of parts on a page, from 1 to 500; 100 when only page is given (#80).",
+)
 UNFORMAT: str = Query(
     default="",
     description="If specified will imply format=cprmv-json. Pattern for extracting specific values from rule definitions using parse syntax (e.g., '{situatie:param_value}: € {norm:param_value}')",

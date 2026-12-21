@@ -37,6 +37,8 @@ from .utils.constants import (
     LANGUAGE,
     UNFORMAT,
     PATH_DELIMITER,
+    PAGE,
+    PAGE_SIZE,
     RULE_ID_PATH,
 )
 from .utils.method_kinds import (
@@ -44,6 +46,10 @@ from .utils.method_kinds import (
 )
 from .utils.instance import mark_supported, read_overlay, supported_methods
 from .utils.errors import ApiError, NotFound, SourceFailed, http_status_of
+from .utils.paging import (
+    describe_page_in_json, describe_page_in_rdf, last_page, link_header, page_links,
+    page_the_parts, requested_page,
+)
 
 type Definition = dict[str, Union[str, dict]]
 
@@ -243,11 +249,14 @@ def methods(version: str | None = None, method_name: str | None = None, format: 
 
 @app.get("/rules/{rule_id_path}")
 def rules(
+    request: FastAPIRequest,
     rule_id_path: str = RULE_ID_PATH,
     path_delimiter: str = PATH_DELIMITER,
     format: str = FORMAT,
     _language: Union[str, None] = LANGUAGE,
     unformat: str = UNFORMAT,
+    page: Union[int, None] = PAGE,
+    page_size: Union[int, None] = PAGE_SIZE,
     api_key: None | str = Depends(header_scheme)
 ):
     """
@@ -269,15 +278,25 @@ def rules(
 
     It is possible to have this API not transform the publication and select parts from it but instead just pass through the whole original publication referenced.
     In this case use the /raw endpoint.
+
+    The parts of the rule (set) the path ends at can be fetched a page at a time, with page and page_size. Every answer
+    states how many parts there are; a page also links to the first, previous, next and last page, in the answer and
+    in a Link header.
     """
     if api_key is not None:
         headers = dict(app.current_request_headers.get())
         headers['x-api-key'] = api_key
         app.current_request_headers.set(headers)
     try:
-        return PlainTextResponse(get_rules(rule_id_path, path_delimiter, format, unformat))
+        # The path as the client sent it, still percent-encoded, so links to other pages name the same rule.
+        path = request.scope.get("raw_path", request.url.path.encode()).decode("latin-1")
+        result, links = get_rules(rule_id_path, path_delimiter, format, unformat,
+                                  page=page, page_size=page_size,
+                                  link_base=(path, list(request.query_params.multi_items())))
     except ApiError as e:
         return PlainTextResponse(str(e), status_code=e.http_status)
+    headers = {"Link": link_header(links)} if links else None
+    return PlainTextResponse(result, headers=headers)
 
 @app.get("/raw/{rule_id_path}")
 def rules(
@@ -603,12 +622,22 @@ def get_raw_publication(
         # The body stays as it was; the status says what went wrong (#67).
         raise ApiError(json.dumps({"error retrieving raw Rule Set publication": str(e)}), http_status_of(e)) from e
 
+# The rule (set) a /rules path addresses, in the chosen format, and the links to the
+# other pages when a page was asked for (#80). link_base is the request's path and
+# its query parameters, from which those links are made.
 def get_rules(
     rule_id_path="",
     path_delimiter: str = ",",
     formatarg: str = "cprmv-json",
     unformat: str = "",
+    page=None,
+    page_size=None,
+    link_base=("/rules", []),
 ):
+    try:
+        asked = requested_page(page, page_size)
+    except ApiError as e:
+        raise ApiError(json.dumps({"error": str(e)}), e.http_status) from e
     if formatarg not in ['cprmv-json', 'json-ld', 'turtle', 'n3', 'xml', 'ttl', 'turtle2']:
         print('Info: using default format cprmv-json...')
         formatarg = "cprmv-json"
@@ -632,7 +661,7 @@ def get_rules(
         # The body stays as it was; the status says what went wrong (#67).
         raise ApiError(json.dumps({"error": str(e)}), http_status_of(e)) from e
     print(f"processing starts at first rule in path {rule_id_path}")
-    r = get_first_rule_by_id_path(g, rule_id_path, path_delimiter)
+    r, addressed = find_rule_by_id_path(g, rule_id_path, path_delimiter)
     if r is None:
         raise NotFound("No rules found for given path...")
     r2 = g.value(r, CPRMV.hasPart)
@@ -657,10 +686,19 @@ def get_rules(
                 for key in named_definition:
                     g.add((r2, URIRef(namespace+key), Literal(named_definition[key])))
 
+    total = page_the_parts(g, addressed, asked)
+    links = page_links(*link_base, asked, total) if asked is not None else {}
+    if asked is not None and asked.number > last_page(total, asked.size):
+        # A rule set holds at least one rule (hasPartShape), so an empty page past
+        # the last is no rule set: 404, with what a client needs to find the end.
+        raise ApiError(json.dumps({"error": f"There is no page {asked.number}: the last is {last_page(total, asked.size)}.",
+                                   "total": total, "last": links["last"]}), 404)
+
     if formatarg == "cprmv-json":
         result = get_rule(
             g, r
         )  # this custom format has a more human readable pretty print layout
+        describe_page_in_json(result, asked, total, links)
     else:
         # The Concise Bounded Description of the RuleSet does not include the
         # triples of the named cprmv:RuleMethod it points to (those live in the
@@ -693,10 +731,11 @@ def get_rules(
             if ((ruleset, RDF.type, CPRMV.RuleSet) in out and isinstance(source, URIRef)
                     and (source, RDF.type, CPRMV.RuleSet) not in g):
                 out.add((source, RDF.type, FRBR.Item))
+        describe_page_in_rdf(out, addressed, asked, total, links)
         result = out.serialize(format=formatarg)
     if (type(result) != str):
         result = json.dumps(result, indent=4, ensure_ascii=False)
-    return result
+    return result, links
 
 # The IRI of a method in a version's knowledge, by the last part of its IRI
 # (core-api, bwb, repository-overheid-nl-bwb) or by its cprmv:id (core.api,
@@ -737,8 +776,10 @@ def iterative_cbd(graph, target_node):
     return cbd_graph
 
 # depth first search in the given graph g for the first rule matching the given path (the path splitted as a list) from the given rootrule
-# the found (sub)Rule will be nested as such within the root item which is always a RuleSet
-def get_first_rule_by_id_path(g, path, path_delimiter: str = ","):
+# the found (sub)Rule will be nested as such within the root item which is always a RuleSet.
+# Returns that root and the rule the path ends at (the root itself for a path of only a rule set id),
+# or (None, None) when the path names no rule.
+def find_rule_by_id_path(g, path, path_delimiter: str = ","):
     pathsplit = path.split(path_delimiter)
     firstid = pathsplit.pop(0).strip()
     firstroot = None
@@ -754,10 +795,10 @@ def get_first_rule_by_id_path(g, path, path_delimiter: str = ","):
                 g.add((subrules, RDF.first, rule))
                 g.add((subrules, RDF.rest, RDF.nil))
                 g.add((firstroot, CPRMV.hasPart, subrules))
-                return firstroot
+                return firstroot, rule
             else:
-                return rule
-    return None
+                return rule, rule
+    return None, None
 
 
 # recursive depth first search in the given graph g for the first rule matching the path (the path splitted as a list) from the given rootrule
