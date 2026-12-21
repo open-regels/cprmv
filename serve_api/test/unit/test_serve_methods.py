@@ -30,6 +30,24 @@ def test_one_method_of_the_current_version():
     assert (None, RDF.type, CPRMVMETHODS.bwb) in graph
 
 
+def test_one_method_by_the_query_parameter():
+    # /methods has no version in its path; it serves the current version (#75).
+    response = client.get("/methods", params={"method_name": "bwb", "format": "turtle"})
+    assert response.status_code == 200
+    graph = Graph().parse(data=response.text, format="turtle")
+    assert (None, RDF.type, CPRMVMETHODS.bwb) in graph
+
+
+def test_a_core_method_by_the_query_parameter():
+    assert client.get("/methods", params={"method_name": "core-api"}).status_code == 200
+
+
+def test_an_unknown_method_by_the_query_parameter_is_404():
+    response = client.get("/methods", params={"method_name": "nonexistent"})
+    assert response.status_code == 404
+    assert response.json()["detail"] == f"no method nonexistent in version {VERSION}"
+
+
 def test_a_core_method_is_found_in_the_serve_namespace():
     assert client.get(f"/{VERSION}/methods/core-api").status_code == 200
 

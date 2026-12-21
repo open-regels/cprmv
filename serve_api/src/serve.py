@@ -193,7 +193,9 @@ app.mount("/respec", StaticFiles(directory="respec", html=True, follow_symlink=T
 @app.get("/{version}/methods/{method_name}")
 def methods(version: str | None = None, method_name: str | None = None, format: str = "json-ld"):
     if format in ["json-ld", "xml", "turtle", "ttl", "n3", "turtle2"]:
-        if version is None or version == VERSION:
+        # /methods has no version in its path and serves the current version (#75).
+        version = VERSION if version is None else version
+        if version == VERSION:
             kg = app.cprmvsettings["CPRMVMETHODS_KG"]
         elif version in FROZEN_METHODS:
             kg = FROZEN_METHODS[version]
