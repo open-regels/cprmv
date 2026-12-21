@@ -33,6 +33,70 @@ properties:
 
 
 
+## core-markdown (method module)
+
+The core.markdown method is a serialisation method that serves as a basis for the support of Markdown serialisations of RuleSet's for any RuleMethod that typically use Markdown as a serialisation format.
+
+The catala method is an example of such
+
+This serialisation method is defined for support within API's that serve CPRMV metadated publications of which the CPRMV API is a reference implementation and should not be used directly and therefor it is definied in the cprmv-serve namespace.
+
+
+
+### <dfn>core.markdown</dfn>
+ CPRMV API - Generic Markdown Serialisation Method
+
+
+subclass of: <a>RuleMethod</a>
+
+
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
+
+
+method kind: <a>SerialisationMethod</a>
+
+
+<figure id='concepts'><img src='./media/class.core-markdown.png' alt='class diagram core.markdown' /><figcaption>class diagram core.markdown</figcaption></figure>
+properties:
+
+
+| Property | Type/Range | Cardinality | Definition |
+| --- | --- | --- | --- |
+
+
+
+## core-python (method module)
+
+The core.python method is a type of serialisation method that serves as a basis for the support of Python code as expressions of RuleSet's for any RuleMethod that typically use Python as a serialisation format. To use this, the CPRMV standard provides a cprmv python decorator library.
+
+The regalgo and openfisca methods are examples of such.
+
+This serialisation method is defined for support within API's that serve CPRMV metadated publications of which the CPRMV API is a reference implementation and should not be used directly and therefor it is definied in the cprmv-serve namespace.
+
+
+
+### <dfn>core.python</dfn>
+ CPRMV API - Generic Python Serialisation Method
+
+
+subclass of: <a>RuleMethod</a>
+
+
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
+
+
+method kind: <a>SerialisationMethod</a>
+
+
+<figure id='concepts'><img src='./media/class.core-python.png' alt='class diagram core.python' /><figcaption>class diagram core.python</figcaption></figure>
+properties:
+
+
+| Property | Type/Range | Cardinality | Definition |
+| --- | --- | --- | --- |
+
+
+
 ## core-web (method module)
 
 The core.web method is a publication method that serves as a basis for the support retrieval of RuleSet's that have been published and are retrieveable through HTTP.
@@ -129,6 +193,38 @@ properties:
 | Property | Type/Range | Cardinality | Definition |
 | --- | --- | --- | --- |
 | xslt |   | 0..1 | The name of the XSLT file to apply to transform the raw XML publication into RDF for use within the CPRMV API |
+
+
+
+## core-yaml (method module)
+
+The core.yaml method is a serialisation method that serves as a basis for the support of YAML serialisations of RuleSet's for any RuleMethod that typically use YAML as a serialisation format.
+
+The ... method is an example of such
+
+This serialisation method is defined for support within API's that serve CPRMV metadated publications of which the CPRMV API is a reference implementation and should not be used directly and therefor it is definied in the cprmv-serve namespace.
+
+
+
+### <dfn>core.yaml</dfn>
+ CPRMV API - Generic YAML Serialisation  Method
+
+
+subclass of: <a>RuleMethod</a>
+
+
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
+
+
+method kind: <a>SerialisationMethod</a>
+
+
+<figure id='concepts'><img src='./media/class.core-yaml.png' alt='class diagram core.yaml' /><figcaption>class diagram core.yaml</figcaption></figure>
+properties:
+
+
+| Property | Type/Range | Cardinality | Definition |
+| --- | --- | --- | --- |
 
 
 

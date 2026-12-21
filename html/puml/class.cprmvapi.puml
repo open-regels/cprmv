@@ -1,0 +1,14 @@
+```puml
+@startuml
+!pragma layout elk
+left to right direction
+
+    object "cprmvapi" as cprmvapi {
+    }
+    object "RuleMethod" as RuleMethod
+    object "ReferenceMethod" as ReferenceMethod
+    cprmvapi --|> RuleMethod
+    cprmvapi ..> ReferenceMethod : methodKind
+
+@enduml
+```

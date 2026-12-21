@@ -39,7 +39,6 @@ properties:
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/eucellar-fmx4</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/repository-overheid-nl-cvdr</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/repository-overheid-nl-bwb</a> |
-| | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/repository-overheid-nl</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/operaton</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/sttr</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/dmn13</a> |

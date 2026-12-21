@@ -5,10 +5,14 @@
 @prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:catala a cprmv:RuleMethod;
+    a cprmvmethods:module;
     dct:spatial <http://sws.geonames.org/6295630/>;
     cprmv:methodKind cprmv:FormalisationMethod;
     cprmv:id "Catala"@en;
     cprmv:id "Catala"@fr;
     cprmv:id "Catala"@nl;
     cprmv:label "Catala";
-    cprmv:comment "See https://catala-lang.org".
+    cprmv:comment "See https://catala-lang.org";
+    cprmvmethods:hasMethods (
+        cprmvmethods:catala
+    ).

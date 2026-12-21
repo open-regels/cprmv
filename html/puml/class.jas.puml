@@ -1,0 +1,14 @@
+```puml
+@startuml
+!pragma layout elk
+left to right direction
+
+    object "jas" as jas {
+    }
+    object "RuleMethod" as RuleMethod
+    object "AnalysisMethod" as AnalysisMethod
+    jas --|> RuleMethod
+    jas ..> AnalysisMethod : methodKind
+
+@enduml
+```

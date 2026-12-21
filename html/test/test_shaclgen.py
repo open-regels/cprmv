@@ -496,3 +496,19 @@ def test_a_method_without_an_area_says_nothing_about_it(shaclgen):
     _, classes = shaclgen.read_methods(vocabulary(shaclgen, METHOD))
     assert classes[x].areas == []
     assert "applicable in" not in shaclgen.class_section(x, classes, show_unknown_values=False)
+
+
+def documented_methods(shaclgen):
+    """The methods that get a section in the specification, as render_modules picks them."""
+    modules, classes = shaclgen.load_methods()
+    return {uri for methods in modules.values() for uri in methods if uri in classes}
+
+
+def test_every_acknowledged_method_has_a_section(shaclgen):
+    # #77: a method gets a section only when a method module lists it, so ten
+    # acknowledged methods were named in the methods chapter by their IRI alone.
+    graph = Graph()
+    graph.parse(shaclgen.RDF_DIR / "cprmvmethods.ttl", format="turtle")
+    acknowledged = {method for _, members in graph.subject_objects(shaclgen.CPRMVMETHODS.acknowledged)
+                    for method in graph.items(members)}
+    assert sorted(str(m) for m in acknowledged - documented_methods(shaclgen)) == []

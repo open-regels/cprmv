@@ -5,7 +5,9 @@ left to right direction
 
     object "repository-overheid-nl-cvdr" as repository_overheid_nl_cvdr {
     }
+    object "frbr-sru" as frbr_sru
     object "cvdr" as cvdr
+    repository_overheid_nl_cvdr --|> frbr_sru
     repository_overheid_nl_cvdr --|> cvdr
 
 @enduml

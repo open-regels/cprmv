@@ -1,0 +1,14 @@
+```puml
+@startuml
+!pragma layout elk
+left to right direction
+
+    object "catala" as catala {
+    }
+    object "RuleMethod" as RuleMethod
+    object "FormalisationMethod" as FormalisationMethod
+    catala --|> RuleMethod
+    catala ..> FormalisationMethod : methodKind
+
+@enduml
+```
