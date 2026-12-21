@@ -2,8 +2,10 @@
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:flint a cprmv:RuleMethod;
+    dct:spatial <http://sws.geonames.org/6295630/>;
     cprmv:methodKind cprmv:AnalysisMethod;
     cprmv:id "Calculemus / FLINT"@en;
     cprmv:id "Calculemus / FLINT"@nl;

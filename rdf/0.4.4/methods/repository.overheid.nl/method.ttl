@@ -3,8 +3,10 @@
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 @prefix frbr-sru: <https://cprmv.open-regels.nl/0.4.4/methods/frbr-sru/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:repository-overheid-nl a cprmvmethods:module;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:id "repository.overheid.nl"@nl;
     cprmv:label "repository.overheid.nl";
     cprmvmethods:hasMethods (
@@ -13,6 +15,7 @@ cprmvmethods:repository-overheid-nl a cprmvmethods:module;
     ).
 
 cprmvmethods:repository-overheid-nl-bwb a cprmvmethods:frbr-sru;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     a cprmvmethods:bwb;
     cprmv:id "repository.overheid.nl-bwb"@nl;
     cprmv:label "BWB publicaties op repository.overheid.nl (NL)";
@@ -31,6 +34,7 @@ cprmvmethods:repository-overheid-nl-bwb a cprmvmethods:frbr-sru;
         "geldigheidsperiode_startdatum".
 
 cprmvmethods:repository-overheid-nl-cvdr a cprmvmethods:frbr-sru;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     a cprmvmethods:cvdr;
     cprmv:id "repository.overheid.nl-cvdr"@nl;
     cprmv:label "CVDR publicaties op repository.overheid.nl (NL)";

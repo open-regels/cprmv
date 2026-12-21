@@ -3,6 +3,7 @@
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 @prefix core-api: <https://cprmv.open-regels.nl/0.4.4/methods/core-api#> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:digitaal-stelsel-omgevingswet a cprmvmethods:module;
     cprmv:id "digitaal-stelsel-omgevingswet"@nl;
@@ -13,6 +14,7 @@ cprmvmethods:digitaal-stelsel-omgevingswet a cprmvmethods:module;
     ).
 
 cprmvmethods:dso a cprmv-serve:core-api;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     a cprmvmethods:sttr;
     cprmv:id "dso"@nl;
     cprmv:id "dso"@en;
@@ -30,6 +32,7 @@ cprmvmethods:dso a cprmv-serve:core-api;
     ).
 
 cprmvmethods:dso-service-register a cprmv:RuleMethod;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:methodKind cprmv:ServiceRegister;
     a cprmv-serve:core-api;
     a cprmv-serve:core-json;

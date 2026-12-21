@@ -81,7 +81,7 @@ cprmvmethods:rulemethods a owl:Class;
     skos:prefLabel "rulemethods"@en;
     skos:definition "Value list of acknowledged rule methods."@en;
     cprmvmethods:acknowledged (
-        cprmvmethods:alef-regelspraak
+        cprmvmethods:regelspraak
         cprmvmethods:jas
         cprmvmethods:flint
         cprmvmethods:bwb
@@ -140,7 +140,7 @@ cprmvmethods:formalisationmethods a owl:Class;
         cprmvmethods:sttr
         cprmvmethods:iou-norms
         cprmvmethods:regelrecht
-        cprmvmethods:alef-regelspraak
+        cprmvmethods:regelspraak
         cprmvmethods:catala
         cprmvmethods:openfisca
         cprmvmethods:regalgo
@@ -203,13 +203,42 @@ cprmvmethods:referencemethods a owl:Class;
         cprmvmethods:elifmx4
         cprmvmethods:elinl
     ).
+
+# The CPRMV API instance (#76): API terms, not part of the vocabulary. An instance states
+# them in its overlay (CPRMV_CONFIG_DIR) to select what it supports; the API states
+# cprmv-serve:supports for each method it has loaded.
+cprmv-serve:instance
+    skos:prefLabel "instance"@en;
+    skos:definition "The CPRMV API instance that serves this knowledge. Without cprmv-serve:selectsArea and cprmv-serve:selectsMethod it supports every method of the catalog, less those it excludes."@en.
+
+cprmv-serve:selectsArea a owl:ObjectProperty;
+    skos:prefLabel "selectsArea"@en;
+    skos:definition "An area (a value of dct:spatial) the instance supports the methods of: every method whose dct:spatial is this area."@en;
+    rdfs:range dct:Location.
+
+cprmv-serve:selectsMethod a owl:ObjectProperty;
+    skos:prefLabel "selectsMethod"@en;
+    skos:definition "A method the instance supports, whatever its area."@en;
+    rdfs:range cprmv:RuleMethod.
+
+cprmv-serve:excludesMethod a owl:ObjectProperty;
+    skos:prefLabel "excludesMethod"@en;
+    skos:definition "A method the instance does not support, even if it is in a selected area or selected by name."@en;
+    rdfs:range cprmv:RuleMethod.
+
+cprmv-serve:supports a owl:ObjectProperty;
+    skos:prefLabel "supports"@en;
+    skos:definition "A method the instance has loaded and supports. Stated by the API at start-up, not in an overlay."@en;
+    rdfs:range cprmv:RuleMethod.
 @base <http://example.com/> .
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:regelspraak a cprmv:RuleMethod;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:methodKind cprmv:FormalisationMethod;
     cprmv:id "RegelSpraak"@en;
     cprmv:id "RegelSpraak"@fr;
@@ -225,8 +254,10 @@ It is to some extend analogous to RuleSpeak and defines a controlled Dutch natur
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:bwb a cprmvmethods:module;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     a cprmv:RuleMethod;
     cprmv:methodKind cprmv:AnalysisMethod;
     a cprmv-serve:core-xml;
@@ -241,8 +272,10 @@ cprmvmethods:bwb a cprmvmethods:module;
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:catala a cprmv:RuleMethod;
+    dct:spatial <http://sws.geonames.org/6295630/>;
     cprmv:methodKind cprmv:FormalisationMethod;
     cprmv:id "Catala"@en;
     cprmv:id "Catala"@fr;
@@ -296,6 +329,24 @@ cprmv-serve:core-json a cprmvmethods:module;
     cprmvmethods:hasMethods (
         cprmv-serve:core-json
     ).
+@base <http://example.com/> .
+@prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
+@prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
+
+cprmv-serve:core-markdown a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:SerialisationMethod;
+    cprmv:id "core.markdown"@nl;
+    cprmv:label "CPRMV API - Generic Markdown Serialisation Method";
+    cprmv:comment "CPRMV API - Generic Markdown Serialisation Method".
+@base <http://example.com/> .
+@prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
+@prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
+
+cprmv-serve:core-python a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:SerialisationMethod;
+    cprmv:id "core.python"@nl;
+    cprmv:label "CPRMV API - Generic Python Serialisation Method";
+    cprmv:comment "CPRMV API - Generic Python Serialisation Method".
 @base <http://example.com/> .
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
@@ -390,8 +441,10 @@ cprmv-serve:core-yaml a cprmv:RuleMethod;
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:cprmvapi a cprmv:RuleMethod;
+    dct:spatial <http://sws.geonames.org/6295630/>;
     cprmv:methodKind cprmv:ReferenceMethod;
     cprmv:id "cprmvapi"@en;
     cprmv:id "cprmvapi"@nl;
@@ -401,8 +454,10 @@ cprmvmethods:cprmvapi a cprmv:RuleMethod;
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:cvdr a cprmvmethods:module;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     a cprmv:RuleMethod;
     cprmv:methodKind cprmv:AnalysisMethod;
     a cprmv-serve:core-xml;
@@ -417,8 +472,10 @@ cprmvmethods:cvdr a cprmvmethods:module;
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:dmn13 a cprmvmethods:module;
+    dct:spatial <http://sws.geonames.org/6295630/>;
     a cprmv:RuleMethod;
     cprmv:methodKind cprmv:FormalisationMethod;
     a cprmv-serve:core-xml;
@@ -435,6 +492,7 @@ cprmvmethods:dmn13 a cprmvmethods:module;
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 @prefix core-api: <https://cprmv.open-regels.nl/0.4.4/methods/core-api#> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:digitaal-stelsel-omgevingswet a cprmvmethods:module;
     cprmv:id "digitaal-stelsel-omgevingswet"@nl;
@@ -445,6 +503,7 @@ cprmvmethods:digitaal-stelsel-omgevingswet a cprmvmethods:module;
     ).
 
 cprmvmethods:dso a cprmv-serve:core-api;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     a cprmvmethods:sttr;
     cprmv:id "dso"@nl;
     cprmv:id "dso"@en;
@@ -462,6 +521,7 @@ cprmvmethods:dso a cprmv-serve:core-api;
     ).
 
 cprmvmethods:dso-service-register a cprmv:RuleMethod;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:methodKind cprmv:ServiceRegister;
     a cprmv-serve:core-api;
     a cprmv-serve:core-json;
@@ -482,6 +542,7 @@ cprmvmethods:dso-service-register a cprmv:RuleMethod;
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:eli a cprmvmethods:module;
     cprmv:id "eli"@nl;
@@ -492,6 +553,7 @@ cprmvmethods:eli a cprmvmethods:module;
     ).
 
 cprmvmethods:elifmx4 a cprmv:RuleMethod;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/EUR>;
     cprmv:methodKind cprmv:ReferenceMethod;
     cprmv:id "elifmx4"@en;
     cprmv:id "elifmx4 on EU CELLAR"@nl;
@@ -499,6 +561,7 @@ cprmvmethods:elifmx4 a cprmv:RuleMethod;
     cprmv-serve:reference-format "http://data.europa.eu/eli/{typedoc}/{year}/{naturalnumber}/{start-date}".
 
 cprmvmethods:elinl a cprmv:RuleMethod;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:methodKind cprmv:ReferenceMethod;
     cprmv:id "elinl"@en;
     cprmv:id "elinl"@nl;
@@ -508,8 +571,10 @@ cprmvmethods:elinl a cprmv:RuleMethod;
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:eucellar-fmx4 a cprmvmethods:module;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/EUR>;
     a cprmv-serve:core-web;
     a cprmvmethods:fmx4;
     cprmv:id "eucellar-fmx4"@en;
@@ -526,8 +591,10 @@ cprmvmethods:eucellar-fmx4 a cprmvmethods:module;
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:flint a cprmv:RuleMethod;
+    dct:spatial <http://sws.geonames.org/6295630/>;
     cprmv:methodKind cprmv:AnalysisMethod;
     cprmv:id "Calculemus / FLINT"@en;
     cprmv:id "Calculemus / FLINT"@nl;
@@ -537,8 +604,10 @@ cprmvmethods:flint a cprmv:RuleMethod;
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:fmx4 a cprmvmethods:module;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/EUR>;
     a cprmv:RuleMethod;
     cprmv:methodKind cprmv:AnalysisMethod;
     a cprmv-serve:core-xml;
@@ -558,8 +627,10 @@ cprmvmethods:fmx4 a cprmvmethods:module;
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:frbr-sru a cprmv-serve:core-web;
+    dct:spatial <http://sws.geonames.org/6295630/>;
     cprmv:id "FRBR SRU"@nl;
     cprmv:label "FRBR SRU";
     cprmv:comment "".
@@ -592,8 +663,10 @@ frbr-sru:response-from-date-term a owl:ObjectProperty;
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:git a cprmv-serve:core-web;
+    dct:spatial <http://sws.geonames.org/6295630/>;
     cprmv:id "Git"@nl;
     cprmv:label "Git";
     cprmv:comment "Public Git repository as ruleset publication repository".
@@ -601,6 +674,7 @@ cprmvmethods:git a cprmv-serve:core-web;
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:iou a cprmvmethods:module;
     cprmv:id "iou"@nl;
@@ -611,6 +685,7 @@ cprmvmethods:iou a cprmvmethods:module;
     ).
 
 cprmvmethods:iou-norms a cprmv-serve:core-api;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     a cprmv-serve:core-json;
     cprmv:id "iou-norms"@nl;
     cprmv:label "IOU Norms Management";
@@ -619,6 +694,7 @@ cprmvmethods:iou-norms a cprmv-serve:core-api;
     cprmv-serve:normalized-id-format "IOU-NORMS_{rulesetid}_{date}_{index}".
 
 cprmvmethods:iou-operaton a cprmvmethods:operaton;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:id "iou-operaton"@nl;
     cprmv:label "Operaton as repository in an IOU environment";
     cprmv:comment "zie open-regels.nl"@nl;
@@ -628,8 +704,10 @@ cprmvmethods:iou-operaton a cprmvmethods:operaton;
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:jas a cprmv:RuleMethod;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:methodKind cprmv:AnalysisMethod;
     cprmv:id "Law Analysis / JAS"@en;
     cprmv:id "Wetsanalyse / JAS"@nl;
@@ -638,8 +716,10 @@ cprmvmethods:jas a cprmv:RuleMethod;
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:juriconnect a cprmvmethods:module;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     a cprmv:RuleMethod;
     cprmv:methodKind cprmv:ReferenceMethod;
     cprmv:id "juriconnect"@en;
@@ -676,6 +756,7 @@ cprmvmethods:juriconnect a cprmvmethods:module;
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:open-regels.nl a cprmvmethods:module;
     cprmv:id "open-regels.nl"@nl;
@@ -686,12 +767,14 @@ cprmvmethods:open-regels.nl a cprmvmethods:module;
     ).
 
 cprmvmethods:operaton.open-regels.nl a cprmvmethods:iou-operaton;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:id "operaton.open-regels.nl"@nl;
     cprmv:label "Operaton as repository at open-regels.nl IOU showcase environment";
     cprmv:comment "zie open-regels.nl"@nl;
     cprmv-serve:repository-publication-location-format "https://operaton.open-regels.nl/engine-rest/deployment/{deploymentid}/resources/{resourceid}/data".
 
 cprmvmethods:norms-backend.linkeddata.open-regels.nl a cprmvmethods:iou-norms;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:id "norms-backend.linkeddata.open-regels.nl"@nl;
     cprmv:label "Norms management at open-regels.nl IOU showcase environment";
     cprmv:comment "zie open-regels.nl"@nl;
@@ -700,8 +783,10 @@ cprmvmethods:norms-backend.linkeddata.open-regels.nl a cprmvmethods:iou-norms;
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:openfisca a cprmv:RuleMethod;
+    dct:spatial <http://sws.geonames.org/6295630/>;
     cprmv:methodKind cprmv:FormalisationMethod;
     cprmv:id "OpenFisca"@en;
     cprmv:id "OpenFisca"@fr;
@@ -712,8 +797,10 @@ cprmvmethods:openfisca a cprmv:RuleMethod;
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:operaton a cprmvmethods:module;
+    dct:spatial <http://sws.geonames.org/6295630/>;
     a cprmv-serve:core-web;
     a cprmvmethods:dmn13;
     a cprmv:RuleMethod;
@@ -728,8 +815,23 @@ cprmvmethods:operaton a cprmvmethods:module;
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
+
+cprmvmethods:regalgo a cprmv:RuleMethod;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/FRA>;
+    cprmv:methodKind cprmv:FormalisationMethod;
+    cprmv:id "RegAlgo"@en;
+    cprmv:id "RegAlgo"@fr;
+    cprmv:label "RegAlgo";
+    cprmv:comment "An (experimental) French formalisation and codification method to express a set of rules (seen as an algorithm) directly in Python code."@en.
+@base <http://example.com/> .
+@prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
+@prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
+@prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:regelrecht a cprmvmethods:git;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     a cprmv:RuleMethod;
     cprmv:methodKind cprmv:FormalisationMethod;
     cprmv:methodKind cprmv:ExecutionMethod;
@@ -744,8 +846,10 @@ cprmvmethods:regelrecht a cprmvmethods:git;
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 @prefix frbr-sru: <https://cprmv.open-regels.nl/0.4.4/methods/frbr-sru/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:repository-overheid-nl a cprmvmethods:module;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:id "repository.overheid.nl"@nl;
     cprmv:label "repository.overheid.nl";
     cprmvmethods:hasMethods (
@@ -754,6 +858,7 @@ cprmvmethods:repository-overheid-nl a cprmvmethods:module;
     ).
 
 cprmvmethods:repository-overheid-nl-bwb a cprmvmethods:frbr-sru;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     a cprmvmethods:bwb;
     cprmv:id "repository.overheid.nl-bwb"@nl;
     cprmv:label "BWB publicaties op repository.overheid.nl (NL)";
@@ -772,6 +877,7 @@ cprmvmethods:repository-overheid-nl-bwb a cprmvmethods:frbr-sru;
         "geldigheidsperiode_startdatum".
 
 cprmvmethods:repository-overheid-nl-cvdr a cprmvmethods:frbr-sru;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     a cprmvmethods:cvdr;
     cprmv:id "repository.overheid.nl-cvdr"@nl;
     cprmv:label "CVDR publicaties op repository.overheid.nl (NL)";
@@ -793,6 +899,7 @@ cprmvmethods:repository-overheid-nl-cvdr a cprmvmethods:frbr-sru;
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 @prefix core-api: <https://cprmv.open-regels.nl/0.4.4/methods/core-api#> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:register-overheids-organisaties a cprmvmethods:module;
     cprmv:id "register-overheids-organisaties"@nl;
@@ -804,6 +911,7 @@ cprmvmethods:register-overheids-organisaties a cprmvmethods:module;
     ).
 
 cprmvmethods:roo a cprmv:RuleMethod;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:methodKind cprmv:OrganisationRegister;
     a cprmv-serve:core-api;
     a cprmv-serve:core-json;
@@ -820,6 +928,7 @@ cprmvmethods:roo a cprmv:RuleMethod;
     ).
 
 cprmvmethods:roo-uri a cprmv:RuleMethod;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:methodKind cprmv:OrganisationRegister;
     a cprmv-serve:core-api;
     a cprmv-serve:core-json;
@@ -836,6 +945,7 @@ cprmvmethods:roo-uri a cprmv:RuleMethod;
     ).
 
 cprmvmethods:roo-catalogus a cprmv:RuleMethod;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:methodKind cprmv:OrganisationRegister;
     a cprmv-serve:core-api;
     a cprmv-serve:core-json;
@@ -854,8 +964,10 @@ cprmvmethods:roo-catalogus a cprmv:RuleMethod;
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:sttr a cprmvmethods:module;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     a cprmv:RuleMethod;
     cprmv:methodKind cprmv:FormalisationMethod;
     a cprmv-serve:core-xml;

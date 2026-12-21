@@ -2,6 +2,7 @@
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:open-regels.nl a cprmvmethods:module;
     cprmv:id "open-regels.nl"@nl;
@@ -12,12 +13,14 @@ cprmvmethods:open-regels.nl a cprmvmethods:module;
     ).
 
 cprmvmethods:operaton.open-regels.nl a cprmvmethods:iou-operaton;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:id "operaton.open-regels.nl"@nl;
     cprmv:label "Operaton as repository at open-regels.nl IOU showcase environment";
     cprmv:comment "zie open-regels.nl"@nl;
     cprmv-serve:repository-publication-location-format "https://operaton.open-regels.nl/engine-rest/deployment/{deploymentid}/resources/{resourceid}/data".
 
 cprmvmethods:norms-backend.linkeddata.open-regels.nl a cprmvmethods:iou-norms;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:id "norms-backend.linkeddata.open-regels.nl"@nl;
     cprmv:label "Norms management at open-regels.nl IOU showcase environment";
     cprmv:comment "zie open-regels.nl"@nl;

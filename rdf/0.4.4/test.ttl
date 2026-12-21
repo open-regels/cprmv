@@ -3,10 +3,12 @@
 @prefix cpsv: <http://purl.org/vocab/cpsv#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 ex:myRuleMethod a cprmv:RuleMethod ;
     cprmv:methodKind cprmv:AnalysisMethod ;
     cprmv:id "test" ;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD> ;
     cprmv:comment "test comment" .
 
 # Echelons: allowed by the kind itself, by a broader kind, and by a kind that states none.

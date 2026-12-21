@@ -48,7 +48,7 @@ properties:
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/bwb</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/flint</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/jas</a> |
-| | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/alef-regelspraak</a> |
+| | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/regelspraak</a> |
 
 
 
@@ -86,7 +86,7 @@ properties:
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/regalgo</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/openfisca</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/catala</a> |
-| | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/alef-regelspraak</a> |
+| | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/regelspraak</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/regelrecht</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/iou-norms</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/sttr</a> |

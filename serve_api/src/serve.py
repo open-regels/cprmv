@@ -5,7 +5,7 @@ from fastapi import FastAPI, Depends, HTTPException, Request as FastAPIRequest
 from fastapi.security import APIKeyHeader
 from rdflib import Graph, BNode, URIRef
 from rdflib.term import Literal
-from rdflib.namespace import RDF
+from rdflib.namespace import DCTERMS, RDF
 from typing import Union
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
@@ -39,6 +39,7 @@ from .utils.constants import (
 from .utils.method_kinds import (
     describe_method_kinds, named_method_kinds, unmatched_method_kinds,
 )
+from .utils.instance import mark_supported, read_overlay, supported_methods
 
 type Definition = dict[str, Union[str, dict]]
 
@@ -112,8 +113,7 @@ def set_CPRMVMETHODSKG(path, additive=True):
     app.cprmvsettings = {"CPRMVMETHODS_KG": _cprmvMethods}
     return app.cprmvsettings["CPRMVMETHODS_KG"]
 
-set_CPRMVMETHODSKG("./data/cprmvmethods.ttl", False)
-set_CPRMVMETHODSKG("./data/cprmv.ttl", True)
+# The knowledge is loaded by configure(), below, once the methods can be loaded too.
 
 def load_frozen_methods(data_dir):
     """The method knowledge of every released version, one graph per version.
@@ -381,7 +381,9 @@ def get_method_config(methodid):
                 for parent in cprmvMethods.objects(stack[0], RDF.type):
                     stack.append(parent)
                     for p, o in cprmvMethods.predicate_objects(parent):
-                        if p != RDF.type and not p.startswith(CPRMV):
+                        # dct:spatial is where the method itself is applicable, not
+                        # inherited from the method nodes it is `a` (#76).
+                        if p != RDF.type and p != DCTERMS.spatial and not p.startswith(CPRMV):
                             #print(f"adding {method} {p} {o}")
                             cprmvMethods.add((method, p, o))
                 stack.pop(0)
@@ -390,7 +392,8 @@ def get_method_config(methodid):
     return None
 
 # scans the methods directory for method implementation modules related to ackknowledged cprmv:RuleMethod's
-def load_methods():
+# supported: the method nodes the instance supports, or None for all (#76).
+def load_methods(supported=None):
     loaded_methods = {}
     current_dir = Path(__file__).resolve().parent
     parent_dir = current_dir.parent
@@ -415,24 +418,40 @@ def load_methods():
             if name.startswith(module_name) or name.endswith(module_name): # and issubclass(obj, RuleMethod) and obj is not RuleMethod:
                 print(f"loading RDF config for {name}")
                 config = get_method_config(name)
-                if config is not None:
+                if config is not None and supported is not None and config not in supported:
+                    print(f"Not loaded: {name}, which this instance does not support")
+                elif config is not None:
                     loaded_methods[name] = obj(app, config)
                     print(f"Loaded method: {module_name}.{name}")
                     #else:
                     #print(f"Could not load method: {module_name} as no configuration as an acknowledged rule method could be found.")
     return loaded_methods
 
-# Load all methods that have specific python implementations for the functionality of the CPRMV API
-# Note that other methods may have configuration within the knowledge graph loaded (app.cprmvsettings) but no
-# python implementation and these will not be contained in app.cprmvmethods.
-# app.cprmvmethods is a dictionary with method id's as key and instances of their python classes that
-# have RuleMethod as base class (indirectly) as value
-app.cprmvmethods = load_methods()
+def configure(config_dir=None):
+    """Load the catalog, apply the instance overlay in config_dir if any, load the methods.
 
-# A Python class that stands for a kind of method (PublicationMethod, ...) whose method
-# lacks that kind in the knowledge graph: reported, not fatal (#69).
-for message in unmatched_method_kinds(app.cprmvsettings["CPRMVMETHODS_KG"], app.cprmvmethods):
-    print(f"Warning: {message}")
+    Load all methods that have specific python implementations for the functionality of
+    the CPRMV API and that this instance supports (#76). Note that other methods may have
+    configuration within the knowledge graph loaded (app.cprmvsettings) but no python
+    implementation and these will not be contained in app.cprmvmethods.
+    app.cprmvmethods is a dictionary with method id's as key and instances of their
+    python classes that have RuleMethod as base class (indirectly) as value.
+    """
+    kg = set_CPRMVMETHODSKG("./data/cprmvmethods.ttl", False)
+    set_CPRMVMETHODSKG("./data/cprmv.ttl", True)
+    own = set()
+    if config_dir:
+        print(f"loading the instance overlay from: {config_dir}")
+        own = read_overlay(kg, Path(config_dir))
+    app.acknowledged_methods = {}
+    app.cprmvmethods = load_methods(supported_methods(kg, own))
+    mark_supported(kg, app.cprmvmethods)
+    # A Python class that stands for a kind of method (PublicationMethod, ...) whose
+    # method lacks that kind in the knowledge graph: reported, not fatal (#69).
+    for message in unmatched_method_kinds(kg, app.cprmvmethods):
+        print(f"Warning: {message}")
+
+configure(os.environ.get("CPRMV_CONFIG_DIR"))
 
 # NOTE this depends on supported reference methods which are modular so this python method needs to traverse those
 def detect_cprmv_serve_reference_method_and_transform(reference):
@@ -440,6 +459,8 @@ def detect_cprmv_serve_reference_method_and_transform(reference):
     result = None
     for method in get_acknowledged_methods(CPRMVMETHODS.referencemethods):
         reference_method_id = str(cprmvMethods.value(method , CPRMV["id"]))
+        if reference_method_id not in app.cprmvmethods:
+            continue  # not supported by this instance (#76)
         method_module = app.cprmvmethods[reference_method_id]
         result = method_module.transform_reference(reference)
         if result is not None:

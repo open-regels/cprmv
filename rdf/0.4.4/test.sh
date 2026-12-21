@@ -32,7 +32,7 @@ check() {
 # the files use them without describing them, cprmv.ttl is passed as data too, besides
 # being the ontology (-e).
 check 6 "Basic test file" test.ttl cprmv.ttl
-check 5 "Invalid RuleMethods" testinvalid.ttl cprmv.ttl
+check 6 "Invalid RuleMethods" testinvalid.ttl cprmv.ttl
 check 0 "All method definitions in the methods subfolder" `ls methods/*/method.ttl` cprmv.ttl
 
 # API output describes the kinds it names, so it is validated on its own.

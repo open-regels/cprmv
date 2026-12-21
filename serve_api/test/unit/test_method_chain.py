@@ -33,3 +33,16 @@ def test_every_method_node_a_method_is_a_of_exists():
         and (parent, None, None) not in KG
     }
     assert dangling == set()
+
+
+def test_every_acknowledged_method_has_a_definition():
+    # Each member of an acknowledged list is a method defined in a method.ttl, with an id
+    # (alef-regelspraak named a node that was defined as regelspraak, and regalgo had
+    # no definition: #76).
+    undefined = {
+        (str(values), str(method))
+        for values, members in KG.subject_objects(CPRMVMETHODS.acknowledged)
+        for method in KG.items(members)
+        if KG.value(method, CPRMV.id) is None
+    }
+    assert undefined == set()

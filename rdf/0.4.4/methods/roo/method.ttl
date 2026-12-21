@@ -3,6 +3,7 @@
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 @prefix core-api: <https://cprmv.open-regels.nl/0.4.4/methods/core-api#> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:register-overheids-organisaties a cprmvmethods:module;
     cprmv:id "register-overheids-organisaties"@nl;
@@ -14,6 +15,7 @@ cprmvmethods:register-overheids-organisaties a cprmvmethods:module;
     ).
 
 cprmvmethods:roo a cprmv:RuleMethod;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:methodKind cprmv:OrganisationRegister;
     a cprmv-serve:core-api;
     a cprmv-serve:core-json;
@@ -30,6 +32,7 @@ cprmvmethods:roo a cprmv:RuleMethod;
     ).
 
 cprmvmethods:roo-uri a cprmv:RuleMethod;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:methodKind cprmv:OrganisationRegister;
     a cprmv-serve:core-api;
     a cprmv-serve:core-json;
@@ -46,6 +49,7 @@ cprmvmethods:roo-uri a cprmv:RuleMethod;
     ).
 
 cprmvmethods:roo-catalogus a cprmv:RuleMethod;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:methodKind cprmv:OrganisationRegister;
     a cprmv-serve:core-api;
     a cprmv-serve:core-json;

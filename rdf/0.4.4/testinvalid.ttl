@@ -1,5 +1,6 @@
 @prefix ex: <http://example.com/> .
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 # Every RuleMethod here breaks one rule of the shapes for RuleMethods. ex:SomeKind and
 # ex:SomeEchelon are reported in their own right too, as the kind and the echelon they are
@@ -19,3 +20,9 @@ ex:unknownEchelon a cprmv:RuleMethod ;
     cprmv:methodKind cprmv:ExecutionMethod ;
     cprmv:id "test" ;
     cprmv:refinesFrom ex:SomeEchelon .
+
+# 4. An area that is not an IRI (#76).
+ex:areaAsText a cprmv:RuleMethod ;
+    cprmv:methodKind cprmv:AnalysisMethod ;
+    cprmv:id "test" ;
+    dct:spatial "nl" .

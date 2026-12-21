@@ -25,6 +25,9 @@ subclass of: <a>core.xml</a>
 method kind: <a>AnalysisMethod</a>
 
 
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
+
+
 <figure id='concepts'><img src='./media/class.bwb.png' alt='class diagram bwb' /><figcaption>class diagram bwb</figcaption></figure>
 properties:
 
@@ -56,6 +59,9 @@ subclass of: <a>core.xml</a>
 
 
 method kind: <a>AnalysisMethod</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
 
 
 <figure id='concepts'><img src='./media/class.cvdr.png' alt='class diagram cvdr' /><figcaption>class diagram cvdr</figcaption></figure>
@@ -90,6 +96,9 @@ subclass of: <a>core.xml</a>
 method kind: <a>FormalisationMethod</a>
 
 
+applicable in: [worldwide](http://sws.geonames.org/6295630/)
+
+
 <figure id='concepts'><img src='./media/class.dmn13.png' alt='class diagram dmn13' /><figcaption>class diagram dmn13</figcaption></figure>
 properties:
 
@@ -121,6 +130,9 @@ subclass of: <a>core.xml</a>
 method kind: <a>FormalisationMethod</a>
 
 
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
+
+
 <figure id='concepts'><img src='./media/class.sttr.png' alt='class diagram sttr' /><figcaption>class diagram sttr</figcaption></figure>
 properties:
 
@@ -146,6 +158,9 @@ subclass of: <a>RuleMethod</a>
 method kind: <a>ReferenceMethod</a>
 
 
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
+
+
 <figure id='concepts'><img src='./media/class.elinl.png' alt='class diagram elinl' /><figcaption>class diagram elinl</figcaption></figure>
 properties:
 
@@ -163,6 +178,9 @@ subclass of: <a>RuleMethod</a>
 
 
 method kind: <a>ReferenceMethod</a>
+
+
+applicable in: [the European Union](http://publications.europa.eu/resource/authority/country/EUR)
 
 
 <figure id='concepts'><img src='./media/class.elifmx4.png' alt='class diagram elifmx4' /><figcaption>class diagram elifmx4</figcaption></figure>
@@ -190,6 +208,9 @@ subclass of: <a>core.web</a>
 
 
 subclass of: <a>fmx4</a>
+
+
+applicable in: [the European Union](http://publications.europa.eu/resource/authority/country/EUR)
 
 
 <figure id='concepts'><img src='./media/class.eucellar-fmx4.png' alt='class diagram eucellar-fmx4' /><figcaption>class diagram eucellar-fmx4</figcaption></figure>
@@ -223,6 +244,9 @@ subclass of: <a>core.xml</a>
 method kind: <a>AnalysisMethod</a>
 
 
+applicable in: [the European Union](http://publications.europa.eu/resource/authority/country/EUR)
+
+
 <figure id='concepts'><img src='./media/class.fmx4.png' alt='class diagram fmx4' /><figcaption>class diagram fmx4</figcaption></figure>
 properties:
 
@@ -251,6 +275,9 @@ subclass of: <a>RuleMethod</a>
 method kind: <a>ReferenceMethod</a>
 
 
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
+
+
 <figure id='concepts'><img src='./media/class.juriconnect.png' alt='class diagram juriconnect' /><figcaption>class diagram juriconnect</figcaption></figure>
 properties:
 
@@ -273,6 +300,9 @@ open-regels.nl is the development environment for CPRMV, the CPRMV API, and the 
 subclass of: <a>iou-norms</a>
 
 
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
+
+
 <figure id='concepts'><img src='./media/class.norms-backend-linkeddata-open-regels-nl.png' alt='class diagram norms-backend.linkeddata.open-regels.nl' /><figcaption>class diagram norms-backend.linkeddata.open-regels.nl</figcaption></figure>
 properties:
 
@@ -287,6 +317,9 @@ properties:
 
 
 subclass of: <a>iou-operaton</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
 
 
 <figure id='concepts'><img src='./media/class.operaton-open-regels-nl.png' alt='class diagram operaton.open-regels.nl' /><figcaption>class diagram operaton.open-regels.nl</figcaption></figure>
@@ -324,6 +357,9 @@ subclass of: <a>RuleMethod</a>
 method kind: <a>ExecutionMethod</a>
 
 
+applicable in: [worldwide](http://sws.geonames.org/6295630/)
+
+
 <figure id='concepts'><img src='./media/class.Operaton.png' alt='class diagram Operaton' /><figcaption>class diagram Operaton</figcaption></figure>
 properties:
 
@@ -354,6 +390,9 @@ subclass of: <a>core.json</a>
 method kind: <a>ServiceRegister</a>
 
 
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
+
+
 <figure id='concepts'><img src='./media/class.dso-service-register.png' alt='class diagram dso-service-register' /><figcaption>class diagram dso-service-register</figcaption></figure>
 properties:
 
@@ -371,6 +410,9 @@ subclass of: <a>core.api</a>
 
 
 subclass of: <a>sttr</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
 
 
 <figure id='concepts'><img src='./media/class.dso.png' alt='class diagram dso' /><figcaption>class diagram dso</figcaption></figure>
@@ -403,6 +445,9 @@ subclass of: <a>core.json</a>
 method kind: <a>OrganisationRegister</a>
 
 
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
+
+
 <figure id='concepts'><img src='./media/class.roo-catalogus.png' alt='class diagram roo-catalogus' /><figcaption>class diagram roo-catalogus</figcaption></figure>
 properties:
 
@@ -428,6 +473,9 @@ subclass of: <a>core.json</a>
 method kind: <a>OrganisationRegister</a>
 
 
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
+
+
 <figure id='concepts'><img src='./media/class.roo-uri.png' alt='class diagram roo-uri' /><figcaption>class diagram roo-uri</figcaption></figure>
 properties:
 
@@ -451,6 +499,9 @@ subclass of: <a>core.json</a>
 
 
 method kind: <a>OrganisationRegister</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
 
 
 <figure id='concepts'><img src='./media/class.roo.png' alt='class diagram roo' /><figcaption>class diagram roo</figcaption></figure>
@@ -485,6 +536,9 @@ properties:
 subclass of: <a>Operaton</a>
 
 
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
+
+
 <figure id='concepts'><img src='./media/class.iou-operaton.png' alt='class diagram iou-operaton' /><figcaption>class diagram iou-operaton</figcaption></figure>
 properties:
 
@@ -502,6 +556,9 @@ subclass of: <a>core.api</a>
 
 
 subclass of: <a>core.json</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
 
 
 <figure id='concepts'><img src='./media/class.iou-norms.png' alt='class diagram iou-norms' /><figcaption>class diagram iou-norms</figcaption></figure>
@@ -549,6 +606,9 @@ subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/frbr-sru](https://cprmv
 subclass of: <a>cvdr</a>
 
 
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
+
+
 <figure id='concepts'><img src='./media/class.repository-overheid-nl-cvdr.png' alt='class diagram repository.overheid.nl-cvdr' /><figcaption>class diagram repository.overheid.nl-cvdr</figcaption></figure>
 properties:
 
@@ -566,6 +626,9 @@ subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/frbr-sru](https://cprmv
 
 
 subclass of: <a>bwb</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
 
 
 <figure id='concepts'><img src='./media/class.repository-overheid-nl-bwb.png' alt='class diagram repository.overheid.nl-bwb' /><figcaption>class diagram repository.overheid.nl-bwb</figcaption></figure>

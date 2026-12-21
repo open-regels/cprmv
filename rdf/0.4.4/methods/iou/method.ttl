@@ -2,6 +2,7 @@
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
 
 cprmvmethods:iou a cprmvmethods:module;
     cprmv:id "iou"@nl;
@@ -12,6 +13,7 @@ cprmvmethods:iou a cprmvmethods:module;
     ).
 
 cprmvmethods:iou-norms a cprmv-serve:core-api;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     a cprmv-serve:core-json;
     cprmv:id "iou-norms"@nl;
     cprmv:label "IOU Norms Management";
@@ -20,6 +22,7 @@ cprmvmethods:iou-norms a cprmv-serve:core-api;
     cprmv-serve:normalized-id-format "IOU-NORMS_{rulesetid}_{date}_{index}".
 
 cprmvmethods:iou-operaton a cprmvmethods:operaton;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:id "iou-operaton"@nl;
     cprmv:label "Operaton as repository in an IOU environment";
     cprmv:comment "zie open-regels.nl"@nl;
