@@ -34,6 +34,13 @@ class Register:
         ids = sorted(str(o) for o in kg.objects(self.config, CPRMV.id))
         return ids[0] if ids else str(self.config).rsplit("/", 1)[-1]
 
+    # Adds to graph what the register knows of one entry beyond the generic fields, about
+    # member, its node: for an organisation, CPOV (cv:PublicOrganisation) such as its
+    # homepage and jurisdiction. Called only for a request for one entry (id=), never for a
+    # list, since it may cost calls to the source (#80). By default nothing.
+    def describe(self, entry, graph, member):
+        return
+
     # The names of the filters the module declares in its method.ttl (cprmv-serve:filter).
     def declared_filters(self):
         kg = self.app.cprmvsettings["CPRMVMETHODS_KG"]

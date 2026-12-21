@@ -8,8 +8,9 @@ from OrganisationRegister import AcknowledgedOrganisation, OrganisationRegister
 import core_web
 from core_api import core_api
 from core_json import core_json
-from rdflib import URIRef, BNode
-from rdflib.namespace import RDF
+from urllib.error import HTTPError
+from rdflib import URIRef, BNode, Literal, Namespace
+from rdflib.namespace import DCTERMS, FOAF, RDF
 from utils.constants import CPSV, COREAPI, CPRMVMETHODS, CPRMVSERVE
 from utils.errors import SourceFailed
 
@@ -159,3 +160,55 @@ class roo_catalogus(roo):
             hits.append(e)
         page = [{k: v for k, v in e.items() if not k.startswith("_")} for e in hits[offset:offset + limit]]
         return page, len(hits)
+
+    # One organisation as CPOV (cv:PublicOrganisation), from ROO's contact record: its
+    # homepage (foaf:homepage) and a contact point (cv:ContactPoint) with the e-mail
+    # address, telephone number and contact form labelled general (algemeen); and its jurisdiction (dct:spatial), the
+    # country ROO is the register of (the method's dct:spatial). ROO gives no territory of
+    # its own for an organisation (#80, the CPSV editor's request).
+    def describe(self, entry, graph, member):
+        kg = self.app.cprmvsettings["CPRMVMETHODS_KG"]
+        graph.bind("foaf", FOAF)
+        graph.bind("dct", DCTERMS)
+        for area in kg.objects(self.config, DCTERMS.spatial):
+            graph.add((member, DCTERMS.spatial, area))
+        base = str(kg.value(self.config, COREAPI["api-base-url"]))
+        url = f"{base}overheidsorganisaties/{quote(entry['id'], safe='')}/contact"
+        try:
+            contact = self.fetch_json(url, "application/json")
+        except HTTPError as e:
+            if e.code == 404:
+                return  # ROO has no contact record for it
+            raise SourceFailed(f"The organisation's contact record could not be read: {e}") from e
+        except (OSError, ValueError) as e:
+            raise SourceFailed(f"The organisation's contact record could not be read: {e}") from e
+        homepage = general(contact.get("internetadressen"), "url", first=True)
+        if homepage:
+            graph.add((member, FOAF.homepage, URIRef(homepage)))
+        point = BNode()
+        email = general(contact.get("emailadressen"), "email")
+        telephone = general(contact.get("telefoonnummers"), "nummer")
+        form = general(contact.get("contactformulieren"), "url")
+        if email:
+            graph.add((point, CV.email, Literal(email)))
+        if telephone:
+            graph.add((point, CV.telephone, Literal(telephone)))
+        if form:
+            graph.add((point, CV.contactPage, URIRef(form)))
+        if email or telephone or form:
+            graph.add((point, RDF.type, CV.ContactPoint))
+            graph.add((member, CV.contactPoint, point))
+
+
+CV = Namespace("http://data.europa.eu/m8g/")
+
+
+# The value of field in the general entry of a list of ROO's contact details: the one
+# labelled "algemeen"; with first, else the first entry. A contact point takes only the
+# general ones: a municipality's only contact form may be its Omgevingsloket's.
+def general(items, field, first=False):
+    items = [i for i in (items or []) if isinstance(i, dict) and i.get(field)]
+    for item in items:
+        if str(item.get("label", "")).casefold() == "algemeen":
+            return item[field]
+    return items[0][field] if items and first else None
