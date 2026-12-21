@@ -40,6 +40,7 @@ The Rule ID Path consisting of the Rule Set ID followed by a comma-separated pat
 - `BWBR0015703_2025-07-01_0, Artikel 20, onderdeel a.`
 - `CVDR677883, Artikel 5`
 - `CFMX483e4752e-f2e5-11e8-9982-01aa75ed71a1.0017.02_DOC_2, Artikel 1`
+- `DMN1.3_RONL_BijstandsnormBedragen_2025-09-05_1` (a DMN in Operaton by its decision key, the date its version was deployed and that version; `DMN1.3_RONL_BijstandsnormBedragen` gives the latest version)
 - `DMN1.3_e62cb254-0e74-11f1-a5e9-f68ed60940f5Re62cb255-0e74-11f1-a5e9-f68ed60940f5_2026-01-01_1, LiteralExpression_2021` (A date and index must be provided but are not used)
 - `IOU-NORMS_BWBR0015703_2026-01-01_1` (a date and index must be provided but are not used)
 - `ROO_2026-01-01_1` (Whole list of organisations. Note that this is a very heavy request which takes time to load. Pagination support will be added lateron. A date and index must be provided but are not used.)

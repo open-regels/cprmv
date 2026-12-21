@@ -37,6 +37,8 @@ def test_health_reports_the_e2e_environment(stack):
     ("CFMX483e4752e-f2e5-11e8-9982-01aa75ed71a1.0017.02_DOC_2, Artikel 1", "lid 1."),
     ("DMN1.3_e62cb254-0e74-11f1-a5e9-f68ed60940f5Re62cb255-0e74-11f1-a5e9-f68ed60940f5_2026-01-01_1, "
      "LiteralExpression_2021", "LiteralExpression_2021"),
+    # Operaton, a DMN by its decision key and version (#81).
+    ("DMN1.3_RONL_BijstandsnormBedragen_2025-09-05_1", "DMN1.3_RONL_BijstandsnormBedragen_2025-09-05_1"),
     ("IOU-NORMS_BWBR0015703_2026-01-01_1", "IOU-NORMS_BWBR0015703_2026-01-01_1"),
 ])
 def test_rules_from_each_kind_of_source(stack, ident, expected):

@@ -1,0 +1,1294 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:camunda="http://camunda.org/schema/1.0/dmn" id="ronl_szw_drd" name="RONL SZW Bijstand" namespace="http://camunda.org/schema/1.0/dmn" exporter="Camunda Modeler" exporterVersion="5.38.1" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.23.0">
+  <decision id="RONL_BijstandsnormInformatie" name="RONL Bijstandsnorm Informatie" camunda:historyTimeToLive="0">
+    <informationRequirement id="InformationRequirement_bedragen">
+      <requiredDecision href="#RONL_BijstandsnormBedragen" />
+    </informationRequirement>
+    <decisionTable id="DecisionTable_BijstandsnormInfo">
+      <input id="Input_dummy_bijstand" label="Dummy input for passthrough">
+        <inputExpression id="InputExpression_dummy_bijstand" typeRef="boolean">
+          <text>true</text>
+        </inputExpression>
+      </input>
+      <output id="Output_bijstandsNorm" label="Bijstandsnorm bedrag" name="bijstandsNorm" typeRef="double" />
+      <output id="Output_bijstandsnormType" label="Bijstandsnorm type" name="bijstandsnormType" typeRef="string" />
+      <output id="Output_bijstandsnormTermijn" label="Bijstandsnorm termijn" name="bijstandsnormTermijn" typeRef="string" />
+      <rule id="DecisionRule_passthrough_bijstand">
+        <inputEntry id="UnaryTests_true_bijstand">
+          <text>true</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_bijstandsNorm">
+          <text>bijstandsNorm</text>
+        </outputEntry>
+        <outputEntry id="LiteralExpression_bijstandsnormType">
+          <text>bijstandsnormType</text>
+        </outputEntry>
+        <outputEntry id="LiteralExpression_bijstandsnormTermijn">
+          <text>bijstandsnormTermijn</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <decision id="RONL_BijstandsnormBedragen" name="RONL Bijstandsnorm Bedragen" camunda:historyTimeToLive="0">
+    <informationRequirement id="InformationRequirement_type">
+      <requiredDecision href="#RONL_Bijstandsnormtype" />
+    </informationRequirement>
+    <informationRequirement id="InformationRequirement_termijn">
+      <requiredDecision href="#RONL_Bijstandsnormtermijn" />
+    </informationRequirement>
+    <decisionTable id="DecisionTable_bedragen">
+      <input id="InputClause_termijn" label="Termijn">
+        <inputExpression id="LiteralExpression_termijn" typeRef="string">
+          <text>bijstandsnormTermijn</text>
+        </inputExpression>
+        <inputValues id="UnaryTests_termijnValues">
+          <text>"2e helft 2024","1e helft 2025","2e helft 2025"</text>
+        </inputValues>
+      </input>
+      <input id="InputClause_type" label="Bijstandsnorm type">
+        <inputExpression id="LiteralExpression_type" typeRef="string">
+          <text>bijstandsnormType</text>
+        </inputExpression>
+        <inputValues id="UnaryTests_typeValues">
+          <text>"M","MK","MM","MMK","MO","MOK","MJ","MJK","J","JK","JJ","JJK","JO","JOK","O","OK","OO","OOK"</text>
+        </inputValues>
+      </input>
+      <output id="OutputClause_bedrag" label="Bijstandsnorm" name="bijstandsNorm" typeRef="double" />
+      <rule id="DecisionRule_2024H2_M">
+        <inputEntry id="UnaryTests_2024H2">
+          <text>"2e helft 2024"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_M">
+          <text>"M"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_M_2024H2">
+          <text>1308.45</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2024H2_MK">
+        <inputEntry id="UnaryTests_2024H2_2">
+          <text>"2e helft 2024"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MK">
+          <text>"MK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MK_2024H2">
+          <text>1308.45</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2024H2_MM">
+        <inputEntry id="UnaryTests_2024H2_3">
+          <text>"2e helft 2024"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MM">
+          <text>"MM"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MM_2024H2">
+          <text>1869.21</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2024H2_MMK">
+        <inputEntry id="UnaryTests_2024H2_4">
+          <text>"2e helft 2024"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MMK">
+          <text>"MMK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MMK_2024H2">
+          <text>1869.21</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2024H2_MO">
+        <inputEntry id="UnaryTests_2024H2_5">
+          <text>"2e helft 2024"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MO">
+          <text>"MO"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MO_2024H2">
+          <text>1976.64</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2024H2_MOK">
+        <inputEntry id="UnaryTests_2024H2_6">
+          <text>"2e helft 2024"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MOK">
+          <text>"MOK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MOK_2024H2">
+          <text>1976.64</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2024H2_MJ">
+        <inputEntry id="UnaryTests_2024H2_7">
+          <text>"2e helft 2024"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MJ">
+          <text>"MJ"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MJ_2024H2">
+          <text>1257.64</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2024H2_MJK">
+        <inputEntry id="UnaryTests_2024H2_8">
+          <text>"2e helft 2024"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MJK">
+          <text>"MJK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MJK_2024H2">
+          <text>1631.48</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2024H2_J">
+        <inputEntry id="UnaryTests_2024H2_9">
+          <text>"2e helft 2024"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_J">
+          <text>"J"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_J_2024H2">
+          <text>323.03</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2024H2_JK">
+        <inputEntry id="UnaryTests_2024H2_10">
+          <text>"2e helft 2024"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_JK">
+          <text>"JK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_JK_2024H2">
+          <text>323.03</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2024H2_JJ">
+        <inputEntry id="UnaryTests_2024H2_11">
+          <text>"2e helft 2024"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_JJ">
+          <text>"JJ"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_JJ_2024H2">
+          <text>646.06</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2024H2_JJK">
+        <inputEntry id="UnaryTests_2024H2_12">
+          <text>"2e helft 2024"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_JJK">
+          <text>"JJK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_JJK_2024H2">
+          <text>1019.90</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2024H2_JO">
+        <inputEntry id="UnaryTests_2024H2_13">
+          <text>"2e helft 2024"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_JO">
+          <text>"JO"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_JO_2024H2">
+          <text>1631.48</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2024H2_JOK">
+        <inputEntry id="UnaryTests_2024H2_14">
+          <text>"2e helft 2024"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_JOK">
+          <text>"JOK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_JOK_2024H2">
+          <text>1631.48</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2024H2_O">
+        <inputEntry id="UnaryTests_2024H2_15">
+          <text>"2e helft 2024"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_O">
+          <text>"O"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_O_2024H2">
+          <text>1456.85</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2024H2_OK">
+        <inputEntry id="UnaryTests_2024H2_16">
+          <text>"2e helft 2024"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_OK">
+          <text>"OK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_OK_2024H2">
+          <text>1456.85</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2024H2_OO">
+        <inputEntry id="UnaryTests_2024H2_17">
+          <text>"2e helft 2024"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_OO">
+          <text>"OO"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_OO_2024H2">
+          <text>1976.64</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2024H2_OOK">
+        <inputEntry id="UnaryTests_2024H2_18">
+          <text>"2e helft 2024"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_OOK">
+          <text>"OOK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_OOK_2024H2">
+          <text>1976.64</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H1_M">
+        <inputEntry id="UnaryTests_2025H1">
+          <text>"1e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_M_2025H1">
+          <text>"M"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_M_2025H1">
+          <text>1345.45</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H1_MK">
+        <inputEntry id="UnaryTests_2025H1_2">
+          <text>"1e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MK_2025H1">
+          <text>"MK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MK_2025H1">
+          <text>1345.45</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H1_MM">
+        <inputEntry id="UnaryTests_2025H1_3">
+          <text>"1e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MM_2025H1">
+          <text>"MM"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MM_2025H1">
+          <text>1922.07</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H1_MMK">
+        <inputEntry id="UnaryTests_2025H1_4">
+          <text>"1e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MMK_2025H1">
+          <text>"MMK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MMK_2025H1">
+          <text>1922.07</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H1_MO">
+        <inputEntry id="UnaryTests_2025H1_5">
+          <text>"1e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MO_2025H1">
+          <text>"MO"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MO_2025H1">
+          <text>2053.48</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H1_MOK">
+        <inputEntry id="UnaryTests_2025H1_6">
+          <text>"1e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MOK_2025H1">
+          <text>"MOK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MOK_2025H1">
+          <text>2053.48</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H1_MJ">
+        <inputEntry id="UnaryTests_2025H1_7">
+          <text>"1e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MJ_2025H1">
+          <text>"MJ"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MJ_2025H1">
+          <text>1293.21</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H1_MJK">
+        <inputEntry id="UnaryTests_2025H1_8">
+          <text>"1e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MJK_2025H1">
+          <text>"MJK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MJK_2025H1">
+          <text>1677.62</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H1_J">
+        <inputEntry id="UnaryTests_2025H1_9">
+          <text>"1e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_J_2025H1">
+          <text>"J"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_J_2025H1">
+          <text>332.17</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H1_JK">
+        <inputEntry id="UnaryTests_2025H1_10">
+          <text>"1e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_JK_2025H1">
+          <text>"JK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_JK_2025H1">
+          <text>332.17</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H1_JJ">
+        <inputEntry id="UnaryTests_2025H1_11">
+          <text>"1e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_JJ_2025H1">
+          <text>"JJ"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_JJ_2025H1">
+          <text>664.34</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H1_JJK">
+        <inputEntry id="UnaryTests_2025H1_12">
+          <text>"1e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_JJK_2025H1">
+          <text>"JJK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_JJK_2025H1">
+          <text>1048.75</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H1_JO">
+        <inputEntry id="UnaryTests_2025H1_13">
+          <text>"1e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_JO_2025H1">
+          <text>"JO"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_JO_2025H1">
+          <text>1677.62</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H1_JOK">
+        <inputEntry id="UnaryTests_2025H1_14">
+          <text>"1e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_JOK_2025H1">
+          <text>"JOK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_JOK_2025H1">
+          <text>1677.62</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H1_O">
+        <inputEntry id="UnaryTests_2025H1_15">
+          <text>"1e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_O_2025H1">
+          <text>"O"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_O_2025H1">
+          <text>1501.07</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H1_OK">
+        <inputEntry id="UnaryTests_2025H1_16">
+          <text>"1e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_OK_2025H1">
+          <text>"OK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_OK_2025H1">
+          <text>1501.07</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H1_OO">
+        <inputEntry id="UnaryTests_2025H1_17">
+          <text>"1e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_OO_2025H1">
+          <text>"OO"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_OO_2025H1">
+          <text>2053.48</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H1_OOK">
+        <inputEntry id="UnaryTests_2025H1_18">
+          <text>"1e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_OOK_2025H1">
+          <text>"OOK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_OOK_2025H1">
+          <text>2053.48</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H2_M">
+        <inputEntry id="UnaryTests_2025H2">
+          <text>"2e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_M_2025H2">
+          <text>"M"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_M_2025H2">
+          <text>1369.06</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H2_MK">
+        <inputEntry id="UnaryTests_2025H2_2">
+          <text>"2e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MK_2025H2">
+          <text>"MK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MK_2025H2">
+          <text>1369.06</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H2_MM">
+        <inputEntry id="UnaryTests_2025H2_3">
+          <text>"2e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MM_2025H2">
+          <text>"MM"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MM_2025H2">
+          <text>1955.80</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H2_MMK">
+        <inputEntry id="UnaryTests_2025H2_4">
+          <text>"2e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MMK_2025H2">
+          <text>"MMK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MMK_2025H2">
+          <text>1955.8</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H2_MO">
+        <inputEntry id="UnaryTests_2025H2_5">
+          <text>"2e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MO_2025H2">
+          <text>"MO"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MO_2025H2">
+          <text>2094.98</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H2_MOK">
+        <inputEntry id="UnaryTests_2025H2_6">
+          <text>"2e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MOK_2025H2">
+          <text>"MOK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MOK_2025H2">
+          <text>2094.98</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H2_MJ">
+        <inputEntry id="UnaryTests_2025H2_7">
+          <text>"2e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MJ_2025H2">
+          <text>"MJ"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MJ_2025H2">
+          <text>1315.88</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H2_MJK">
+        <inputEntry id="UnaryTests_2025H2_8">
+          <text>"2e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_MJK_2025H2">
+          <text>"MJK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MJK_2025H2">
+          <text>1707.04</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H2_J">
+        <inputEntry id="UnaryTests_2025H2_9">
+          <text>"2e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_J_2025H2">
+          <text>"J"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_J_2025H2">
+          <text>337.98</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H2_JK">
+        <inputEntry id="UnaryTests_2025H2_10">
+          <text>"2e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_JK_2025H2">
+          <text>"JK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_JK_2025H2">
+          <text>337.98</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H2_JJ">
+        <inputEntry id="UnaryTests_2025H2_11">
+          <text>"2e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_JJ_2025H2">
+          <text>"JJ"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_JJ_2025H2">
+          <text>675.96</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H2_JJK">
+        <inputEntry id="UnaryTests_2025H2_12">
+          <text>"2e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_JJK_2025H2">
+          <text>"JJK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_JJK_2025H2">
+          <text>1067.12</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H2_JO">
+        <inputEntry id="UnaryTests_2025H2_13">
+          <text>"2e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_JO_2025H2">
+          <text>"JO"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_JO_2025H2">
+          <text>1707.04</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H2_JOK">
+        <inputEntry id="UnaryTests_2025H2_14">
+          <text>"2e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_JOK_2025H2">
+          <text>"JOK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_JOK_2025H2">
+          <text>1707.04</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H2_O">
+        <inputEntry id="UnaryTests_2025H2_15">
+          <text>"2e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_O_2025H2">
+          <text>"O"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_O_2025H2">
+          <text>1530.21</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H2_OK">
+        <inputEntry id="UnaryTests_2025H2_16">
+          <text>"2e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_OK_2025H2">
+          <text>"OK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_OK_2025H2">
+          <text>1530.21</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H2_OO">
+        <inputEntry id="UnaryTests_2025H2_17">
+          <text>"2e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_OO_2025H2">
+          <text>"OO"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_OO_2025H2">
+          <text>2094.98</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H2_OOK">
+        <inputEntry id="UnaryTests_2025H2_18">
+          <text>"2e helft 2025"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_OOK_2025H2">
+          <text>"OOK"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_OOK_2025H2">
+          <text>2094.98</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <decision id="RONL_Bijstandsnormtype" name="RONL Bijstandsnormtype" camunda:historyTimeToLive="0">
+    <informationRequirement id="InformationRequirement_alleenstaand">
+      <requiredInput href="#InputData_aanvragerAlleenstaand" />
+    </informationRequirement>
+    <informationRequirement id="InformationRequirement_kinderen">
+      <requiredInput href="#InputData_aanvragerHeeftKinderen" />
+    </informationRequirement>
+    <informationRequirement id="InformationRequirement_leeftijdCategories">
+      <requiredInput href="#InputData_leeftijdCategories" />
+    </informationRequirement>
+    <decisionTable id="DecisionTable_bijstandsnormtype">
+      <input id="InputClause_alleenstaand" label="Aanvrager alleenstaand">
+        <inputExpression id="LiteralExpression_alleenstaand" typeRef="boolean">
+          <text>aanvragerAlleenstaand</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_kinderen" label="Aanvrager heeft kinderen">
+        <inputExpression id="LiteralExpression_kinderen" typeRef="boolean">
+          <text>aanvragerHeeftKinderen</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_aanvrager181920" label="de aanvrager is 18, 19 of 20 jaar oud">
+        <inputExpression id="LiteralExpression_aanvrager181920" typeRef="boolean">
+          <text>aanvragerIs181920</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_aanvrager21plus" label="de aanvrager is tenminste 21">
+        <inputExpression id="LiteralExpression_aanvrager21plus" typeRef="boolean">
+          <text>aanvragerIsTenminste21</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_aanvragerAOW" label="de aanvrager heeft de AOW-leeftijd bereikt">
+        <inputExpression id="LiteralExpression_aanvragerAOW" typeRef="boolean">
+          <text>aanvragerHeeftAOWLeeftijd</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_partner181920" label="de partner is 18, 19 of 20 jaar oud">
+        <inputExpression id="LiteralExpression_partner181920" typeRef="boolean">
+          <text>partnerIs181920</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_partner21plus" label="de partner is tenminste 21">
+        <inputExpression id="LiteralExpression_partner21plus" typeRef="boolean">
+          <text>partnerIsTenminste21</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_partnerAOW" label="de partner heeft de AOW-leeftijd bereikt">
+        <inputExpression id="LiteralExpression_partnerAOW" typeRef="boolean">
+          <text>partnerHeeftAOWLeeftijd</text>
+        </inputExpression>
+      </input>
+      <output id="OutputClause_bijstandsnormType" label="Bijstandsnorm type" name="bijstandsnormType" typeRef="string">
+        <outputValues id="UnaryTests_bijstandsnormTypeValues">
+          <text>"M","MK","MM","MMK","MO","MOK","MJ","MJK","J","JK","JJ","JJK","JO","JOK","O","OK","OO","OOK"</text>
+        </outputValues>
+      </output>
+      <rule id="DecisionRule_M">
+        <inputEntry id="UnaryTests_alleenstaand_true">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_kinderen_false">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager181920_false">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager21plus_true">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvragerAOW_false">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner181920_empty">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner21plus_empty">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partnerAOW_empty">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_M">
+          <text>"M"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_MK">
+        <inputEntry id="UnaryTests_alleenstaand_true2">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_kinderen_true">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager181920_false2">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager21plus_true2">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvragerAOW_false2">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner181920_empty2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner21plus_empty2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partnerAOW_empty2">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MK">
+          <text>"MK"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_MM">
+        <inputEntry id="UnaryTests_alleenstaand_false">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_kinderen_false2">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager181920_false3">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager21plus_true3">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvragerAOW_false3">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner181920_false">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner21plus_true">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partnerAOW_false">
+          <text>false</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MM">
+          <text>"MM"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_MMK">
+        <inputEntry id="UnaryTests_alleenstaand_false2">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_kinderen_true2">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager181920_false4">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager21plus_true4">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvragerAOW_false4">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner181920_false2">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner21plus_true2">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partnerAOW_false2">
+          <text>false</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MMK">
+          <text>"MMK"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_MO">
+        <inputEntry id="UnaryTests_alleenstaand_false3">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_kinderen_false3">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager181920_false5">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager21plus_true5">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvragerAOW_false5">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner181920_false3">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner21plus_true3">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partnerAOW_true">
+          <text>true</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MO">
+          <text>"MO"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_MOK">
+        <inputEntry id="UnaryTests_alleenstaand_false4">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_kinderen_true3">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager181920_false6">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager21plus_true6">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvragerAOW_false6">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner181920_false4">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner21plus_true4">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partnerAOW_true2">
+          <text>true</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MOK">
+          <text>"MOK"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_MJ">
+        <inputEntry id="UnaryTests_alleenstaand_false5">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_kinderen_false4">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager181920_false7">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager21plus_true7">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvragerAOW_false7">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner181920_true">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner21plus_false">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partnerAOW_false3">
+          <text>false</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MJ">
+          <text>"MJ"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_MJK">
+        <inputEntry id="UnaryTests_alleenstaand_false6">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_kinderen_true4">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager181920_false8">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager21plus_true8">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvragerAOW_false8">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner181920_true2">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner21plus_false2">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partnerAOW_false4">
+          <text>false</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_MJK">
+          <text>"MJK"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_J">
+        <inputEntry id="UnaryTests_alleenstaand_true3">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_kinderen_false5">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager181920_true">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager21plus_false">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvragerAOW_false9">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner181920_empty3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner21plus_empty3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partnerAOW_empty3">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_J">
+          <text>"J"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_JK">
+        <inputEntry id="UnaryTests_alleenstaand_true4">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_kinderen_true5">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager181920_true2">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager21plus_false2">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvragerAOW_false10">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner181920_empty4">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner21plus_empty4">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partnerAOW_empty4">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_JK">
+          <text>"JK"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_JJ">
+        <inputEntry id="UnaryTests_alleenstaand_false7">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_kinderen_false6">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager181920_true3">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager21plus_false3">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvragerAOW_false11">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner181920_true3">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner21plus_false3">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partnerAOW_false5">
+          <text>false</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_JJ">
+          <text>"JJ"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_JJK">
+        <inputEntry id="UnaryTests_alleenstaand_false8">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_kinderen_true6">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager181920_true4">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager21plus_false4">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvragerAOW_false12">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner181920_true4">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner21plus_false4">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partnerAOW_false6">
+          <text>false</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_JJK">
+          <text>"JJK"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_JO">
+        <inputEntry id="UnaryTests_alleenstaand_false9">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_kinderen_false7">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager181920_true5">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager21plus_false5">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvragerAOW_false13">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner181920_false5">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner21plus_true5">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partnerAOW_true3">
+          <text>true</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_JO">
+          <text>"JO"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_JOK">
+        <inputEntry id="UnaryTests_alleenstaand_false10">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_kinderen_true7">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager181920_true6">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager21plus_false6">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvragerAOW_false14">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner181920_false6">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner21plus_true6">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partnerAOW_true4">
+          <text>true</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_JOK">
+          <text>"JOK"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_O">
+        <inputEntry id="UnaryTests_alleenstaand_true5">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_kinderen_false8">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager181920_false9">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager21plus_true9">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvragerAOW_true">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner181920_empty5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner21plus_empty5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partnerAOW_empty5">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_O">
+          <text>"O"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_OK">
+        <inputEntry id="UnaryTests_alleenstaand_true6">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_kinderen_true8">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager181920_false10">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager21plus_true10">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvragerAOW_true2">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner181920_empty6">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner21plus_empty6">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partnerAOW_empty6">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_OK">
+          <text>"OK"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_OO">
+        <inputEntry id="UnaryTests_alleenstaand_false11">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_kinderen_false9">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager181920_false11">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager21plus_true11">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvragerAOW_true3">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner181920_false7">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner21plus_true7">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partnerAOW_true5">
+          <text>true</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_OO">
+          <text>"OO"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_OOK">
+        <inputEntry id="UnaryTests_alleenstaand_false12">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_kinderen_true9">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager181920_false12">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvrager21plus_true12">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_aanvragerAOW_true4">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner181920_false8">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partner21plus_true8">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_partnerAOW_true6">
+          <text>true</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_OOK">
+          <text>"OOK"</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <decision id="RONL_Bijstandsnormtermijn" name="RONL Bijstandsnormtermijn" camunda:historyTimeToLive="0">
+    <informationRequirement id="InformationRequirement_dag">
+      <requiredInput href="#InputData_dagVanAanvraag" />
+    </informationRequirement>
+    <decisionTable id="DecisionTable_termijn">
+      <input id="InputClause_dag" label="dag van aanvraag">
+        <inputExpression id="LiteralExpression_dag" typeRef="string">
+          <text>dagVanAanvraag</text>
+        </inputExpression>
+      </input>
+      <output id="OutputClause_termijn" label="Termijn" name="bijstandsnormTermijn" typeRef="string">
+        <outputValues id="UnaryTests_termijnOutputValues">
+          <text>"2e helft 2024","1e helft 2025","2e helft 2025"</text>
+        </outputValues>
+      </output>
+      <rule id="DecisionRule_2024H2">
+        <inputEntry id="UnaryTests_2024H2_termijn">
+          <text>date("2024-07-01") &lt;= date(dagVanAanvraag) and date(dagVanAanvraag) &lt;= date("2024-12-31")</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_2024H2_termijn">
+          <text>"2e helft 2024"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H1">
+        <inputEntry id="UnaryTests_2025H1_termijn">
+          <text>date("2025-01-01") &lt;= date(dagVanAanvraag) and date(dagVanAanvraag) &lt;= date("2025-06-30")</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_2025H1_termijn">
+          <text>"1e helft 2025"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2025H2">
+        <inputEntry id="UnaryTests_2025H2_termijn">
+          <text>date("2025-07-01") &lt;= date(dagVanAanvraag) and date(dagVanAanvraag) &lt;= date("2025-12-31")</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_2025H2_termijn">
+          <text>"2e helft 2025"</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <inputData id="InputData_dagVanAanvraag" name="dagVanAanvraag" />
+  <inputData id="InputData_aanvragerAlleenstaand" name="aanvragerAlleenstaand" />
+  <inputData id="InputData_aanvragerHeeftKinderen" name="aanvragerHeeftKinderen" />
+  <inputData id="InputData_leeftijdCategories" name="leeftijdCategories" />
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DMNDiagram_1g6kpu6">
+      <dmndi:DMNShape id="DMNShape_1734jqg" dmnElementRef="RONL_BijstandsnormInformatie">
+        <dc:Bounds height="80" width="180" x="190" y="110" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_0ehkmow" dmnElementRef="RONL_BijstandsnormBedragen">
+        <dc:Bounds height="80" width="180" x="190" y="240" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_0kyqy4q" dmnElementRef="RONL_Bijstandsnormtype">
+        <dc:Bounds height="80" width="180" x="190" y="360" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_1oz3evo" dmnElementRef="RONL_Bijstandsnormtermijn">
+        <dc:Bounds height="80" width="180" x="190" y="490" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

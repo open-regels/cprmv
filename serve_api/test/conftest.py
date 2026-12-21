@@ -12,7 +12,7 @@ from .sources import RecordedSources
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 # The method modules that call urlopen; they are imported as top-level modules.
-URLOPEN_MODULES = ("core_web", "eli", "frbr_sru")
+URLOPEN_MODULES = ("core_web", "eli", "frbr_sru", "operaton")
 # The method modules that read today's date.
 DATE_MODULES = ("frbr_sru", "juriconnect", "PublicationMethod")
 

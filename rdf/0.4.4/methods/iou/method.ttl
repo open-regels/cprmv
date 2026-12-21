@@ -26,5 +26,6 @@ cprmvmethods:iou-operaton a cprmvmethods:operaton;
     cprmv:id "iou-operaton"@nl;
     cprmv:label "Operaton as repository in an IOU environment";
     cprmv:comment "zie open-regels.nl"@nl;
+    cprmv-serve:key-id-format "DMN1.3_{key}_{date}_{index}";
     cprmv-serve:publication-id-format "DMN1.3_{deploymentid}R{resourceid}_{date}_{index}";
     cprmv-serve:normalized-id-format "DMN1.3_{rulesetid}_{date}_{index}".
