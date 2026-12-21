@@ -1,6 +1,7 @@
 """/organisations: the organisation registers, read through their method modules (#80)."""
 import sys
 from datetime import date
+from pathlib import Path
 from urllib.parse import quote
 
 import pytest
@@ -17,6 +18,7 @@ from ...src.utils.registers import CV, check_filters, find_page, select_register
 from .test_shacl_output import SHAPES, VOCABULARY
 
 client = TestClient(app)
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
 UTRECHT = "https://identifier.overheid.nl/tooi/id/gemeente/gm0344"
 # Merged into Haarlemmermeer: its TOOI end date is 2018-12-31.
@@ -292,3 +294,70 @@ def test_own_filters_need_exactly_one_register_that_declares_them():
 def test_which_ids_name_their_node_in_rdf(value, absolute):
     from ...src.utils.registers import is_absolute_iri
     assert is_absolute_iri(value) is absolute
+
+
+# One organisation as CPOV (#80, the CPSV editor's request).
+
+def one_organisation(**params):
+    text = organisations(id=UTRECHT, format="turtle", **params).text
+    return Graph().parse(data=text, format="turtle", publicID="https://cprmv.example/")
+
+
+def test_one_organisation_has_its_homepage_contact_point_and_jurisdiction():
+    from rdflib.namespace import DCTERMS, FOAF
+    graph = one_organisation()
+    org = URIRef(UTRECHT)
+    assert graph.value(org, FOAF.homepage) == URIRef("https://www.utrecht.nl")
+    assert graph.value(org, DCTERMS.spatial) == URIRef("http://publications.europa.eu/resource/authority/country/NLD")
+    point = graph.value(org, CV.contactPoint)
+    assert (point, RDF.type, CV.ContactPoint) in graph
+    assert str(graph.value(point, CV.email)) == "Gemeente@utrecht.nl"
+    assert str(graph.value(point, CV.telephone)) == "(014) 030"
+    # Utrecht's only contact form is the Omgevingsloket's, not a general one.
+    assert graph.value(point, CV.contactPage) is None
+
+
+def test_one_organisation_in_cpov_conforms_to_the_shapes_on_its_own():
+    conforms, _, text = validate(one_organisation(), shacl_graph=SHAPES, ont_graph=VOCABULARY, inference="both")
+    assert conforms, text[:3000]
+
+
+def test_a_list_is_not_described_beyond_its_entries(sources):
+    graph = Graph().parse(data=organisations(q="utrecht", format="turtle").text, format="turtle",
+                          publicID="https://cprmv.example/")
+    assert (None, CV.contactPoint, None) not in graph
+    assert not any(r.url.endswith("/contact") for r in sources.requests)
+
+
+def test_an_organisation_without_a_contact_record_has_only_its_jurisdiction(answers):
+    from rdflib.namespace import DCTERMS, FOAF
+    base = "https://api-organisaties.overheid.nl/v1/overheidsorganisaties"
+    contact = f"{base}/{quote(UTRECHT, safe='')}/contact"
+    answers({
+        ("GET", base): (FIXTURES / "roo/catalogue.body.json").read_bytes(),
+        ("GET", sys.modules["roo"].TOOI_DATES_URL): (FIXTURES / "roo/tooi-dates.body.json").read_bytes(),
+        ("GET", contact): {"error": "HTTPError", "status": 404, "reason": "Not Found"},
+    })
+    graph = one_organisation()
+    org = URIRef(UTRECHT)
+    assert graph.value(org, FOAF.homepage) is None and graph.value(org, CV.contactPoint) is None
+    assert graph.value(org, DCTERMS.spatial) is not None
+
+
+def test_a_contact_record_that_cannot_be_read_is_a_bad_gateway(answers):
+    base = "https://api-organisaties.overheid.nl/v1/overheidsorganisaties"
+    answers({
+        ("GET", base): (FIXTURES / "roo/catalogue.body.json").read_bytes(),
+        ("GET", sys.modules["roo"].TOOI_DATES_URL): (FIXTURES / "roo/tooi-dates.body.json").read_bytes(),
+        ("GET", f"{base}/{quote(UTRECHT, safe='')}/contact"): {"error": "HTTPError", "status": 500, "reason": "Error"},
+    })
+    assert organisations(id=UTRECHT, format="turtle").status_code == 502
+
+
+@pytest.mark.parametrize("items, first, value", [
+    ([{"label": "Omgevingsloket", "url": "a"}], False, None),
+    ([{"label": "Omgevingsloket", "url": "a"}], True, "a"),
+    ([{"label": "x", "url": "a"}, {"label": "Algemeen", "url": "b"}], False, "b"),
+    (None, True, None)])
+def test_the_general_contact_detail(items, first, value):
+    assert sys.modules["roo"].general(items, "url", first=first) == value

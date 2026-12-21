@@ -347,6 +347,8 @@ def organisations(
 
     cprmv-json gives total, page, page_size, links to the first, previous, next and last page, and the items.
     The RDF formats give a hydra:Collection of one cprmv:OrganisationCatalog per register, with the same links.
+    For one organisation (id=) the RDF formats describe it as CPOV (cv:PublicOrganisation), with what its register
+    knows beyond the generic fields: for ROO, its homepage, contact point and jurisdiction.
     """
     return answer_catalogue(request, CPRMV.OrganisationRegister, ORGANISATION_FILTERS, register, page, page_size,
                             format, CPRMV.OrganisationCatalog, CV.PublicOrganisation)
@@ -400,7 +402,8 @@ def answer_catalogue(request, kind, generic, register, page, page_size, format, 
             result = json.dumps(catalogue_json(entries, total, skipped, asked, links), indent=4, ensure_ascii=False)
         elif format in RDF_FORMATS:
             result = catalogue_rdf(entries, total, asked, links, registers, filters["valid_on"],
-                                   catalog_class, member_class, describe_methods_of).serialize(format=format)
+                                   catalog_class, member_class, describe_methods_of,
+                                   one="id" in filters).serialize(format=format)
         else:
             raise BadRequest(f"Unsupported format {format!r}: use cprmv-json or one of {', '.join(RDF_FORMATS)}.")
     except Exception as e:

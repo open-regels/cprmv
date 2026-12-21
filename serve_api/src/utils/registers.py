@@ -118,16 +118,18 @@ def catalogue_json(entries, total, skipped, page, links):
     return body
 
 
-def catalogue_rdf(entries, total, page, links, registers, valid_on, catalog_class, member_class, describe_methods):
+def catalogue_rdf(entries, total, page, links, registers, valid_on, catalog_class, member_class, describe_methods,
+                  one=False):
     """The page as RDF: one catalog rule set per register on it, in a Hydra collection.
 
     Each catalog is a cprmv:OrganisationCatalog (or ServiceCatalog), a RuleSet whose
     rules are the register's entries on this page: each entry is the organisation or
     service itself, by its IRI (a node of its own when its id is no absolute IRI), also
-    typed cprmv:Rule. A service names its organisation
-    as cv:hasCompetentAuthority (CPSV-AP 3, as decided on #80), and its rule sets with
-    rdfs:seeAlso. describe_methods(graph) adds the description of the register methods,
-    as /rules does, so the page validates on its own.
+    typed cprmv:Rule. A service names its organisation as cv:hasCompetentAuthority
+    (CPSV-AP 3, as decided on #80), and its rule sets with rdfs:seeAlso.
+    describe_methods(graph) adds the description of the register methods, as /rules
+    does, so the page validates on its own. With one (a request for one entry, by id),
+    each register adds what more it knows of its entry (Register.describe).
     """
     g = Graph()
     g.bind("hydra", HYDRA)
@@ -175,6 +177,8 @@ def catalogue_rdf(entries, total, page, links, registers, valid_on, catalog_clas
                 g.add((member, CV.hasCompetentAuthority, URIRef(e["organisation"])))
             for ruleset in e.get("rulesets") or ():
                 g.add((member, RDFS.seeAlso, URIRef("/rules/" + quote(ruleset, safe=""))))
+            if one:
+                methods[register_id].describe(e, g, member)
         head = BNode()
         Collection(g, head, members)
         g.add((catalog, CPRMV.hasPart, head))
