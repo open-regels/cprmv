@@ -97,10 +97,14 @@ def test_a_source_error_is_reported(today):
     assert "HTTP Error 301" in body["error"]
 
 
-@pytest.mark.xfail(strict=True, reason="#67: every error answers 200")
-@pytest.mark.parametrize("path", ["UNKNOWN_ID_1234", "BWBR9999999_2025-07-01_0", f"{BWB}, Artikel 999"])
-def test_an_error_is_not_answered_with_200(today, path):
-    assert rules(path).status_code >= 400
+@pytest.mark.parametrize("path, status", [
+    ("UNKNOWN_ID_1234", 404),
+    ("BWBR9999999_2025-07-01_0", 502),
+    (f"{BWB}, Artikel 999", 404),
+])
+def test_an_error_is_answered_with_its_status(today, path, status):
+    # #67: an unknown id or rule path is 404; a source that answers with an error is 502.
+    assert rules(path).status_code == status
 
 
 def test_the_api_key_is_passed_on_and_not_returned(today, sources):

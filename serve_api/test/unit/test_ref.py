@@ -114,7 +114,7 @@ def test_ref_redirects_to_a_cellar_item(monkeypatch):
 def test_ref_refuses_to_redirect_elsewhere(monkeypatch, target):
     monkeypatch.setattr(serve_module, "detect_cprmv_serve_reference_method_and_transform", lambda reference: target)
     response = get_ref("anything")
-    assert response.status_code == 200
+    assert response.status_code == 404  # #67: refused, and not with 200
     assert "location" not in response.headers
     assert response.json() == {"error": "not a valid or supported reference..."}
 
@@ -122,5 +122,11 @@ def test_ref_refuses_to_redirect_elsewhere(monkeypatch, target):
 def test_ref_refuses_a_cellar_answer_pointing_elsewhere(monkeypatch):
     cellar_answering(monkeypatch, "https://evil.example/phish")
     response = get_ref(ELI)
-    assert response.status_code == 200
+    assert response.status_code == 404  # #67: refused, and not with 200
     assert "location" not in response.headers
+
+
+def test_an_unsupported_reference_is_404():
+    response = get_ref("not-a-reference")
+    assert response.status_code == 404
+    assert response.json() == {"error": "not a valid or supported reference..."}

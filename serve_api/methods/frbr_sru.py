@@ -1,4 +1,5 @@
 from datetime import datetime
+from utils.errors import SourceFailed
 from core_web import core_web
 import ciso8601
 import shutil
@@ -65,7 +66,7 @@ class frbr_sru(core_web):
                     xml = etree.parse(open(tmp_file.name))
                 except Exception as e:
                     print('Exception parsing sru response: '+str(e))
-                    raise Exception(f"error parsing retrieved publication versioning information.")
+                    raise SourceFailed(f"error parsing retrieved publication versioning information.")
                 print("succesfull parse of sru response")
                 try:
                     found_date = 'unknown'
@@ -94,7 +95,7 @@ class frbr_sru(core_web):
                     print('Processed SRU response. valid-from date and index found')
                 except Exception as e:
                     print("Exception processing SRU response: "+str(e))
-                    raise Exception(f'error processing retrieved publication versioning information..'+str(e))
+                    raise SourceFailed(f'error processing retrieved publication versioning information..'+str(e))
                 print(f"latest version found: {found_date}_{found_index}")
                 os.remove(tmp_file.name)
                 return {"date" : found_date, "index" : found_index}

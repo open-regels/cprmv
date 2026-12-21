@@ -1,10 +1,11 @@
 """/raw/{rule_id_path}: the publication as the source published it."""
+import sys
 from urllib.parse import quote
 
 import pytest
 from fastapi.testclient import TestClient
 
-from ...src.serve import app
+from ...src.serve import app, get_raw_publication
 
 client = TestClient(app)
 
@@ -51,7 +52,16 @@ def test_the_api_key_is_passed_on_and_not_returned(today, sources):
     assert value not in str(response.headers)
 
 
-@pytest.mark.xfail(strict=True, reason="#67: every error answers 200")
-@pytest.mark.parametrize("path", ["UNKNOWN_ID_1234", "BWBR9999999_2025-07-01_0"])
-def test_an_error_is_not_answered_with_200(today, path):
-    assert raw(path).status_code >= 400
+@pytest.mark.parametrize("path, status", [("UNKNOWN_ID_1234", 404), ("BWBR9999999_2025-07-01_0", 502)])
+def test_an_error_is_answered_with_its_status(today, path, status):
+    # #67: an unknown id is 404; a source that answers with an error is 502.
+    assert raw(path).status_code == status
+
+
+def test_a_method_without_a_raw_publication_is_404(today, monkeypatch):
+    # #67: the base PublicationMethod has no raw publication and returns "",
+    # which /raw answered with 200 and an empty body.
+    monkeypatch.setattr(sys.modules[get_raw_publication.__module__], "fetch_rule_set", lambda publication: "")
+    response = raw("BWBR0015703_2025-07-01_0")
+    assert response.status_code == 404
+    assert "no raw publication" in response.json()["error retrieving raw Rule Set publication"]

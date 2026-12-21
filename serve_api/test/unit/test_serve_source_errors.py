@@ -1,7 +1,7 @@
 """Review Focus 2 at the routes: a source that fails, and what /rules and /raw answer.
 
 Each failure is the one source request a dated BWB rule set makes. The API reports
-the failure in the body; that it does so with status 200 is #67.
+the failure in the body, and with a status that says what failed (#67).
 """
 from urllib.parse import quote
 
@@ -16,9 +16,9 @@ BWB = "BWBR0015703_2025-07-01_0"
 URL = ("https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0015703/2025-07-01_0/xml/"
        "BWBR0015703_2025-07-01_0.xml")
 FAILURES = {
-    "500": ({"error": "HTTPError", "status": 500, "reason": "Internal Server Error"}, "HTTP Error 500"),
-    "refused": ({"error": "URLError", "reason": "connection refused"}, "connection refused"),
-    "timeout": ({"error": "timeout", "reason": "timed out"}, "timed out"),
+    "500": ({"error": "HTTPError", "status": 500, "reason": "Internal Server Error"}, "HTTP Error 500", 502),
+    "refused": ({"error": "URLError", "reason": "connection refused"}, "connection refused", 502),
+    "timeout": ({"error": "timeout", "reason": "timed out"}, "timed out", 504),
 }
 ROUTES = {
     "rules": ("/rules/{}", "error"),
@@ -33,15 +33,15 @@ def get(route):
 @pytest.mark.parametrize("route", ROUTES)
 @pytest.mark.parametrize("failure", FAILURES)
 def test_a_failing_source_is_reported(today, answers, route, failure):
-    answer, message = FAILURES[failure]
+    answer, message, _ = FAILURES[failure]
     answers({URL: answer})
     body = get(route).json()
     assert message in body[ROUTES[route][1]]
 
 
-@pytest.mark.xfail(strict=True, reason="#67: every error answers 200")
 @pytest.mark.parametrize("route", ROUTES)
 @pytest.mark.parametrize("failure", FAILURES)
-def test_a_failing_source_is_not_answered_with_200(today, answers, route, failure):
-    answers({URL: FAILURES[failure][0]})
-    assert get(route).status_code >= 400
+def test_a_failing_source_is_answered_with_its_status(today, answers, route, failure):
+    answer, _, status = FAILURES[failure]
+    answers({URL: answer})
+    assert get(route).status_code == status

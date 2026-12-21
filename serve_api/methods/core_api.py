@@ -1,4 +1,5 @@
 from core_web import core_web
+from utils.errors import MissingApiKey
 from utils.constants import COREAPI
 from rdflib.namespace import RDF
 
@@ -38,6 +39,8 @@ class core_api(core_web):
 
         for header in self.headers.keys():
             if header == 'x-api-key' and self.headers[header] == 'pass_on_from_request':
+                if header not in incoming:
+                    raise MissingApiKey("This method needs an x-api-key header, which it passes on to the source.")
                 req.add_header(header, incoming[header])
             else:
                 req.add_header(header, self.headers[header])
