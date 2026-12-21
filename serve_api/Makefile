@@ -7,6 +7,8 @@ install:
 # The API's version, [project] version in pyproject.toml (the one place it is written).
 VERSION := $(shell python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
 
+# Phony: serve_api/methods/ is a folder, so make would otherwise call the target up to date.
+.PHONY: methods
 methods:
 	cp ../rdf/$(VERSION)/cprmv.ttl ./data/
 	cp ../rdf/$(VERSION)/cprmvmethods.ttl ./data/
