@@ -20,6 +20,7 @@ Expected by 31 December 2026:
 - **Improvement of Operaton method to reference rulesets by their decision key, instead of references that contain two long ids that can not easily be found** (#81)
 - **/methods?method_name answers with the method again** (#75)
 - **Errors are answered with an HTTP status that says what went wrong (404, 401, 502, 504) instead of 200** (#67)
+- **A rule set id with a version part the method does not support (such as a second date) is refused, instead of another version being served under the requested id** (#87)
 - **Small fixes from the review of 0.4.4: an unsupported format answered with 200, the method file order, a default argument computed at import** (#64, #66)
 
 Expected by 31 January 2027:
@@ -38,6 +39,7 @@ Expected by 31 January 2027:
 - **Add support of more methods like Catala, RegelSpraak, OpenFisca, LegiFrance, MC/DC**
 - **Support for automatically determining :isBasedOn relations using ref2link**
 - **Support for utilizing :isBasedOn relations within references in the /rules endpoint. It should be possible to refer to all rulesets based on a given ruleset and vice versa**
+- **Support for a zichtdatum (date of sight): the rule set valid on a given date as it was known on a second date, for BWB first and for other methods where their sources allow it; juriconnect references with z use it** (#85)
 - **The MCP tool for /ref works for juriconnect and ELI references** (#79)
 - **The remaining findings from documenting v0.4.3** (#2)
 - **Housekeeping of dependencies and CI: unused dependencies, a Semgrep scan that survives a fork pull request, uv instead of pip-tools to be decided** (#4, #48, #55)
