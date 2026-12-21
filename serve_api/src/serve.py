@@ -10,6 +10,7 @@ from typing import Union
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
 from fastapi.responses import PlainTextResponse
+from fastapi.responses import JSONResponse
 from fastapi.responses import FileResponse
 from parse import parse, search, with_pattern, Result, Match
 from urllib.parse import urlsplit
@@ -40,6 +41,7 @@ from .utils.method_kinds import (
     describe_method_kinds, named_method_kinds, unmatched_method_kinds,
 )
 from .utils.instance import mark_supported, read_overlay, supported_methods
+from .utils.errors import ApiError, NotFound, SourceFailed, http_status_of
 
 type Definition = dict[str, Union[str, dict]]
 
@@ -189,28 +191,33 @@ app.mount("/respec", StaticFiles(directory="respec", html=True, follow_symlink=T
 # /<version>/methods/<name> answers for the current version and for every
 # released version in FROZEN_METHODS, each from its own definitions. Any other
 # version, or a name whose IRI does not occur in that version's knowledge, is 404.
+METHOD_FORMATS = ["json-ld", "xml", "turtle", "ttl", "n3", "turtle2"]
+
 @app.get("/methods")
 @app.get("/{version}/methods/{method_name}")
 def methods(version: str | None = None, method_name: str | None = None, format: str = "json-ld"):
-    if format in ["json-ld", "xml", "turtle", "ttl", "n3", "turtle2"]:
-        # /methods has no version in its path and serves the current version (#75).
-        version = VERSION if version is None else version
-        if version == VERSION:
-            kg = app.cprmvsettings["CPRMVMETHODS_KG"]
-        elif version in FROZEN_METHODS:
-            kg = FROZEN_METHODS[version]
-        else:
-            raise HTTPException(status_code=404, detail=f"version {version} is not served")
-        if method_name is not None:
-            serve_ns, methods_ns = method_namespaces(version)
-            iri = serve_ns[method_name] if method_name.startswith('core') else methods_ns[method_name]
-            if (iri, None, None) not in kg and (None, None, iri) not in kg:
-                raise HTTPException(status_code=404, detail=f"no method {method_name} in version {version}")
-            m = kg.value(predicate=RDF.type, object=iri)
-            g = iterative_cbd(kg, m)
-        else:
-            g = kg
-        return PlainTextResponse(g.serialize(format=format))
+    # An unsupported format is refused before anything else, also for a version
+    # that is not served (#67, #64). It answered 200 null before.
+    if format not in METHOD_FORMATS:
+        raise HTTPException(status_code=400, detail=f"format {format} is not supported; use one of {', '.join(METHOD_FORMATS)}")
+    # /methods has no version in its path and serves the current version (#75).
+    version = VERSION if version is None else version
+    if version == VERSION:
+        kg = app.cprmvsettings["CPRMVMETHODS_KG"]
+    elif version in FROZEN_METHODS:
+        kg = FROZEN_METHODS[version]
+    else:
+        raise HTTPException(status_code=404, detail=f"version {version} is not served")
+    if method_name is not None:
+        serve_ns, methods_ns = method_namespaces(version)
+        iri = serve_ns[method_name] if method_name.startswith('core') else methods_ns[method_name]
+        if (iri, None, None) not in kg and (None, None, iri) not in kg:
+            raise HTTPException(status_code=404, detail=f"no method {method_name} in version {version}")
+        m = kg.value(predicate=RDF.type, object=iri)
+        g = iterative_cbd(kg, m)
+    else:
+        g = kg
+    return PlainTextResponse(g.serialize(format=format))
 
 @app.get("/rules/{rule_id_path}")
 def rules(
@@ -245,7 +252,10 @@ def rules(
         headers = dict(app.current_request_headers.get())
         headers['x-api-key'] = api_key
         app.current_request_headers.set(headers)
-    return PlainTextResponse(get_rules(rule_id_path, path_delimiter, format, unformat))
+    try:
+        return PlainTextResponse(get_rules(rule_id_path, path_delimiter, format, unformat))
+    except ApiError as e:
+        return PlainTextResponse(str(e), status_code=e.http_status)
 
 @app.get("/raw/{rule_id_path}")
 def rules(
@@ -274,7 +284,10 @@ def rules(
         headers = dict(app.current_request_headers.get())
         headers['x-api-key'] = api_key
         app.current_request_headers.set(headers)
-    pubfile, friendlyname = get_raw_publication(rule_id_path, path_delimiter)
+    try:
+        pubfile, friendlyname = get_raw_publication(rule_id_path, path_delimiter)
+    except ApiError as e:
+        return PlainTextResponse(str(e), status_code=e.http_status)
     if os.path.isfile(pubfile):
         return FileResponse(
             path=pubfile,
@@ -326,7 +339,8 @@ def ref(
         # reference cannot send the caller to another site.
         # nosemgrep: python.fastapi.web.tainted-redirect-fastapi.tainted-redirect-fastapi
         return RedirectResponse(url=redirect_url)
-    return {"error": "not a valid or supported reference..."}
+    # An unsupported reference, or one whose target is not allowed, is 404 (#67).
+    return JSONResponse({"error": "not a valid or supported reference..."}, status_code=404)
 
 # hosts /ref may redirect to besides this API itself: EU CELLAR, where the ELI
 # reference method finds the publications
@@ -548,12 +562,16 @@ def get_raw_publication(
         publication = detect_publication(rulesetid)
         if publication is not None:
             pubfile = fetch_rule_set(publication)
+            if pubfile == "":
+                # A method without a raw publication of its own answered 200 with an empty body (#67).
+                raise NotFound("This method has no raw publication to retrieve.")
             if pubfile is not None:
                 return pubfile, rulesetid
-            raise Exception("An error occurred, either the publication does not exist or could not be retrieved...")
-        raise Exception("The reference to the Rule Set publication is not a valid reference...")
+            raise SourceFailed("An error occurred, either the publication does not exist or could not be retrieved...")
+        raise NotFound("The reference to the Rule Set publication is not a valid reference...")
     except Exception as e:
-        return json.dumps({"error retrieving raw Rule Set publication": str(e)}), ""
+        # The body stays as it was; the status says what went wrong (#67).
+        raise ApiError(json.dumps({"error retrieving raw Rule Set publication": str(e)}), http_status_of(e)) from e
 
 def get_rules(
     rule_id_path="",
@@ -577,15 +595,16 @@ def get_rules(
             print(f"replacing {rulesetid} with {publication[CPRMVSERVE['id_parts']]['cprmvid']} in {rule_id_path}")
             rule_id_path = rule_id_path.replace(rulesetid, publication[CPRMVSERVE["id_parts"]]['cprmvid']) # the actual latest rulesetid might have been searched and found
         else:
-            raise Exception(
+            raise NotFound(
                 "No supported publication repository use identifiers with the format of the given Ruleset Id."
             )
     except Exception as e:
-        return json.dumps({"error": str(e)})
+        # The body stays as it was; the status says what went wrong (#67).
+        raise ApiError(json.dumps({"error": str(e)}), http_status_of(e)) from e
     print(f"processing starts at first rule in path {rule_id_path}")
     r = get_first_rule_by_id_path(g, rule_id_path, path_delimiter)
     if r is None:
-        return "No rules found for given path..."
+        raise NotFound("No rules found for given path...")
     r2 = g.value(r, CPRMV.hasPart)
     r2 = g.value(r2, RDF.first)
     r2id = g.value(r2, CPRMV.id)

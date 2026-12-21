@@ -9,6 +9,7 @@ from ...src.utils.constants import VERSION
 from ...src.serve import detect_publication
 from ...src.serve import load_rule_set
 from ...src.serve import get_rules
+from ...src.utils.errors import ApiError
 from ...src.serve import detect_cprmv_serve_reference_method_and_transform
 from rdflib import Literal
 from urllib.parse import quote as urlquote
@@ -101,5 +102,7 @@ def test_detect_publication_unknown_identifier():
 
 
 def test_detect_cprmv_serve_unknown_method():
-    result = get_rules("UNKNOWN")
-    assert result == '{"error": "No supported publication repository use identifiers with the format of the given Ruleset Id."}'
+    with pytest.raises(ApiError) as raised:
+        get_rules("UNKNOWN")
+    assert raised.value.http_status == 404
+    assert str(raised.value) == '{"error": "No supported publication repository use identifiers with the format of the given Ruleset Id."}'

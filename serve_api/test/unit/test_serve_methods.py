@@ -67,6 +67,12 @@ def test_an_unknown_method_is_404():
     assert client.get(f"/{VERSION}/methods/nonexistent").status_code == 404
 
 
-@pytest.mark.xfail(strict=True, reason="#64: an unknown format answers 200 null")
-def test_an_unknown_format_is_an_error():
-    assert client.get("/methods", params={"format": "bogus"}).status_code >= 400
+def test_an_unknown_format_is_400():
+    # #67, #64: it answered 200 null before.
+    response = client.get("/methods", params={"format": "bogus"})
+    assert response.status_code == 400
+    assert "format bogus is not supported" in response.json()["detail"]
+
+
+def test_an_unknown_format_is_400_also_for_a_version_not_served():
+    assert client.get("/9.9.9/methods/bwb", params={"format": "bogus"}).status_code == 400
