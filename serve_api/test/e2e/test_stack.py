@@ -56,6 +56,15 @@ def test_organisations_through_the_register_modules(stack):
     assert 'rel="next"' in response.headers["link"]
 
 
+def test_services_of_an_organisation_with_the_caller_s_key(stack):
+    # #80: the DSO service register, through the organisation register it utilizes.
+    response = stack.get("/services", headers={"x-api-key": "e2e-key"}, params={
+        "organisation": "https://identifier.overheid.nl/tooi/id/gemeente/gm0344", "valid_on": "2026-12-21", "q": "dakkapel"})
+    assert response.status_code == 200
+    (service,) = response.json()["items"]
+    assert service["rulesets"] == ["DSO_40346_2026-12-21_1"]
+
+
 def test_a_rule_set_is_paged(stack):
     response = rules(stack, "BWBR0015703_2025-07-01_0", page=2, page_size=3)
     assert response.status_code == 200

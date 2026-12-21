@@ -9,7 +9,7 @@ and its entry in serve_api/test/fixtures/index.json, which serve_api/test/source
 answers from. An HTTP error is recorded as an error fixture. Re-recording is a
 deliberate change: the diff shows what the source now answers.
 
-DSO needs a key: DSO_API_KEY=... python scripts/record-fixtures.py dso. It is sent
+DSO needs a key: DSO_API_KEY=... python scripts/record-fixtures.py dso (and dso-services). It is sent
 only as the x-api-key header. No request header is ever written to disk, so the key
 reaches no fixture; check with `git grep` before committing all the same.
 
@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "serve_api" / "test" / "fixtures"
 REQUESTS = FIXTURES / "requests.json"
-KEYED = {"dso": "DSO_API_KEY"}
+KEYED = {"dso": "DSO_API_KEY", "dso-services": "DSO_API_KEY"}
 EXTENSIONS = {"application/xml": ".xml", "text/xml": ".xml", "application/json": ".json", "application/hal+json": ".json", "application/sparql-results+json": ".json",
               "application/ld+json": ".jsonld", "text/turtle": ".ttl", "text/html": ".html"}
 

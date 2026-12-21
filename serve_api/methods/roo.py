@@ -38,6 +38,29 @@ class roo(OrganisationRegister, core_api, core_json):
         g.add((svc, CPSV["hasChannel"],  channel))
         return svc
 
+    # ROO's identifiers of an organisation (oin, uri, organisatiecode, ...), by one of them.
+    def identifiers_by(self, key, value):
+        publication = self.interpret_publication_id(f"ROO.{key}={value}")
+        if publication is None:
+            return {}
+        raw = self.get_raw_publication(publication)
+        with open(raw) as f:
+            record = json.load(f)
+        return record if isinstance(record, dict) else {}
+
+    # A TOOI URI names an organisation by its code, the last part of the URI, which ROO
+    # looks up (#80).
+    def identifier_of(self, organisation_iri, scheme):
+        if not organisation_iri.startswith("https://identifier.overheid.nl/tooi/id/"):
+            return None
+        value = self.identifiers_by("organisatiecode", organisation_iri.rsplit("/", 1)[-1]).get(scheme)
+        return str(value) if value else None
+
+    def organisation_with(self, scheme, value):
+        uri = self.identifiers_by(scheme, value).get("uri")
+        return str(uri) if uri else None
+
+
 class roo_uri(roo):
     pass
 
