@@ -4,6 +4,7 @@
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 @prefix core-api: <https://cprmv.open-regels.nl/0.4.4/methods/core-api#> .
 @prefix dct: <http://purl.org/dc/terms/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 
 cprmvmethods:register-overheids-organisaties a cprmvmethods:module;
     cprmv:id "register-overheids-organisaties"@nl;
@@ -60,6 +61,14 @@ cprmvmethods:roo-catalogus a cprmv:RuleMethod;
     cprmv-serve:publication-id-format "ROO_{date}_{index}";
     cprmv-serve:normalized-id-format "ROO_{date}_{index}";
     cprmv-serve:repository-publication-location-format "https://api-organisaties.overheid.nl/v1/overheidsorganisaties";
+    # Filters /organisations accepts when this register is asked for by name (#80).
+    cprmv-serve:filter [
+        cprmv-serve:name "type";
+        skos:definition "The kind of organisation: a TOOI class, by its short name (Gemeente) or its URI."@en
+    ], [
+        cprmv-serve:name "code";
+        skos:definition "An organisation code, such as gm0344 or pv24: the last part of the organisation's TOOI URI."@en
+    ];
     core-api:api-base-url <https://api-organisaties.overheid.nl/v1/>;
     core-api:api-headers (
         ("Accept" "application/json")

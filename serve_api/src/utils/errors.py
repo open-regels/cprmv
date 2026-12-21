@@ -33,6 +33,21 @@ class BadRequest(ApiError):
     http_status = 400
 
 
+class CannotAnswer(BadRequest):
+    """A register cannot answer this request, for the reason given (#80).
+
+    /organisations and /services leave such a register out of an aggregated answer,
+    naming it and the reason, and answer 400 when it was the register asked for.
+    Recognised by is_cannot_answer, like the status: the class can exist twice.
+    """
+
+    cannot_answer = True
+
+
+def is_cannot_answer(error: BaseException) -> bool:
+    return getattr(error, "cannot_answer", False) is True
+
+
 class NotFound(ApiError):
     http_status = 404
 
