@@ -187,10 +187,13 @@ app.mount("/respec", StaticFiles(directory="respec", html=True, follow_symlink=T
 
 # endpoint for retrieving all information on CPRMV Methods and CPRMV itself
 # which can be combined with information retrieved through the /rules endpoint
-# also, a method name can be given (as defined in wither cprmvmethods or cprmv-serve namespaces) to get only the RDF knowledge for that given method
+# also, a method name can be given to get only the specification of that method: what
+# the knowledge says about its IRI. The name is the last part of the IRI in the
+# cprmvmethods or cprmv-serve namespace (bwb, core-api) or the method's cprmv:id
+# (RegelSpraak, core.api) (#64).
 # /<version>/methods/<name> answers for the current version and for every
 # released version in FROZEN_METHODS, each from its own definitions. Any other
-# version, or a name whose IRI does not occur in that version's knowledge, is 404.
+# version, or a name the version neither has nor describes, is 404.
 METHOD_FORMATS = ["json-ld", "xml", "turtle", "ttl", "n3", "turtle2"]
 
 @app.get("/methods")
@@ -209,12 +212,15 @@ def methods(version: str | None = None, method_name: str | None = None, format: 
     else:
         raise HTTPException(status_code=404, detail=f"version {version} is not served")
     if method_name is not None:
-        serve_ns, methods_ns = method_namespaces(version)
-        iri = serve_ns[method_name] if method_name.startswith('core') else methods_ns[method_name]
-        if (iri, None, None) not in kg and (None, None, iri) not in kg:
+        iri = find_method(kg, version, method_name)
+        if iri is None:
             raise HTTPException(status_code=404, detail=f"no method {method_name} in version {version}")
-        m = kg.value(predicate=RDF.type, object=iri)
-        g = iterative_cbd(kg, m)
+        # The method's own specification: what the graph says about its IRI (#64).
+        # It answered with the first node typed by the IRI before, and with nearly the
+        # whole graph for a name that nothing is typed by.
+        g = iterative_cbd(kg, iri)
+        if len(g) == 0:
+            raise HTTPException(status_code=404, detail=f"method {method_name} is named in version {version}, but not described")
     else:
         g = kg
     return PlainTextResponse(g.serialize(format=format))
@@ -667,6 +673,24 @@ def get_rules(
     if (type(result) != str):
         result = json.dumps(result, indent=4, ensure_ascii=False)
     return result
+
+# The IRI of a method in a version's knowledge, by the last part of its IRI
+# (core-api, bwb, repository-overheid-nl-bwb) or by its cprmv:id (core.api,
+# RegelSpraak, repository.overheid.nl-bwb). None when the version has neither (#64).
+def find_method(kg, version, name):
+    serve_ns, methods_ns = method_namespaces(version)
+    iri = serve_ns[name] if name.startswith('core') else methods_ns[name]
+    if (iri, None, None) in kg:
+        return iri
+    cprmv_id = URIRef(f"https://standaarden.open-regels.nl/standards/cprmv/{version}#id")
+    by_id = sorted({s for s, o in kg.subject_objects(cprmv_id)
+                    if str(o) == name and isinstance(s, URIRef)
+                    and (str(s).startswith(str(serve_ns)) or str(s).startswith(str(methods_ns)))})
+    if by_id:
+        return by_id[0]
+    # Only mentioned, never described: the caller answers that with 404.
+    return iri if (None, None, iri) in kg else None
+
 
 def iterative_cbd(graph, target_node):
     cbd_graph = Graph()

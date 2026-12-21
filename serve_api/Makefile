@@ -10,7 +10,9 @@ VERSION := $(shell python3 -c "import tomllib; print(tomllib.load(open('pyprojec
 methods:
 	cp ../rdf/$(VERSION)/cprmv.ttl ./data/
 	cp ../rdf/$(VERSION)/cprmvmethods.ttl ./data/
-	ls ../rdf/$(VERSION)/methods/*/method.ttl | xargs cat >> ./data/cprmvmethods.ttl
+	# Byte order, as scripts/bump-vocabulary.py concatenates them: GNU ls sorts by
+	# the locale, and en_US puts openfisca before open-regels.nl (#64).
+	LC_ALL=C ls ../rdf/$(VERSION)/methods/*/method.ttl | xargs cat >> ./data/cprmvmethods.ttl
 	cp ../rdf/$(VERSION)/methods/*/*.xsl ./data
 
 # Recompile the hashed requirements (Linux container, as CI does).
