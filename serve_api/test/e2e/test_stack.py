@@ -9,6 +9,8 @@ from pathlib import Path
 from urllib.parse import quote
 
 import pytest
+from rdflib import Graph, URIRef
+from rdflib.namespace import RDF
 
 SECURITY_HEADERS = ("Strict-Transport-Security", "X-Content-Type-Options", "X-Frame-Options",
                     "X-XSS-Protection", "Permissions-Policy")
@@ -57,7 +59,11 @@ def test_the_methods_of_the_current_version(stack):
 def test_a_frozen_version_is_served_from_the_image(stack):
     response = stack.get("/0.4.3/methods/bwb", params={"format": "turtle"})
     assert response.status_code == 200
-    assert "https://cprmv.open-regels.nl/0.4.3/methods/bwb" in response.text
+    # The answer describes the 0.4.3 bwb method itself (#64), so Turtle writes its
+    # IRI with a prefix: check the statement, not the text.
+    frozen = "https://cprmv.open-regels.nl/0.4.3/methods/"
+    graph = Graph().parse(data=response.text, format="turtle")
+    assert (URIRef(frozen + "bwb"), RDF.type, URIRef(frozen + "module")) in graph
 
 
 def test_the_specification_is_served(stack):

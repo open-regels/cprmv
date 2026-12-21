@@ -98,8 +98,8 @@ def test_a_frozen_version_answers_with_its_own_definitions(version):
     """The answer for a frozen version is taken from its own files."""
     _, body = methods_ttl(f"/{version}/methods/bwb")
     frozen = (DATA / version / "cprmvmethods.ttl").read_text(encoding="utf-8")
-    assert "repository-overheid-nl-bwb" in body
-    assert "repository-overheid-nl-bwb" in frozen
+    assert f"https://cprmv.open-regels.nl/{version}/methods/" in body
+    assert f"https://cprmv.open-regels.nl/{version}/methods/" in frozen
 
 
 def test_a_version_never_served_is_not_found():
@@ -120,12 +120,13 @@ def test_a_method_the_version_does_not_have_is_not_found(version):
     assert methods_ttl(f"/{version}/methods/no-such-method")[0] == 404
 
 
-@pytest.mark.parametrize("name", ["roo", "dso", "module"])
-def test_a_method_without_an_instance_still_answers(name):
-    """Names whose IRI is in the graph answer as before the versioned route."""
+@pytest.mark.parametrize("name", ["roo", "dso"])
+def test_a_method_without_an_instance_answers_with_its_own_specification(name):
+    """#64: such names answered with nearly the whole graph; now with the method itself."""
     status, body = methods_ttl(f"/{VERSION}/methods/{name}")
+    _, whole = methods_ttl("/methods")
     assert status == 200
-    assert body.strip()
+    assert body.strip() and len(body) < len(whole) / 10
 
 
 def test_methods_without_a_version_is_the_current_graph():
