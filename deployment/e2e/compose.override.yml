@@ -5,7 +5,9 @@
 #     -f deployment/vm/<tier>/compose.yml -f deployment/e2e/compose.override.yml up --wait
 #
 # E2E_WORK holds Caddyfile (scripts/e2e-caddyfile.sh: the tier's Caddyfile without its
-# host-name block, as CI has no DNS or certificate) and status/deploy-status.json.
+# host-name block, as CI has no DNS or certificate), status/deploy-status.json and,
+# for a tier that imports other services' site files, an empty sites.d, so the stack
+# does not read the host's /etc/caddy/sites.d.
 # Relative paths resolve against the tier's folder, the project directory.
 services:
   cprmv-api:
@@ -20,3 +22,4 @@ services:
     volumes:
       - ${E2E_WORK:?set E2E_WORK}/Caddyfile:/etc/caddy/Caddyfile:ro
       - ${E2E_WORK:?set E2E_WORK}/status:/srv/status:ro
+      - ${E2E_WORK:?set E2E_WORK}/sites.d:/etc/caddy/sites.d:ro
