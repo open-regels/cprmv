@@ -156,8 +156,11 @@ def with_key():
     return token
 
 
-def test_the_services_of_an_organisation_through_the_interface(today):
+def test_the_services_of_an_organisation_through_the_interface(monkeypatch):
     from OrganisationRegister import AcknowledgedOrganisation
+    # dso asks the DSO for the services valid on date.today(), and the recording is of
+    # 21 December 2026. The today fixture fixes datetime.now(), which dso does not read.
+    monkeypatch.setattr(sys.modules["dso"], "date", type("D", (), {"today": staticmethod(lambda: date(2026, 12, 21))}))
     token = with_key()
     try:
         found = register().get_services_by_organisation(AcknowledgedOrganisation(UTRECHT))
