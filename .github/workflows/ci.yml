@@ -208,7 +208,7 @@ jobs:
           TIER: ${{ steps.tier.outputs.tier }}
         run: |
           work="$RUNNER_TEMP/e2e"
-          mkdir -p "$work/status"
+          mkdir -p "$work/status" "$work/sites.d"
           sh scripts/e2e-caddyfile.sh "deployment/vm/$TIER/Caddyfile" > "$work/Caddyfile"
           printf '{"sha": "e2e"}\n' > "$work/status/deploy-status.json"
           {
