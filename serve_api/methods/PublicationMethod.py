@@ -2,10 +2,23 @@ from datetime import datetime
 from parse import parse
 from RuleMethod import RuleMethod
 from utils.constants import CPRMV, CPRMVSERVE
-from rdflib.namespace import RDF
+from utils.method_kinds import has_method_kind
+from utils.errors import BadRequest
 import os
 
 # publication method implementations must override / define the (abstract) methods in this class
+# The version part ({index}) of a rule set id is a number or "latest". Anything else,
+# such as a second date (a zichtdatum, #85), went to the repository as it was: the BWB
+# repository redirected it to the first version of the law, which was then served under
+# the requested id (#87).
+def refuse_unsupported_index(publication_id, id_parts):
+    index = id_parts.get('index')
+    if index is None or index == 'latest' or str(index).isdigit():
+        return
+    raise BadRequest(f"The version part \"{index}\" of {publication_id} is not supported: use a number, or latest. "
+                     "A second date (a zichtdatum) is not supported yet.")
+
+
 class PublicationMethod(RuleMethod):
 
     def __init__(self, app, method_config):
@@ -14,10 +27,11 @@ class PublicationMethod(RuleMethod):
         self.organisation_register = None
         cprmvMethods = self.app.cprmvsettings["CPRMVMETHODS_KG"]
         reg = cprmvMethods.value(self.config, CPRMVSERVE["utilizes"])
-        if (reg, RDF.type, CPRMV.ServiceRegister) in cprmvMethods:
+        # The register's kind (cprmv:methodKind), not its class: kinds are concepts (#69).
+        if reg is not None and has_method_kind(cprmvMethods, reg, CPRMV.ServiceRegister):
             print(f"{self.config} utilizes service register method: {reg}")
             self.service_register = reg
-        elif (reg, RDF.type, CPRMV.OrganisationRegister) in cprmvMethods:
+        elif reg is not None and has_method_kind(cprmvMethods, reg, CPRMV.OrganisationRegister):
             print(f"{self.config} utilizes organisation register method: {reg}")
             self.organisation_register = reg
 
@@ -61,6 +75,7 @@ class PublicationMethod(RuleMethod):
             if result is not None:
                 publication = {}
                 publication[CPRMVSERVE['id_parts']] = result.named
+                refuse_unsupported_index(publication_id, publication[CPRMVSERVE['id_parts']])
                 if 'index' in publication[CPRMVSERVE['id_parts']] and publication[CPRMVSERVE['id_parts']]['index'] == 'latest':
                     if 'date' in publication[CPRMVSERVE['id_parts']] and self.valid_date(publication[CPRMVSERVE['id_parts']]['date']):
                         publication[CPRMVSERVE['id_parts']]['valid-on'] = publication[CPRMVSERVE['id_parts']]['date']
@@ -76,12 +91,12 @@ class PublicationMethod(RuleMethod):
                 return self.interpret_publication(publication)
         return None
 
-    # Finds the publication date and index of the publication on that date and which was in effect on a given date
-    # as could have been seen on a given second date which defaults to today, ignoring publications that possibly
-    # were published lateron to become in effect in the past.
+    # Finds the publication date and index of the publication on that date and which was in effect on a given date.
+    # Seeing the publications as on a second date (a zichtdatum, ignoring publications that were published later on to
+    # become in effect in the past) is not implemented (#66).
     # NOTE This functionality might not make sense for all publication methods in the end, but for the currently
     # supported ones it does.
-    def find_publication_version_valid_on_date(self, publication, as_seen_on=datetime.now().strftime('%Y-%m-%d')):
+    def find_publication_version_valid_on_date(self, publication):
         # method = self.config
         found_date = publication[CPRMVSERVE['id_parts']]['valid-on']
         found_index = 1

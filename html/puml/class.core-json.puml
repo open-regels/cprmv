@@ -5,8 +5,10 @@ left to right direction
 
     object "core-json" as core_json {
     }
+    object "RuleMethod" as RuleMethod
     object "SerialisationMethod" as SerialisationMethod
-    core_json --|> SerialisationMethod
+    core_json --|> RuleMethod
+    core_json ..> SerialisationMethod : methodKind
 
 @enduml
 ```

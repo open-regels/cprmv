@@ -5,6 +5,14 @@ left to right direction
 
     object "regelrecht" as regelrecht {
     }
+    object "git" as git
+    object "RuleMethod" as RuleMethod
+    object "FormalisationMethod" as FormalisationMethod
+    object "ExecutionMethod" as ExecutionMethod
+    regelrecht --|> git
+    regelrecht --|> RuleMethod
+    regelrecht ..> FormalisationMethod : methodKind
+    regelrecht ..> ExecutionMethod : methodKind
 
 @enduml
 ```

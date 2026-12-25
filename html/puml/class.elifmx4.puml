@@ -5,8 +5,10 @@ left to right direction
 
     object "elifmx4" as elifmx4 {
     }
+    object "RuleMethod" as RuleMethod
     object "ReferenceMethod" as ReferenceMethod
-    elifmx4 --|> ReferenceMethod
+    elifmx4 --|> RuleMethod
+    elifmx4 ..> ReferenceMethod : methodKind
 
 @enduml
 ```

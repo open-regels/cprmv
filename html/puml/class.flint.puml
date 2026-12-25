@@ -5,6 +5,10 @@ left to right direction
 
     object "flint" as flint {
     }
+    object "RuleMethod" as RuleMethod
+    object "AnalysisMethod" as AnalysisMethod
+    flint --|> RuleMethod
+    flint ..> AnalysisMethod : methodKind
 
 @enduml
 ```

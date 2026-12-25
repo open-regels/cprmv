@@ -5,6 +5,10 @@ left to right direction
 
     object "openfisca" as openfisca {
     }
+    object "RuleMethod" as RuleMethod
+    object "FormalisationMethod" as FormalisationMethod
+    openfisca --|> RuleMethod
+    openfisca ..> FormalisationMethod : methodKind
 
 @enduml
 ```

@@ -1,4 +1,5 @@
 from OrganisationRegister import AcknowledgedOrganisation
+from Register import Register
 from utils.constants import CPRMVSERVE
 
 class AcknowledgedService:
@@ -10,7 +11,8 @@ class AcknowledgedService:
     def get_organisation(self):
         return self.org
 
-class ServiceRegister():
+# A method of kind cprmv:ServiceRegister. /services will read it through Register (#80).
+class ServiceRegister(Register):
 
     def __init__(self, app, method_config):
         super().__init__(app, method_config)

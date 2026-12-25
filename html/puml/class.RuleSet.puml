@@ -9,11 +9,14 @@ left to right direction
         validUntil : xsd:date
         publishedOn : xsd:date
     }
+    object "Item" as Item
     object "RuleMethod" as RuleMethod
+    object "Rule" as Rule
     object "Resource" as Resource
-    RuleSet --> "0..*" Rule : hasPart
+    RuleSet --> "0..*" Item : isBasedOn
     RuleSet --> "0..*" RuleSet : isBasedOn
     RuleSet --> "1..*" RuleMethod : hasMethod
+    RuleSet --> "0..*" Rule : hasPart
     RuleSet --> "0..*" Resource : comment
 
 @enduml

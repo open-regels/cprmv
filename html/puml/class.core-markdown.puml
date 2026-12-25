@@ -5,6 +5,10 @@ left to right direction
 
     object "core-markdown" as core_markdown {
     }
+    object "RuleMethod" as RuleMethod
+    object "SerialisationMethod" as SerialisationMethod
+    core_markdown --|> RuleMethod
+    core_markdown ..> SerialisationMethod : methodKind
 
 @enduml
 ```

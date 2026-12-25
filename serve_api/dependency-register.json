@@ -400,6 +400,46 @@
       "status": "assessed"
     },
     {
+      "name": "pyshacl",
+      "manifest": "dev",
+      "added": {
+        "date": "2026-12-21",
+        "pr": null,
+        "commit": null
+      },
+      "assessed": {
+        "date": "2026-12-21",
+        "version": "0.40.2"
+      },
+      "criteria": {
+        "maintained": {
+          "holds": true,
+          "why": "0.40.2 came on 28 October 2026 after 0.40.0 and 0.40.1 in July; the repository is active under the RDFLib organisation, the same project as rdflib, which the API already uses."
+        },
+        "maintainers": {
+          "holds": true,
+          "why": "Two PyPI owners, and the repository RDFLib/pySHACL belongs to the RDFLib organisation on GitHub rather than to one person."
+        },
+        "licence": {
+          "holds": true
+        },
+        "releasePolicy": {
+          "holds": false,
+          "why": "Still 0.x, so a minor release may break; 0.40.2 carries no PyPI attestation. Here it only reaches the tests that validate the vocabulary and the API output."
+        },
+        "footprint": {
+          "holds": true,
+          "why": "Pure wheel. It brings four new dev pins: owlrl (W3C-20150513, a permissive licence that is not on the allow-list), prettytable and wcwidth (BSD-3-Clause, MIT), and html5rdf (MIT) through rdflib's html extra."
+        },
+        "needed": {
+          "holds": true,
+          "why": "html/test/test_shacl.py and serve_api/test/unit/test_shacl_output.py validate the examples, the method definitions and the API output against cprmv.shacl.ttl with inference (#72); pyshacl is the SHACL engine of the RDFLib project, which rdf/0.4.4/test.sh already used."
+        }
+      },
+      "outcome": "keep",
+      "status": "assessed"
+    },
+    {
       "name": "bandit",
       "manifest": "tools",
       "added": {

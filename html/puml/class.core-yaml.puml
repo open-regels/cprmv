@@ -5,6 +5,10 @@ left to right direction
 
     object "core-yaml" as core_yaml {
     }
+    object "RuleMethod" as RuleMethod
+    object "SerialisationMethod" as SerialisationMethod
+    core_yaml --|> RuleMethod
+    core_yaml ..> SerialisationMethod : methodKind
 
 @enduml
 ```

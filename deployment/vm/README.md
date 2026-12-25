@@ -282,11 +282,47 @@ want ports 80 and 443; each tier gets its own VM, as `acc` and `stable` do. To
 provision one with the scripts here, add the tier to the `case` at the top of
 `provision.sh` and `cutover-dns.sh`.
 
+## Other services on the acc VM
+
+The acc VM's Caddy also serves other services that run on the same VM, each from
+its own compose project: the first is the acceptance Keycloak of
+`ronl-business-api` (`acc.keycloak.open-regels.nl`; see
+open-regels/ronl-business-api#578). The stable VM serves only CPRMV.
+
+- **Site files.** The acc Caddyfile ends with
+  `import /etc/caddy/sites.d/*.caddy`, and `compose.yml` mounts the host's
+  `/etc/caddy/sites.d` there, read-only. Each service puts one file there with its
+  own site blocks; the file belongs to that service's repository, not to this one.
+  The directory is owned by root. When it is empty, or missing (Docker then creates
+  it, empty), Caddy logs `No files matching import glob pattern` and serves CPRMV
+  as before.
+- **The `edge` network.** The acc compose project creates a network named `edge`
+  and attaches Caddy to it, besides its default network. Another service's compose
+  project joins `edge` as an external network, and its site file proxies to its
+  container by name. The CPRMV API is not on `edge`. Keep the network's definition
+  as it is: compose cannot recreate a network that other containers are attached to.
+- **A site file can take CPRMV down.** Caddy reads the site files whenever it
+  starts, and it starts on every CPRMV deploy (below). A file with a syntax error
+  then stops Caddy from starting, so the deploy fails, the restore fails the same
+  way, and the state is `broken`. Validate a file before it goes live, and reload
+  Caddy so it is read at once rather than at the next deploy:
+
+  ```
+  sudo docker exec cprmv-acc-caddy-1 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+  sudo docker exec cprmv-acc-caddy-1 caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+  ```
+
+  A failed `reload` leaves the running configuration in place, so it is safe to try.
+  A file that fails `validate` must be fixed or removed before the next deploy.
+- **The other services share CPRMV's restarts.** Every CPRMV deploy recreates
+  Caddy, so their connections drop briefly as well. Accepted on acceptance.
+
 ## Things to know
 
 - **Caddy restarts on every deploy.** Each release has its own directory, so the
   Caddyfile's mount source changes every time and compose recreates Caddy. Accepted:
-  a brief connection drop per deploy.
+  a brief connection drop per deploy. On acc that includes the other services
+  behind Caddy (see above).
 - The `cprmv` user is in the `docker` group, which is root-equivalent. It is a
   system account without a login shell.
 - Quiet throwaway containers, as used in this repository's checks, pass

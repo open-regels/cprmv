@@ -19,7 +19,7 @@ design.md). It lists:
   signals of scripts/pypi_evidence.py, gathered again;
 - entries whose locked major has moved past `assessed.version`;
 - `replace` and `override` entries with the state of their issue;
-- the register's `cooldownOverrides`, with the state of their issue;
+- the register's `cooldownOverrides` and `sourceOverrides`, with the state of their issue;
 - the previous quarter's merged Renovate pull requests: those labelled
   `security`, and the young pins the gate logged on any of them rather than
   blocked (the owner's decision (b), spec §4.5), read from each pull
@@ -188,7 +188,7 @@ def register_issues(register: G.Register) -> set[int]:
             issues.add(e["followUp"])
         if e.get("status") == "override":
             issues.add(e["override"]["issue"])
-    for o in register.cooldown_overrides:
+    for o in [*register.cooldown_overrides, *register.source_overrides]:
         issues.add(o["issue"])
     return issues
 
@@ -216,9 +216,10 @@ def register_section(register: G.Register, states, error) -> list[str]:
     deps = register.dependencies
     overrides = [e for e in deps if e.get("status") == "override"]
     replaces = [e for e in deps if e.get("outcome") == "replace"]
-    cooldown = register.cooldown_overrides
+    versions = [("cooldown", o) for o in register.cooldown_overrides]
+    versions += [("source", o) for o in register.source_overrides]
     lines = ["### Register: still open", ""]
-    if not overrides and not replaces and not cooldown:
+    if not overrides and not replaces and not versions:
         return [*lines, "No register entries open.", ""]
 
     def where(e):
@@ -229,9 +230,9 @@ def register_section(register: G.Register, states, error) -> list[str]:
         lines.append(f"- override: {where(e)} — {text(o['reason'])}{issue_text(o['issue'], states, error)}")
     for e in replaces:
         lines.append(f"- replace: {where(e)}{issue_text(e.get('followUp'), states, error)}")
-    for o in cooldown:
+    for kind, o in versions:
         lines.append(
-            f"- cooldown override: {G.code(o['package'])} {G.code(o['version'])} — {text(o['reason'])}"
+            f"- {kind} override: {G.code(o['package'])} {G.code(o['version'])} — {text(o['reason'])}"
             f"{issue_text(o['issue'], states, error)}"
         )
     return [*lines, ""]
@@ -481,10 +482,9 @@ def run(argv, env, now: datetime, *, fetch, sleep) -> str:
     if not re.fullmatch(r"\d{4}-Q[1-4]", quarter):
         raise G.InputError(f"--quarter must look like 2026-Q4, not {quarter!r}")
     policy = G.parse_policy(R.read_text(directory, D.POLICY, "the review dir"), str(directory / D.POLICY))
-    groups = G.direct_groups(R.read_text(directory, "pyproject.toml", "the review dir"))
-    scans = R.scan_dir(directory, "the review dir")
+    side = R.read_side(directory, "the review dir")
     register = D.load_register(directory / D.REGISTER)
-    rows = rows_of(groups, register, scans)
+    rows = rows_of(side.groups, register, side.scans)
     token = env.get("GITHUB_TOKEN") or None
     for row in rows:
         gather_row(row, now, policy, token=token, fetch=fetch, sleep=sleep)

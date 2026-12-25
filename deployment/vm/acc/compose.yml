@@ -40,9 +40,24 @@ services:
       - caddy_config:/config
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - /opt/cprmv/acc/www:/srv/status:ro
+      # Site files of other services on this VM, imported by the Caddyfile. Owned by
+      # root on the host; Docker creates the directory, empty, if it is missing.
+      - /etc/caddy/sites.d:/etc/caddy/sites.d:ro
+    # default: the API. edge: the other services' containers that those site files
+    # proxy to; the API is not on it.
+    networks:
+      - default
+      - edge
     depends_on:
       cprmv-api:
         condition: service_healthy
+
+networks:
+  # Created by this project and joined by the other services' compose projects as
+  # an external network. Its definition must not change: compose cannot recreate a
+  # network that other containers are attached to.
+  edge:
+    name: edge
 
 volumes:
   caddy_data:

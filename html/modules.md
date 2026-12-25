@@ -1,6 +1,39 @@
 # CPRMV Method Modules
 
 
+## regelspraak (method module)
+
+
+
+
+### <dfn>RegelSpraak</dfn>
+ # ALEF RegelSpraak
+
+The alef-regelspraak method is a formalisation method that can be used within the ALEF IDE by the Dutch national tax authority.
+It is to some extend analogous to RuleSpeak and defines a controlled Dutch natural language.
+
+
+subclass of: <a>RuleMethod</a>
+
+
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
+
+
+method kind: <a>FormalisationMethod</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
+
+
+<figure id='concepts'><img src='./media/class.RegelSpraak.png' alt='class diagram RegelSpraak' /><figcaption>class diagram RegelSpraak</figcaption></figure>
+properties:
+
+
+| Property | Type/Range | Cardinality | Definition |
+| --- | --- | --- | --- |
+
+
+
 ## bwb (method module)
 
 The bwb method is the official analysis and serialisation method for legal rulesets defined by Dutch national government organisations focused on the structure and presentation thereof. It also specifies how to refer to rulesets using a BWB id which is to be used within the Juriconnect reference method. BWB is based on Akoma Ntoso and XML serialisation.
@@ -13,16 +46,86 @@ See method repository-overheid-nl fore more information
  zie: https://www.overheid.nl/sites/default/files/wetten/Procedurehandboek_BWB_3.7.pdf and https://www.overheid.nl/sites/default/files/pdf/Handleiding%2BSRU%2BBWB.pdf
 
 
-subclass of: [https://cprmv.open-regels.nl/0.4.3/methods/module](https://cprmv.open-regels.nl/0.4.3/methods/module)
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: <a>AnalysisMethod</a>
+subclass of: <a>RuleMethod</a>
 
 
 subclass of: <a>core.xml</a>
 
 
+method kind: <a>AnalysisMethod</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
+
+
 <figure id='concepts'><img src='./media/class.bwb.png' alt='class diagram bwb' /><figcaption>class diagram bwb</figcaption></figure>
+properties:
+
+
+| Property | Type/Range | Cardinality | Definition |
+| --- | --- | --- | --- |
+
+
+
+## catala (method module)
+
+The catala method is a well known formalisation method originating in France. It typically uses Markdown to serialise formal rules expressed in the catala language along with explanatory content.
+
+
+
+### <dfn>Catala</dfn>
+ See https://catala-lang.org
+
+
+subclass of: <a>RuleMethod</a>
+
+
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
+
+
+method kind: <a>FormalisationMethod</a>
+
+
+applicable in: [worldwide](http://sws.geonames.org/6295630/)
+
+
+<figure id='concepts'><img src='./media/class.Catala.png' alt='class diagram Catala' /><figcaption>class diagram Catala</figcaption></figure>
+properties:
+
+
+| Property | Type/Range | Cardinality | Definition |
+| --- | --- | --- | --- |
+
+
+
+## cprmvapi (method module)
+
+The cprmvidpath method is the CPRMV API's default reference method
+
+This reference method is defined for support within API's that serve CPRMV metadated publications of which the CPRMV API is a reference implementation and therefor it is definied in the cprmv-serve namespace.
+
+
+
+### <dfn>cprmvapi</dfn>
+ CPRMV API functions as a Reference resolver but to enable this harbours it's own way of referencing (rule id path). Also it allows for additional functionality on top of what methods like juriconnect and eli offer
+
+
+subclass of: <a>RuleMethod</a>
+
+
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
+
+
+method kind: <a>ReferenceMethod</a>
+
+
+applicable in: [worldwide](http://sws.geonames.org/6295630/)
+
+
+<figure id='concepts'><img src='./media/class.cprmvapi.png' alt='class diagram cprmvapi' /><figcaption>class diagram cprmvapi</figcaption></figure>
 properties:
 
 
@@ -43,13 +146,19 @@ See method repository-overheid-nl fore more information
  zie: https://www.overheid.nl/sites/default/files/pdf/Handleiding%2BSRU%2BBWB.pdf
 
 
-subclass of: [https://cprmv.open-regels.nl/0.4.3/methods/module](https://cprmv.open-regels.nl/0.4.3/methods/module)
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: <a>AnalysisMethod</a>
+subclass of: <a>RuleMethod</a>
 
 
 subclass of: <a>core.xml</a>
+
+
+method kind: <a>AnalysisMethod</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
 
 
 <figure id='concepts'><img src='./media/class.cvdr.png' alt='class diagram cvdr' /><figcaption>class diagram cvdr</figcaption></figure>
@@ -72,13 +181,19 @@ It typically uses XML as a serialisation format.
  see https://www.omg.org/spec/DMN/1.3/About-DMN
 
 
-subclass of: [https://cprmv.open-regels.nl/0.4.3/methods/module](https://cprmv.open-regels.nl/0.4.3/methods/module)
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: <a>FormalisationMethod</a>
+subclass of: <a>RuleMethod</a>
 
 
 subclass of: <a>core.xml</a>
+
+
+method kind: <a>FormalisationMethod</a>
+
+
+applicable in: [worldwide](http://sws.geonames.org/6295630/)
 
 
 <figure id='concepts'><img src='./media/class.dmn13.png' alt='class diagram dmn13' /><figcaption>class diagram dmn13</figcaption></figure>
@@ -100,13 +215,19 @@ The STTR method is a formalisation method based on DMN used within the Dutch env
  see https://iplo.nl/digitaal-stelsel/aansluiten/standaarden/sttr-imtr/
 
 
-subclass of: [https://cprmv.open-regels.nl/0.4.3/methods/module](https://cprmv.open-regels.nl/0.4.3/methods/module)
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: <a>FormalisationMethod</a>
+subclass of: <a>RuleMethod</a>
 
 
 subclass of: <a>core.xml</a>
+
+
+method kind: <a>FormalisationMethod</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
 
 
 <figure id='concepts'><img src='./media/class.sttr.png' alt='class diagram sttr' /><figcaption>class diagram sttr</figcaption></figure>
@@ -128,7 +249,13 @@ The eli method is a well known reference method at EU level conforming to the EL
  Experimental ELI for BWB and CVDR (Dutch standards)
 
 
-subclass of: <a>ReferenceMethod</a>
+subclass of: <a>RuleMethod</a>
+
+
+method kind: <a>ReferenceMethod</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
 
 
 <figure id='concepts'><img src='./media/class.elinl.png' alt='class diagram elinl' /><figcaption>class diagram elinl</figcaption></figure>
@@ -144,7 +271,13 @@ properties:
  ELI references to Formex 4 documents in EU CELLAR
 
 
-subclass of: <a>ReferenceMethod</a>
+subclass of: <a>RuleMethod</a>
+
+
+method kind: <a>ReferenceMethod</a>
+
+
+applicable in: [the European Union](http://publications.europa.eu/resource/authority/country/EUR)
 
 
 <figure id='concepts'><img src='./media/class.elifmx4.png' alt='class diagram elifmx4' /><figcaption>class diagram elifmx4</figcaption></figure>
@@ -165,7 +298,7 @@ properties:
  see: ... 
 
 
-subclass of: [https://cprmv.open-regels.nl/0.4.3/methods/module](https://cprmv.open-regels.nl/0.4.3/methods/module)
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
 subclass of: <a>core.web</a>
@@ -174,7 +307,41 @@ subclass of: <a>core.web</a>
 subclass of: <a>fmx4</a>
 
 
+applicable in: [the European Union](http://publications.europa.eu/resource/authority/country/EUR)
+
+
 <figure id='concepts'><img src='./media/class.eucellar-fmx4.png' alt='class diagram eucellar-fmx4' /><figcaption>class diagram eucellar-fmx4</figcaption></figure>
+properties:
+
+
+| Property | Type/Range | Cardinality | Definition |
+| --- | --- | --- | --- |
+
+
+
+## flint (method module)
+
+The flint method is a analysis and formalisation method that focuses on norm engineering in which the expression of norms is developed in a methodical way such that legal rule expressions as well as formalized rule expressions are kept fully synchronised.
+
+
+
+### <dfn>Calculemus / FLINT</dfn>
+ zie: https://normativesystems.gitlab.io/knowledge-modeling/documentation-website/docs/
+
+
+subclass of: <a>RuleMethod</a>
+
+
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
+
+
+method kind: <a>AnalysisMethod</a>
+
+
+applicable in: [worldwide](http://sws.geonames.org/6295630/)
+
+
+<figure id='concepts'><img src='./media/class.Calculemus / FLINT.png' alt='class diagram Calculemus / FLINT' /><figcaption>class diagram Calculemus / FLINT</figcaption></figure>
 properties:
 
 
@@ -193,16 +360,119 @@ The fmx4 method is a well known analysis and serialisation method for, though mo
  see: ... 
 
 
-subclass of: [https://cprmv.open-regels.nl/0.4.3/methods/module](https://cprmv.open-regels.nl/0.4.3/methods/module)
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: <a>AnalysisMethod</a>
+subclass of: <a>RuleMethod</a>
 
 
 subclass of: <a>core.xml</a>
 
 
+method kind: <a>AnalysisMethod</a>
+
+
+applicable in: [the European Union](http://publications.europa.eu/resource/authority/country/EUR)
+
+
 <figure id='concepts'><img src='./media/class.fmx4.png' alt='class diagram fmx4' /><figcaption>class diagram fmx4</figcaption></figure>
+properties:
+
+
+| Property | Type/Range | Cardinality | Definition |
+| --- | --- | --- | --- |
+
+
+
+## frbr-sru (method module)
+
+The frbr-sru method is a well known analysis and publication method focusing on the finding, identification, selection and retrieval of bibliographic information and its users through the FRBR vocabulary issued by IFLA (International Federation of Library Associations and Institutions) as well as the SRU (Search/Retrieve via URL) open web protocol created by the Library of Congress for systems for search an retrieval of bilbiographic information. 
+
+Many existing publication methods are based on FRBR and/or SRU. The methods eucellar, ELI and repository.overheid.nl are examples of such.
+Also note that the CPRMV itself currently defines a RuleSet in terms of FRBR (a RuleSet is a F1_Work).
+
+In the context of CPRMV this publication method defines a set of properties which allows an API serving CPRMV metadated publications to extract key information from SRU responses. The CPRMV API is a reference implementation for this.
+
+
+
+### <dfn>FRBR SRU</dfn>
+ 
+
+
+subclass of: <a>core.web</a>
+
+
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
+
+
+applicable in: [worldwide](http://sws.geonames.org/6295630/)
+
+
+<figure id='concepts'><img src='./media/class.FRBR SRU.png' alt='class diagram FRBR SRU' /><figcaption>class diagram FRBR SRU</figcaption></figure>
+properties:
+
+
+| Property | Type/Range | Cardinality | Definition |
+| --- | --- | --- | --- |
+| url |   | 0..1 | The URL the SRU REST service can be accessed. |
+| response-publication-location-term-namespace |   | 0..1 | The namespace for the term in the SRU response that indicates the web location the publication can be retrieved from. |
+| response-publication-location-term |   | 0..1 | The term name in the SRU response that indicates the web location the publication can be retrieved from. |
+| response-from-date-term-namespace |   | 0..1 | The namespace for the term in the SRU response that indicates the date from which the publication to be retrieved is valid. |
+| response-from-date-term |   | 0..1 | The term name in the SRU response that indicates the date from which the publication to be retrieved is valid. |
+
+
+
+## git (method module)
+
+The git method is a well known base publication method for the publication of rulesets in git repositories.
+
+
+
+### <dfn>Git</dfn>
+ Public Git repository as ruleset publication repository
+
+
+subclass of: <a>core.web</a>
+
+
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
+
+
+applicable in: [worldwide](http://sws.geonames.org/6295630/)
+
+
+<figure id='concepts'><img src='./media/class.Git.png' alt='class diagram Git' /><figcaption>class diagram Git</figcaption></figure>
+properties:
+
+
+| Property | Type/Range | Cardinality | Definition |
+| --- | --- | --- | --- |
+
+
+
+## jas (method module)
+
+The jas method is a analysis method that focuses on a methodical and standardized semantic analysis of legal rulesets in natural language using a judicial analysis scheme as laid out in the book: Wetsnalyse
+
+
+
+### <dfn>Law Analysis / JAS</dfn>
+ zie: https://regels.overheid.nl/standaarden/wetsanalyse
+
+
+subclass of: <a>RuleMethod</a>
+
+
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
+
+
+method kind: <a>AnalysisMethod</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
+
+
+<figure id='concepts'><img src='./media/class.Law Analysis / JAS.png' alt='class diagram Law Analysis / JAS' /><figcaption>class diagram Law Analysis / JAS</figcaption></figure>
 properties:
 
 
@@ -221,10 +491,16 @@ The juriconnect method is a well known Dutch reference method.
  Juriconnect (not fully supported yet)
 
 
-subclass of: [https://cprmv.open-regels.nl/0.4.3/methods/module](https://cprmv.open-regels.nl/0.4.3/methods/module)
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: <a>ReferenceMethod</a>
+subclass of: <a>RuleMethod</a>
+
+
+method kind: <a>ReferenceMethod</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
 
 
 <figure id='concepts'><img src='./media/class.juriconnect.png' alt='class diagram juriconnect' /><figcaption>class diagram juriconnect</figcaption></figure>
@@ -238,6 +514,7 @@ properties:
 
 ## open-regels.nl (method module)
 
+open-regels.nl is the development environment for CPRMV, the CPRMV API, and the IOU software stack.
 
 
 
@@ -246,6 +523,9 @@ properties:
 
 
 subclass of: <a>iou-norms</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
 
 
 <figure id='concepts'><img src='./media/class.norms-backend-linkeddata-open-regels-nl.png' alt='class diagram norms-backend.linkeddata.open-regels.nl' /><figcaption>class diagram norms-backend.linkeddata.open-regels.nl</figcaption></figure>
@@ -264,7 +544,41 @@ properties:
 subclass of: <a>iou-operaton</a>
 
 
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
+
+
 <figure id='concepts'><img src='./media/class.operaton-open-regels-nl.png' alt='class diagram operaton.open-regels.nl' /><figcaption>class diagram operaton.open-regels.nl</figcaption></figure>
+properties:
+
+
+| Property | Type/Range | Cardinality | Definition |
+| --- | --- | --- | --- |
+
+
+
+## openfisca (method module)
+
+The openfisca method is a well known formalisation, testing and publication method.
+
+
+
+### <dfn>OpenFisca</dfn>
+ see https://openfisca.org
+
+
+subclass of: <a>RuleMethod</a>
+
+
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
+
+
+method kind: <a>FormalisationMethod</a>
+
+
+applicable in: [worldwide](http://sws.geonames.org/6295630/)
+
+
+<figure id='concepts'><img src='./media/class.OpenFisca.png' alt='class diagram OpenFisca' /><figcaption>class diagram OpenFisca</figcaption></figure>
 properties:
 
 
@@ -281,19 +595,25 @@ It can be combined with the dmn13 method as such.
 
 
 ### <dfn>Operaton</dfn>
- 
+ DMN decision models in an Operaton engine. A rule set is a DMN file, referenced by the key of a decision in it and the version of that key (DMN1.3_{key}_{date}_{index}), or by its deployment and resource id. An instance names its engine with cprmv-serve:operaton-engine-rest-url.
 
 
-subclass of: [https://cprmv.open-regels.nl/0.4.3/methods/module](https://cprmv.open-regels.nl/0.4.3/methods/module)
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: [https://cprmv.open-regels.nl/0.4.3/serve-api/core.web](https://cprmv.open-regels.nl/0.4.3/serve-api/core.web)
+subclass of: <a>core.web</a>
 
 
 subclass of: <a>dmn13</a>
 
 
-subclass of: <a>ExecutionMethod</a>
+subclass of: <a>RuleMethod</a>
+
+
+method kind: <a>ExecutionMethod</a>
+
+
+applicable in: [worldwide](http://sws.geonames.org/6295630/)
 
 
 <figure id='concepts'><img src='./media/class.Operaton.png' alt='class diagram Operaton' /><figcaption>class diagram Operaton</figcaption></figure>
@@ -314,13 +634,19 @@ properties:
  DSO functioneleStructuurRef can be seen as (sub)services. As service register, the rulesetid is tied to one specific functioneleStructuurRef as well as organisation responsible for the rules.
 
 
-subclass of: <a>ServiceRegister</a>
+subclass of: <a>RuleMethod</a>
 
 
 subclass of: <a>core.api</a>
 
 
 subclass of: <a>core.json</a>
+
+
+method kind: <a>ServiceRegister</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
 
 
 <figure id='concepts'><img src='./media/class.dso-service-register.png' alt='class diagram dso-service-register' /><figcaption>class diagram dso-service-register</figcaption></figure>
@@ -342,6 +668,9 @@ subclass of: <a>core.api</a>
 subclass of: <a>sttr</a>
 
 
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
+
+
 <figure id='concepts'><img src='./media/class.dso.png' alt='class diagram dso' /><figcaption>class diagram dso</figcaption></figure>
 properties:
 
@@ -360,13 +689,19 @@ properties:
  see https://organisaties.overheid.nl
 
 
-subclass of: <a>OrganisationRegister</a>
+subclass of: <a>RuleMethod</a>
 
 
 subclass of: <a>core.api</a>
 
 
 subclass of: <a>core.json</a>
+
+
+method kind: <a>OrganisationRegister</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
 
 
 <figure id='concepts'><img src='./media/class.roo-catalogus.png' alt='class diagram roo-catalogus' /><figcaption>class diagram roo-catalogus</figcaption></figure>
@@ -382,13 +717,19 @@ properties:
  see https://organisaties.overheid.nl
 
 
-subclass of: <a>OrganisationRegister</a>
+subclass of: <a>RuleMethod</a>
 
 
 subclass of: <a>core.api</a>
 
 
 subclass of: <a>core.json</a>
+
+
+method kind: <a>OrganisationRegister</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
 
 
 <figure id='concepts'><img src='./media/class.roo-uri.png' alt='class diagram roo-uri' /><figcaption>class diagram roo-uri</figcaption></figure>
@@ -404,7 +745,7 @@ properties:
  see https://organisaties.overheid.nl
 
 
-subclass of: <a>OrganisationRegister</a>
+subclass of: <a>RuleMethod</a>
 
 
 subclass of: <a>core.api</a>
@@ -413,7 +754,81 @@ subclass of: <a>core.api</a>
 subclass of: <a>core.json</a>
 
 
+method kind: <a>OrganisationRegister</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
+
+
 <figure id='concepts'><img src='./media/class.roo.png' alt='class diagram roo' /><figcaption>class diagram roo</figcaption></figure>
+properties:
+
+
+| Property | Type/Range | Cardinality | Definition |
+| --- | --- | --- | --- |
+
+
+
+## regalgo (method module)
+
+RegAlgo is an (experimental) french formalisation and codification method to express a set of rules (seen as an algorithm) directly in  Python code.
+
+
+
+### <dfn>RegAlgo</dfn>
+ An (experimental) French formalisation and codification method to express a set of rules (seen as an algorithm) directly in Python code.
+
+
+subclass of: <a>RuleMethod</a>
+
+
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
+
+
+method kind: <a>FormalisationMethod</a>
+
+
+applicable in: [France](http://publications.europa.eu/resource/authority/country/FRA)
+
+
+<figure id='concepts'><img src='./media/class.RegAlgo.png' alt='class diagram RegAlgo' /><figcaption>class diagram RegAlgo</figcaption></figure>
+properties:
+
+
+| Property | Type/Range | Cardinality | Definition |
+| --- | --- | --- | --- |
+
+
+
+## regelrecht (method module)
+
+RegelRecht is an experimental Dutch project (https://regelrecht.rijks.app). It uses a specific github repository to publish rulesets, defined by experts in an AI augmented way. It defines a RegelRecht "Law format" formalisation method as such. This regelrecht method is a specialisation of the generic git publication method referring to this project specific github repository. It also forms formalisation method (which within RegelRecht is called "Law format": https://regelrecht.rijks.app/concepts/law-format).
+
+
+
+### <dfn>RegelRecht git repository</dfn>
+ zie https://regelrecht.rijks.app
+
+
+subclass of: <a>Git</a>
+
+
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
+
+
+subclass of: <a>RuleMethod</a>
+
+
+method kind: <a>FormalisationMethod</a>
+
+
+method kind: <a>ExecutionMethod</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
+
+
+<figure id='concepts'><img src='./media/class.RegelRecht git repository.png' alt='class diagram RegelRecht git repository' /><figcaption>class diagram RegelRecht git repository</figcaption></figure>
 properties:
 
 
@@ -426,12 +841,22 @@ properties:
 
 **Supported Rule Set Formats:**
 
-1. **Operaton server at operaton.open-regels.nl:**
+1. **Operaton server at operaton.open-regels.nl, by decision key (preferred):**
+ - Format: `DMN1.3_{key}_{date}_{index}`, where `{key}` is the key of the decision in Operaton (the DMN's decision id), `{index}` is Operaton's version of that key and `{date}` the day that version was deployed (Dutch time)
+ - `DMN1.3_{key}` gives the latest version, and `DMN1.3_{key}_{date}_latest` the latest version deployed on or before `{date}`. The rule set gets the id of the version found, with its date and version, so a reference can be pinned to it
+ - A version with another date than its deployment date gives 404, naming the right id
+ - Keys may contain `_` and `R`. Only decisions deployed without a tenant are found
+ - Example: `DMN1.3_RONL_BijstandsnormBedragen_2025-09-05_1`
+ - Fetches from: https://operaton.open-regels.nl/
+
+   A key stays the same when a model is deployed again, so a reference by key survives a redeploy. Give a decision a meaningful id before publishing it: a modeler default such as `Decision_01ofdqx` makes a poor key.
+
+2. **Operaton server at operaton.open-regels.nl, by deployment and resource id:**
  - Format: `DMN1.3_{deploymentid}R{resourceid}_{date}_{index}` (A date and index must be provided but are not used)
  - Example: `DMN1.3_e62cb254-0e74-11f1-a5e9-f68ed60940f5Re62cb255-0e74-11f1-a5e9-f68ed60940f5_2026-01-01_1, LiteralExpression_2021`
- - Fetches from: http://operaton.open-regels.nl/
+ - Fetches from: https://operaton.open-regels.nl/
 
-2. **IOU Norms API at open-regels.nl:**
+3. **IOU Norms API at open-regels.nl:**
  - Format: `IOU-NORMS_{rulesetid}_{date}_{index}` (A date and index must be provided but are not used)
  - Example: `IOU-NORMS_BWBR0015703_2026-01-01_1`
  - Fetches from: http://operaton.open-regels.nl/
@@ -443,6 +868,9 @@ properties:
 
 
 subclass of: <a>Operaton</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
 
 
 <figure id='concepts'><img src='./media/class.iou-operaton.png' alt='class diagram iou-operaton' /><figcaption>class diagram iou-operaton</figcaption></figure>
@@ -462,6 +890,9 @@ subclass of: <a>core.api</a>
 
 
 subclass of: <a>core.json</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
 
 
 <figure id='concepts'><img src='./media/class.iou-norms.png' alt='class diagram iou-norms' /><figcaption>class diagram iou-norms</figcaption></figure>
@@ -503,10 +934,13 @@ The repository.overheid.nl method is an official Dutch publication method (a web
  zie repository.overheid.nl
 
 
-subclass of: [https://cprmv.open-regels.nl/0.4.3/methods/frbr-sru](https://cprmv.open-regels.nl/0.4.3/methods/frbr-sru)
+subclass of: <a>FRBR SRU</a>
 
 
 subclass of: <a>cvdr</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
 
 
 <figure id='concepts'><img src='./media/class.repository-overheid-nl-cvdr.png' alt='class diagram repository.overheid.nl-cvdr' /><figcaption>class diagram repository.overheid.nl-cvdr</figcaption></figure>
@@ -522,10 +956,13 @@ properties:
  zie repository.overheid.nl
 
 
-subclass of: [https://cprmv.open-regels.nl/0.4.3/methods/frbr-sru](https://cprmv.open-regels.nl/0.4.3/methods/frbr-sru)
+subclass of: <a>FRBR SRU</a>
 
 
 subclass of: <a>bwb</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
 
 
 <figure id='concepts'><img src='./media/class.repository-overheid-nl-bwb.png' alt='class diagram repository.overheid.nl-bwb' /><figcaption>class diagram repository.overheid.nl-bwb</figcaption></figure>

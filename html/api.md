@@ -15,13 +15,80 @@ This serialisation method is defined for support within API's that serve CPRMV m
  CPRMV API - Generic JSON Serialisation  Method
 
 
-subclass of: [https://cprmv.open-regels.nl/0.4.3/methods/module](https://cprmv.open-regels.nl/0.4.3/methods/module)
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: <a>SerialisationMethod</a>
+subclass of: <a>RuleMethod</a>
+
+
+method kind: <a>SerialisationMethod</a>
 
 
 <figure id='concepts'><img src='./media/class.core-json.png' alt='class diagram core.json' /><figcaption>class diagram core.json</figcaption></figure>
+properties:
+
+
+| Property | Type/Range | Cardinality | Definition |
+| --- | --- | --- | --- |
+
+
+
+## core-markdown (method module)
+
+The core.markdown method is a serialisation method that serves as a basis for the support of Markdown serialisations of RuleSet's for any RuleMethod that typically use Markdown as a serialisation format.
+
+The catala method is an example of such
+
+This serialisation method is defined for support within API's that serve CPRMV metadated publications of which the CPRMV API is a reference implementation and should not be used directly and therefor it is definied in the cprmv-serve namespace.
+
+
+
+### <dfn>core.markdown</dfn>
+ CPRMV API - Generic Markdown Serialisation Method
+
+
+subclass of: <a>RuleMethod</a>
+
+
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
+
+
+method kind: <a>SerialisationMethod</a>
+
+
+<figure id='concepts'><img src='./media/class.core-markdown.png' alt='class diagram core.markdown' /><figcaption>class diagram core.markdown</figcaption></figure>
+properties:
+
+
+| Property | Type/Range | Cardinality | Definition |
+| --- | --- | --- | --- |
+
+
+
+## core-python (method module)
+
+The core.python method is a type of serialisation method that serves as a basis for the support of Python code as expressions of RuleSet's for any RuleMethod that typically use Python as a serialisation format. To use this, the CPRMV standard provides a cprmv python decorator library.
+
+The regalgo and openfisca methods are examples of such.
+
+This serialisation method is defined for support within API's that serve CPRMV metadated publications of which the CPRMV API is a reference implementation and should not be used directly and therefor it is definied in the cprmv-serve namespace.
+
+
+
+### <dfn>core.python</dfn>
+ CPRMV API - Generic Python Serialisation Method
+
+
+subclass of: <a>RuleMethod</a>
+
+
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
+
+
+method kind: <a>SerialisationMethod</a>
+
+
+<figure id='concepts'><img src='./media/class.core-python.png' alt='class diagram core.python' /><figcaption>class diagram core.python</figcaption></figure>
 properties:
 
 
@@ -44,10 +111,13 @@ This serialisation method is defined for support within API's that serve CPRMV m
  CPRMV API - Generic Web Publication Method
 
 
-subclass of: [https://cprmv.open-regels.nl/0.4.3/methods/module](https://cprmv.open-regels.nl/0.4.3/methods/module)
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: <a>PublicationMethod</a>
+subclass of: <a>RuleMethod</a>
+
+
+method kind: <a>PublicationMethod</a>
 
 
 <figure id='concepts'><img src='./media/class.core-web.png' alt='class diagram core.web' /><figcaption>class diagram core.web</figcaption></figure>
@@ -75,10 +145,10 @@ This publication method is defined for support within API's that serve CPRMV met
  CPRMV API - Generic API Publication Method
 
 
-subclass of: [https://cprmv.open-regels.nl/0.4.3/methods/module](https://cprmv.open-regels.nl/0.4.3/methods/module)
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: <a>core-web</a>
+subclass of: <a>core.web</a>
 
 
 <figure id='concepts'><img src='./media/class.core-api.png' alt='class diagram core.api' /><figcaption>class diagram core.api</figcaption></figure>
@@ -107,10 +177,13 @@ This serialisation method is defined for support within API's that serve CPRMV m
  CPRMV API - Generic XML Serialisation  Method
 
 
-subclass of: [https://cprmv.open-regels.nl/0.4.3/methods/module](https://cprmv.open-regels.nl/0.4.3/methods/module)
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
 
 
-subclass of: <a>SerialisationMethod</a>
+subclass of: <a>RuleMethod</a>
+
+
+method kind: <a>SerialisationMethod</a>
 
 
 <figure id='concepts'><img src='./media/class.core-xml.png' alt='class diagram core.xml' /><figcaption>class diagram core.xml</figcaption></figure>
@@ -120,6 +193,38 @@ properties:
 | Property | Type/Range | Cardinality | Definition |
 | --- | --- | --- | --- |
 | xslt |   | 0..1 | The name of the XSLT file to apply to transform the raw XML publication into RDF for use within the CPRMV API |
+
+
+
+## core-yaml (method module)
+
+The core.yaml method is a serialisation method that serves as a basis for the support of YAML serialisations of RuleSet's for any RuleMethod that typically use YAML as a serialisation format.
+
+The ... method is an example of such
+
+This serialisation method is defined for support within API's that serve CPRMV metadated publications of which the CPRMV API is a reference implementation and should not be used directly and therefor it is definied in the cprmv-serve namespace.
+
+
+
+### <dfn>core.yaml</dfn>
+ CPRMV API - Generic YAML Serialisation  Method
+
+
+subclass of: <a>RuleMethod</a>
+
+
+subclass of: [https://cprmv.open-regels.nl/0.4.4/methods/module](https://cprmv.open-regels.nl/0.4.4/methods/module)
+
+
+method kind: <a>SerialisationMethod</a>
+
+
+<figure id='concepts'><img src='./media/class.core-yaml.png' alt='class diagram core.yaml' /><figcaption>class diagram core.yaml</figcaption></figure>
+properties:
+
+
+| Property | Type/Range | Cardinality | Definition |
+| --- | --- | --- | --- |
 
 
 

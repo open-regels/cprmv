@@ -1,0 +1,5 @@
+{
+  "error": "HTTPError",
+  "status": 301,
+  "reason": "The HTTP server returned a redirect error that would lead to an infinite loop.\nThe last 30x error message was:\nMoved Permanently"
+}

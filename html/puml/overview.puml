@@ -20,13 +20,16 @@ package cprmv {
     object "RuleMethod" as RuleMethod {
         id
     }
+    object "Item" as Item
     object "Resource" as Resource
-    object "Echelon" as Echelon
+    object "Concept" as Concept
+    object "Location" as Location
     Method --|> Instrument
+    RuleSet --> "0..*" Item : isBasedOn
     RuleSet --> "0..*" RuleSet : isBasedOn
     RuleSet --> "1..*" RuleMethod : hasMethod
-    RuleSet --> "0..*" Resource : comment
     RuleSet --> "0..*" Rule : hasPart
+    RuleSet --> "0..*" Resource : comment
     Rule --> "0..*" Rule : isBasedOn
     Rule --> "0..*" Rule : hasPart
     Rule --> "0..1" Resource : definition
@@ -35,8 +38,10 @@ package cprmv {
     Rule --> "0..*" Resource : sourcequote
     RuleMethod --|> Method
     RuleMethod --> "0..*" Resource : comment
-    RuleMethod --> "0..*" Echelon : refinesTowards
-    RuleMethod --> "0..*" Echelon : refinesFrom
+    RuleMethod --> "1..*" Concept : methodKind
+    RuleMethod --> "0..*" Concept : refinesTowards
+    RuleMethod --> "0..*" Concept : refinesFrom
+    RuleMethod --> "0..*" Location : spatial
 
 }
 

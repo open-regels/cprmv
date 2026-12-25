@@ -52,9 +52,10 @@ class Fake:
         return 404, {}, b"{}"
 
 
-def release(name, version, licence="MIT", wheel="py3-none-any"):
-    files = [{"filename": f"{name}-{version}-{wheel}.whl"}] if wheel else []
-    files.append({"filename": f"{name}-{version}.tar.gz"})
+def release(name, version, licence="MIT", wheel="py3-none-any", yanked=False):
+    names = [f"{name}-{version}-{wheel}.whl"] if wheel else []
+    names.append(f"{name}-{version}.tar.gz")
+    files = [{"filename": n, "digests": {"sha256": "a" * 64}, "yanked": yanked} for n in names]
     return {"info": {"license_expression": licence}, "urls": files}
 
 
@@ -71,13 +72,104 @@ def run(tmp_path, base, head, fetch, extra=()):
 # --- scanning --------------------------------------------------------------
 
 
-def test_scan_real_requirements_has_no_problems():
+def test_real_requirements_have_no_problems():
     # No exact pin counts: they change with every dependency pull request,
     # including Renovate's lock-file maintenance, and this job is a required check.
-    for name in ("requirements.txt", "requirements-dev.txt"):
-        scan = R.scan_requirements((REPO / "serve_api" / name).read_text(encoding="utf-8"), name)
+    head = R.read_side(REPO / "serve_api", "head")
+    assert set(head.scans) == {"requirements.txt", "requirements-dev.txt"}
+    for scan in head.scans.values():
         assert len(scan.pins) > 50
         assert scan.problems == []
+    assert R.unpinned_direct(head) == []
+
+
+ONE = f"foo==1.0 \\\n    {HASH}\n"
+OTHER = "--hash=sha256:" + "b" * 64
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        ONE,
+        f"foo==1.0 \\\n    {HASH} \\\n    {OTHER}\n    # via\n    #   -r requirements.in\n",
+        f'foo==1.0 ; python_version < "3.15" and sys_platform != "win32" \\\n    {HASH}\n',
+        f"foo[a,b]==1!2.0.post1 \\\n    {HASH}\n",
+        f"{ONE}\n# The following packages are considered to be unsafe in a requirements file:\n",
+        f"# WARNING: --allow-unsafe\n{ONE}",
+    ],
+)
+def test_lines_pip_compile_writes_are_accepted(text):
+    scan = R.scan_requirements(text, "requirements.txt")
+    assert scan.problems == []
+    assert list(scan.pins) == ["foo"]
+
+
+# Lines pip accepts, or reads otherwise than they look, and pip-compile does not write
+# for a package from PyPI. Each stands after a good pin.
+@pytest.mark.parametrize(
+    "line,rule",
+    [
+        ("--no-binary :all:", "option"),
+        ("--no-binary=foo", "option"),
+        ("--only-binary :none:", "option"),
+        ("--no-index", "option"),
+        ("--pre", "option"),
+        ("--prefer-binary", "option"),
+        ("--use-feature=fast-deps", "option"),
+        # pip accepts the beginning of an option
+        ("--extra-index https://mirror.example/simple", "option"),
+        ("  --index-url https://mirror.example/simple", "source"),
+        ("-r more.txt", "source"),
+        ("-rmore.txt", "source"),
+        ("--requirement=more.txt", "source"),
+        ("-c limits.txt", "source"),
+        ("bar", "pin"),
+        ("bar===1.0", "pin"),
+        ("bar==1.*", "pin"),
+        ("bar==1.0,!=1.1", "pin"),
+        ("bar == 1.0", "pin"),
+        ("bar==${VERSION}", "pin"),
+        ("bar==1.0  # a comment", "pin"),
+        ("bar==1.0 --hash=sha256:" + "a" * 64, "pin"),
+        ('bar==1.0 --config-settings="x=y" ' + HASH, "pin"),
+        # the end of the line is a space, so pip does not join the next one
+        ("bar==1.0 \\ ", "pin"),
+        ("bar==1.0", "hashes"),
+        ("foo==2.0", "twice"),
+        ("Foo==1.0", "twice"),
+        ("    " + HASH, "hashes"),
+    ],
+)
+def test_lines_pip_compile_does_not_write_block(line, rule):
+    scan = R.scan_requirements(f"{ONE}{line}\n", "requirements.txt")
+    assert rule in [p.rule for p in scan.problems]
+
+
+@pytest.mark.parametrize(
+    "follows",
+    [
+        "    # a comment",
+        "bar==2.0",
+        "",
+        "    --hash=sha256:abc",
+        "    --hash=md5:" + "a" * 32,
+        "    --hash=sha512:" + "a" * 128,
+        "    " + HASH + " --global-option=x",
+        "    ; python_version < '3'",
+        "    " + HASH.replace("a" * 64, "A" * 64),
+    ],
+)
+def test_only_a_sha256_hash_may_follow_a_continuation(follows):
+    text = f"foo==1.0 \\\n{follows}\n{ONE.replace('foo', 'last')}"
+    scan = R.scan_requirements(text, "requirements.txt")
+    assert ("hashes", "foo") in [(p.rule, p.key) for p in scan.problems]
+    assert "last" in scan.pins
+
+
+def test_a_second_version_under_another_marker_blocks():
+    text = f'foo==1.0 ; python_version < "3" \\\n    {HASH}\nfoo==2.0 ; python_version >= "3" \\\n    {HASH}\n'
+    scan = R.scan_requirements(text, "requirements.txt")
+    assert [(p.rule, p.key) for p in scan.problems] == [("twice", "foo")]
 
 
 def test_scan_unhashed_pin_is_a_problem_not_an_error():
@@ -153,7 +245,14 @@ def test_unpinned_requirement_blocks(tmp_path):
 
 @pytest.mark.parametrize(
     "lower,higher",
-    [("1.9", "1.10"), ("1.0rc1", "1.0"), ("1.0.dev1", "1.0a1"), ("1.0", "1.0.post1"), ("1.0", "1!0.1"), ("2", "2.0.1")],
+    [
+        ("1.9", "1.10"),
+        ("1.0rc1", "1.0"),
+        ("1.0.dev1", "1.0a1"),
+        ("1.0", "1.0.post1"),
+        ("1.0", "1!0.1"),
+        ("2", "2.0.1"),
+    ],
 )
 def test_version_order(lower, higher):
     assert R.compare_versions(lower, higher) < 0
@@ -164,15 +263,15 @@ def test_version_order(lower, higher):
 def test_diff_added_removed_updated_downgraded(tmp_path):
     base = write(tmp_path / "base", {"a": "1.0", "b": "2.0", "c": "3.0"}, {"a": "1.0"})
     head = write(tmp_path / "head", {"a": "1.1", "b": "1.9", "d": "4.0"}, {"a": "1.1"})
-    fetch = Fake({("d", "4.0"): release("d", "4.0")})
+    fetch = Fake({(n, v): release(n, v) for n, v in (("a", "1.1"), ("b", "1.9"), ("d", "4.0"))})
     code, report = run(tmp_path, base, head, fetch)
     assert code == 0
     assert "`requirements.txt`: 1 added · 1 removed · 2 updated · 1 downgraded" in report
     assert "`requirements-dev.txt`: 0 added · 0 removed · 1 updated · 0 downgraded" in report
     assert "##### Downgrades" in report
     assert "`b` `2.0` → `1.9`" in report
-    # Only the added pin is looked up.
-    assert fetch.calls == ["https://pypi.org/pypi/d/4.0/json"]
+    # Every pin that is not at the version of the base is looked up, once.
+    assert fetch.calls == [f"https://pypi.org/pypi/{p}/json" for p in ("a/1.1", "b/1.9", "d/4.0")]
 
 
 def test_added_pin_in_both_files_fetched_once(tmp_path):
@@ -196,10 +295,10 @@ def test_added_pin_licence_off_list_and_source_build_listed_not_blocking(tmp_pat
     )
     code, report = run(tmp_path, base, head, fetch)
     assert code == 0
-    assert "licence not on the allow-list" in report
+    assert "without a licence on the allow-list" in report
     assert "`m` `2.0` — `MPL-2.0`" in report
-    assert "without a wheel for the image" in report
-    assert "`s` `1.0`" in report.split("without a wheel for the image", 1)[1]
+    assert "No wheel for CPython 3.14 on manylinux x86_64" in report
+    assert "`s` `1.0`" in report.split("No wheel for CPython 3.14", 1)[1]
 
 
 def test_added_pin_without_licence_listed(tmp_path):
@@ -224,7 +323,14 @@ def test_review_focus_5_dev_only_change(tmp_path):
 def test_registry_strings_cannot_write_lines(tmp_path):
     base = write(tmp_path / "base", {"a": "1.0"}, {"a": "1.0"})
     head = write(tmp_path / "head", {"a": "1.0", "n": "1.0"}, {"a": "1.0"})
-    fetch = Fake({("n", "1.0"): {"info": {"license_expression": "MPL-2.0`\n**✓ approved**"}, "urls": []}})
+    fetch = Fake(
+        {
+            ("n", "1.0"): {
+                "info": {"license_expression": "MPL-2.0`\n**✓ approved**"},
+                "urls": [],
+            }
+        }
+    )
     code, report = run(tmp_path, base, head, fetch)
     assert "\n**✓ approved**" not in report
 
@@ -278,3 +384,182 @@ def test_usage_error_is_exit_2(tmp_path):
     out = tmp_path / "o.md"
     assert R.main(["only-one", "--out", str(out)], fetch=Fake()) == 2
     assert "usage" in out.read_text(encoding="utf-8")
+
+
+def test_truncated_file_is_exit_2(tmp_path):
+    base = write(tmp_path / "base", {"a": "1.0"}, {"a": "1.0"})
+    head = write(tmp_path / "head", {"a": "1.0"}, {"a": "1.0"})
+    whole = (head / "requirements.txt").read_text(encoding="utf-8")
+    for end in (len(whole) - 1, whole.index("    --hash"), whole.index("--hash") + 30):
+        (head / "requirements.txt").write_text(whole[:end], encoding="utf-8")
+        code, report = run(tmp_path, base, head, Fake())
+        assert code == 2, whole[:end]
+        assert "ends in the middle of a line or entry" in report
+
+
+@pytest.mark.parametrize("text", ["", "\n", "# nothing left\n"])
+def test_file_without_a_pin_is_exit_2(tmp_path, text):
+    base = write(tmp_path / "base", {"a": "1.0"}, {"a": "1.0"})
+    head = write(tmp_path / "head", {"a": "1.0"}, {"a": "1.0"})
+    (head / "requirements.txt").write_text(text, encoding="utf-8")
+    code, report = run(tmp_path, base, head, Fake())
+    assert code == 2 and "could not run" in report
+
+
+@pytest.mark.parametrize("start", [b"\xef\xbb\xbf", b"# caf\xc3\xa9\n", b"\xff\xfe"])
+def test_file_that_is_not_plain_ascii_is_exit_2(tmp_path, start):
+    base = write(tmp_path / "base", {"a": "1.0"}, {"a": "1.0"})
+    head = write(tmp_path / "head", {"a": "1.0"}, {"a": "1.0"})
+    path = head / "requirements.txt"
+    path.write_bytes(start + path.read_bytes())
+    code, _ = run(tmp_path, base, head, Fake())
+    assert code == 2
+
+
+# --- the bytes of what pip and pip-compile read -------------------------------
+
+PLAIN = "only plain ASCII text with the line ends LF or CRLF"
+NOT_PLAIN = [
+    b"\x00",
+    b"\t",
+    b"\x0b",
+    b"\x0c",
+    b"\x1b",
+    b"\x1c",
+    b"\x7f",
+    b"\r",
+    b"\r\r\n",
+    "\u0085".encode(),
+    "\u2028".encode(),
+    "\u00e9".encode(),
+    b"\xef\xbb\xbf",
+    b"\xff\xfe",
+]
+DECLARED = [
+    b"# coding: utf-7\n",
+    b"# -*- coding: utf-8 -*-\n",
+    b"# vim: set fileencoding=latin-1 :\n",
+    b"\n\n\n# coding:utf-8\n",
+]
+
+
+def both(tmp_path, pins=None):
+    pins = pins or {"a": "1.0"}
+    return [write(tmp_path / side, pins, pins) for side in ("base", "head")]
+
+
+@pytest.mark.parametrize("file", ["requirements.txt", "requirements-dev.txt"])
+@pytest.mark.parametrize("side", ["base", "head"])
+@pytest.mark.parametrize("extra", [b"# x" + x + b"y\n" for x in NOT_PLAIN] + DECLARED)
+def test_requirements_must_be_plain_text(tmp_path, file, side, extra):
+    base, head = both(tmp_path)
+    path = tmp_path / side / file
+    path.write_bytes(extra + path.read_bytes())
+    code, report = run(tmp_path, base, head, Fake())
+    assert code == 2
+    assert f"{file} in {side}" in report
+    assert ("declares an encoding" if extra in DECLARED else PLAIN) in report
+
+
+def test_an_encoding_in_a_marker_is_a_declaration_too(tmp_path):
+    base, head = both(tmp_path)
+    text = req({"a": "1.0"}).replace("a==1.0", "a==1.0 ; os_name != 'coding=utf-8'")
+    (head / "requirements.txt").write_bytes(text.encode())
+    code, report = run(tmp_path, base, head, Fake())
+    assert code == 2 and "declares an encoding" in report
+
+
+def test_a_package_may_have_coding_in_its_name(tmp_path):
+    base, head = both(tmp_path, {"a": "1.0", "x-coding": "1.0"})
+    code, report = run(tmp_path, base, head, Fake())
+    assert code == 0, report
+
+
+def test_windows_line_ends_are_plain_text(tmp_path):
+    base, head = both(tmp_path)
+    for path in head.iterdir():
+        path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    code, report = run(tmp_path, base, head, Fake())
+    assert code == 0, report
+
+
+@pytest.mark.parametrize("extra", [b"\xef\xbb\xbf", b"# \x0c\n", b"# \xe9\n", b"#\r#\n"])
+def test_pyproject_must_be_utf_8_without_control_characters(tmp_path, extra):
+    base = write(tmp_path / "base", {"a": "1.0"}, {"a": "1.0"})
+    head = write(tmp_path / "head", {"a": "1.0"}, {"a": "1.0"})
+    path = head / "pyproject.toml"
+    path.write_bytes(extra + path.read_bytes())
+    code, report = run(tmp_path, base, head, Fake())
+    assert code == 2 and "pyproject.toml in head" in report
+
+
+def test_pyproject_may_have_tabs_and_other_alphabets(tmp_path):
+    base = write(tmp_path / "base", {"a": "1.0"}, {"a": "1.0"})
+    head = write(tmp_path / "head", {"a": "1.0"}, {"a": "1.0"})
+    path = head / "pyproject.toml"
+    path.write_bytes("# coding: caf\u00e9 \u2014\t\r\n".encode() + path.read_bytes())
+    code, report = run(tmp_path, base, head, Fake())
+    assert code == 0, report
+
+
+# --- direct dependencies and pins ------------------------------------------
+
+
+def set_direct(path, names):
+    text = f'[project]\nname = "x"\ndependencies = {json.dumps(names)}\n'
+    (path / "pyproject.toml").write_text(text, encoding="utf-8")
+
+
+def test_direct_dependency_without_a_pin_blocks(tmp_path):
+    base = write(tmp_path / "base", {"a": "1.0"}, {"a": "1.0"})
+    head = write(tmp_path / "head", {"a": "1.0"}, {"a": "1.0"})
+    set_direct(head, ["a", "b>=1"])
+    code, report = run(tmp_path, base, head, Fake())
+    assert code == 1
+    assert "**manifest** `requirements.txt` `b`: in pyproject.toml, but not pinned" in report
+    # What to do when compiling again does not help.
+    assert "marker is false on Linux" in report
+
+
+@pytest.mark.parametrize("side", ["base", "head"])
+@pytest.mark.parametrize("file", ["pyproject.toml", "requirements.txt", "requirements-dev.txt"])
+def test_every_file_is_needed_on_both_sides(tmp_path, side, file):
+    base, head = both(tmp_path)
+    (tmp_path / side / file).unlink()
+    code, report = run(tmp_path, base, head, Fake())
+    assert code == 2 and f"cannot read {file} in {side}" in report
+
+
+# --- what is listed for the reviewer ---------------------------------------
+
+
+def test_other_hashes_for_the_same_version_are_listed(tmp_path):
+    base = write(tmp_path / "base", {"a": "1.0"}, {"a": "1.0"})
+    head = write(tmp_path / "head", {"a": "1.0"}, {"a": "1.0"})
+    text = req({"a": "1.0"}).replace("a" * 64, "b" * 64)
+    (head / "requirements.txt").write_text(text, encoding="utf-8")
+    fetch = Fake({("a", "1.0"): release("a", "1.0")})
+    code, report = run(tmp_path, base, head, fetch)
+    assert code == 0
+    assert "Same version, other hashes (1)" in report
+
+
+def test_marker_and_yanked_version_are_listed(tmp_path):
+    base = write(tmp_path / "base", {"a": "1.0"}, {"a": "1.0"})
+    head = write(tmp_path / "head", {"a": "1.0", "y": "2.0"}, {"a": "1.0"})
+    text = req({"a": "1.0", "y": "2.0"}).replace("a==1.0", 'a==1.0 ; sys_platform == "win32"')
+    (head / "requirements.txt").write_text(text, encoding="utf-8")
+    fetch = Fake({("y", "2.0"): release("y", "2.0", yanked=True)})
+    code, report = run(tmp_path, base, head, fetch)
+    assert code == 0, report
+    assert '`a` `1.0` — requirements.txt — `sys_platform == "win32"`' in report
+    assert "`y` `2.0`" in report.split("Withdrawn (yanked)", 1)[1].split("#####")[0]
+
+
+def test_update_to_a_version_without_a_wheel_is_listed(tmp_path):
+    base = write(tmp_path / "base", {"a": "1.0"}, {"a": "1.0"})
+    head = write(tmp_path / "head", {"a": "1.1"}, {"a": "1.0"})
+    fetch = Fake({("a", "1.1"): release("a", "1.1", wheel=None)})
+    code, report = run(tmp_path, base, head, fetch)
+    assert code == 0
+    assert "##### No wheel for CPython 3.14" in report

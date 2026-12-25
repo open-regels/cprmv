@@ -1,0 +1,278 @@
+@prefix cv: <http://data.europa.eu/m8g/> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix cpsv: <http://purl.org/vocab/cpsv#> .
+@prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix frbr: <http://purl.org/vocab/frbr/core#> .
+
+cprmv:RuleSetShape
+    a sh:NodeShape ;
+    sh:targetClass cprmv:RuleSet ;
+    sh:property [
+        sh:path cprmv:id ;
+        sh:minCount 1 ;
+        sh:or (
+           [ sh:datatype xsd:string ]
+           [ sh:datatype rdf:langString ]
+        ) ;
+    ] ;
+    sh:property [
+        sh:path cprmv:comment ;
+        sh:minCount 0 ;
+        sh:or (
+           [ sh:datatype xsd:string ]
+           [ sh:datatype rdf:langString ]
+        ) ;
+    ] ;
+    sh:property [
+        sh:path cprmv:validFrom ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:date ;
+    ] ;
+    sh:property [
+        sh:path cprmv:validUntil ;
+        sh:minCount 0 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:date ;
+    ] ;
+    sh:property [
+        sh:path cprmv:publishedOn ;
+        sh:minCount 0 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:date ;
+    ] ;
+    # A RuleSet is based on another RuleSet, or on the published file it was read
+    # from: that file is the RuleSet's FRBR Item (#99).
+    sh:property [
+        sh:path cprmv:isBasedOn ;
+        sh:or ( [ sh:class cprmv:RuleSet ] [ sh:class frbr:Item ] ) ;
+        sh:minCount 0 ;
+    ] ;
+    sh:property [
+        sh:path cprmv:isOutputOf ;
+        sh:class cpsv:PublicService ;
+        sh:minCount 1 ;
+    ] ;
+    sh:property [
+        sh:path cprmv:hasMethod ;
+        sh:class cprmv:RuleMethod ;
+        sh:minCount 1 ;
+    ]  ;
+    sh:property cprmv:hasPartShape .
+
+cprmv:DecisionModelShape
+    a sh:NodeShape ;
+    sh:targetClass cprmv:DecisionModel ;
+    sh:property [
+        sh:path cprmv:hasAnalysis ;
+        sh:class cprmv:Analysis ;
+        sh:minCount 0 ;
+    ] .
+
+cprmv:RuleShape
+    a sh:NodeShape ;
+    sh:targetClass cprmv:Rule ;
+    sh:property [
+        sh:path cprmv:id ;
+        sh:minCount 1 ;
+    ] ;
+    sh:property [
+        sh:path cprmv:definition ;
+        sh:minCount 0 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path cprmv:postDefinition ;
+        sh:minCount 0 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path cprmv:sourcequote ;
+        sh:minCount 0 ;
+        sh:or (
+           [ sh:datatype xsd:string ]
+           [ sh:datatype rdf:langString ]
+        ) ;
+    ] ;
+    sh:property [
+        sh:path cprmv:comment ;
+        sh:minCount 0 ;
+        sh:or (
+           [ sh:datatype xsd:string ]
+           [ sh:datatype rdf:langString ]
+        ) ;
+    ] ;
+    sh:property [
+        sh:path cprmv:isBasedOn ;
+        sh:class cprmv:Rule ;
+        sh:minCount 0 ;
+    ] ;
+    sh:property [
+        sh:path cprmv:hasPart ;
+        sh:minCount 0 ;
+    ] .
+
+cprmv:RuleMethodShape
+    a sh:NodeShape ;
+    sh:targetClass cprmv:RuleMethod ;
+    sh:property [
+        sh:path cprmv:id ;
+        sh:minCount 1 ;
+    ] ;
+    # Where the method is deemed applicable: a country, the European Union or the Earth,
+    # as an IRI (#76). Optional: a published RuleSet carries its method without it.
+    sh:property [
+        sh:path dct:spatial ;
+        sh:minCount 0 ;
+        sh:nodeKind sh:IRI ;
+    ] ;
+    sh:property [
+        sh:path cprmv:comment ;
+        sh:minCount 0 ;
+        sh:or (
+           [ sh:datatype xsd:string ]
+           [ sh:datatype rdf:langString ]
+        ) ;
+    ] ;
+    sh:property [
+        sh:path cprmv:methodKind ;
+        sh:minCount 1 ;
+        sh:node cprmv:MethodKindShape ;
+    ] ;
+    sh:property [
+        sh:path cprmv:refinesTowards ;
+        sh:minCount 0 ;
+        sh:node cprmv:EchelonShape ;
+    ] ;
+    sh:property [
+        sh:path cprmv:refinesFrom ;
+        sh:minCount 0 ;
+        sh:node cprmv:EchelonShape ;
+    ] .
+
+# A kind of RuleMethod: a concept in cprmv:MethodKinds, with a label and a definition, as
+# is every kind broader than it; the echelons it states are from cprmv:Echelons. Checked
+# where a kind is used. Core SHACL only: no SPARQL constraints, and no shape that refers
+# to itself (the broader kinds are checked through a path, not by recursion).
+cprmv:MethodKindShape
+    a sh:NodeShape ;
+    sh:targetObjectsOf cprmv:methodKind ;
+    sh:node cprmv:MethodKindConceptShape ;
+    sh:property [
+        sh:path [ sh:oneOrMorePath skos:broader ] ;
+        sh:node cprmv:MethodKindConceptShape ;
+    ] ;
+    sh:property [
+        sh:path cprmv:refinesTowards ;
+        sh:node cprmv:EchelonShape ;
+    ] ;
+    sh:property [
+        sh:path cprmv:refinesFrom ;
+        sh:node cprmv:EchelonShape ;
+    ] .
+
+# A concept in cprmv:MethodKinds, with a label and a definition.
+cprmv:MethodKindConceptShape
+    a sh:NodeShape ;
+    sh:property [
+        sh:path skos:inScheme ;
+        sh:hasValue cprmv:MethodKinds ;
+    ] ;
+    sh:property [
+        sh:path skos:prefLabel ;
+        sh:minCount 1 ;
+    ] ;
+    sh:property [
+        sh:path skos:definition ;
+        sh:minCount 1 ;
+    ] .
+
+# An echelon: a concept in cprmv:Echelons. Only those can be refined from or towards.
+cprmv:EchelonShape
+    a sh:NodeShape ;
+    sh:targetObjectsOf cprmv:refinesFrom, cprmv:refinesTowards ;
+    sh:property [
+        sh:path skos:inScheme ;
+        sh:hasValue cprmv:Echelons ;
+    ] .
+
+cprmv:OrganisationCatalogShape
+    a sh:NodeShape ;
+    sh:targetClass cprmv:OrganisationCatalog ;
+    sh:property [
+        sh:path cprmv:hasMethod ;
+        sh:minCount 1 ;
+        sh:node [
+            sh:property [
+                sh:path cprmv:methodKind ;
+                sh:hasValue cprmv:OrganisationRegister ;
+            ] ;
+        ] ;
+    ] .
+
+cprmv:ServiceCatalogShape
+    a sh:NodeShape ;
+    sh:targetClass cprmv:ServiceCatalog ;
+    sh:property [
+        sh:path cprmv:hasMethod ;
+        sh:minCount 1 ;
+        sh:node [
+            sh:property [
+                sh:path cprmv:methodKind ;
+                sh:hasValue cprmv:ServiceRegister ;
+            ] ;
+        ] ;
+    ] .
+
+cprmv:acknowledgesServiceShape a sh:PropertyShape ;
+  sh:targetClass cprmv:AcknowledgedService ;
+  sh:path cprmv:acknowledges ;
+  sh:minCount 1 ;
+  sh:class cpsv:PublicService .
+
+cprmv:acknowledgesOrganisationShape a sh:PropertyShape ;
+  sh:targetClass cprmv:AcknowledgedOrganisation ;
+  sh:path cprmv:acknowledges ;
+  sh:minCount 1 ;
+  sh:class cv:PublicOrganisation .
+
+
+cprmv:hasPartShape a sh:PropertyShape ;
+  sh:path ( cprmv:hasPart [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+  sh:minCount 1 ;
+  sh:class cprmv:Rule .
+
+cprmv:ExplanationShape
+    a sh:NodeShape ;
+    sh:targetClass cprmv:Explanation ;
+    sh:property [
+        sh:path cprmv:explains ;
+        sh:or (
+            [ sh:class cprmv:Rule ]
+            [ sh:class cprmv:RuleSet ]
+        ) ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .
+
+cprmv:TestCaseShape
+    a sh:NodeShape ;
+    sh:targetClass cprmv:TestCase .
+
+cprmv:TestSetShape
+    a sh:NodeShape ;
+    sh:targetClass cprmv:TestSet.
+
+cprmv:DecisionShape
+    a sh:NodeShape ;
+    sh:targetClass cprmv:Decision .
+
+cprmv:CaseShape
+    a sh:NodeShape ;
+    sh:targetClass cprmv:Case .
+

@@ -169,12 +169,21 @@ def test_register_section_shows_issue_states(tmp_path):
                 "issue": 51,
             }
         ],
+        "sourceOverrides": [
+            {
+                "package": "fastapi",
+                "version": "1.0",
+                "reason": "its build code was read",
+                "issue": 48,
+            }
+        ],
     }
     _, report = review(tmp_path, serve_api(tmp_path, register=register), w)
     open_ = section(report, "### Register: still open")
     assert "- override: `pytest` in `dev` — needed for the release, assessed next week (#50, closed)" in open_
     assert "- replace: `fastapi` in `runtime` (#48, open)" in open_
     assert "- cooldown override: `starlette` `1.0` — a fix we need (#51, missing)" in open_
+    assert "- source override: `fastapi` `1.0` — its build code was read (#48, open)" in open_
 
 
 def test_register_section_without_repository(tmp_path):
@@ -242,7 +251,7 @@ def test_logged_pins_round_trip_from_the_gates_own_render():
         3,
         via="Renovate pull request: logged, not blocked (owner's decision (b), spec §4.5)",
     )
-    gate = D.render([], [], [young], D.Ctx(renovate=True))
+    gate = D.render([], [], [], [], [young], D.Ctx(renovate=True))
     comment = D.combine_comment([("Dependency gate", gate), ("Requirements diff", "#### Requirements diff\n")], [0, 0])
     assert D.EXCEPTIONS_HEADING in comment
     assert V.EXCEPTIONS_HEADING is D.EXCEPTIONS_HEADING

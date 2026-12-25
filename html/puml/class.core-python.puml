@@ -5,6 +5,10 @@ left to right direction
 
     object "core-python" as core_python {
     }
+    object "RuleMethod" as RuleMethod
+    object "SerialisationMethod" as SerialisationMethod
+    core_python --|> RuleMethod
+    core_python ..> SerialisationMethod : methodKind
 
 @enduml
 ```

@@ -1,0 +1,175 @@
+{
+  "bwb": [
+    {
+      "url": "https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0015703/2025-07-01_0/xml/BWBR0015703_2025-07-01_0.xml",
+      "file": "bwb/BWBR0015703_2025-07-01_0.json"
+    },
+    {
+      "url": "https://zoekservice.overheid.nl/sru/Search?x-connection=BWB&operation=searchRetrieve&version=2.0&maximumRecords=1&query=dcterms.identifier=BWBR0015703%20and%20overheidbwb.geldigheidsdatum=2026-12-01",
+      "file": "bwb/sru-BWBR0015703.json"
+    },
+    {
+      "url": "https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0015703/2026-07-01_0/xml/BWBR0015703_2026-07-01_0.xml",
+      "file": "bwb/BWBR0015703_2026-07-01_0.json"
+    },
+    {
+      "url": "https://repository.officiele-overheidspublicaties.nl/bwb/BWBR9999999/2025-07-01_0/xml/BWBR9999999_2025-07-01_0.xml",
+      "file": "bwb/unknown.json"
+    }
+  ],
+  "cellar": [
+    {
+      "url": "https://publications.europa.eu/resource/cellar/83e4752e-f2e5-11e8-9982-01aa75ed71a1.0017.02/DOC_2",
+      "file": "cellar/83e4752e-DOC_2.json"
+    },
+    {
+      "url": "https://publications.europa.eu/webapi/rdf/sparql?default-graph-uri=&query=prefix+cdm%3A+%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E+%0D%0Aprefix+purl%3A+%3Chttp%3A%2F%2Fpurl.org%2Fdc%2Felements%2F1.1%2F%3E+%0D%0Aselect+distinct+%3Fitem%0D%0Awhere+%7B%0D%0A%3Fwork+cdm%3Aresource_legal_eli+%22http://data.europa.eu/eli/reg/2018/1805/oj%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23anyURI%3E+.%0D%0A%3Fexpr+cdm%3Aexpression_belongs_to_work+%3Fwork+%3B%0D%0Acdm%3Aexpression_uses_language+%3Flang+.%0D%0A%3Flang+purl%3Aidentifier+%3FlangCode+.%0D%0A%3Fmanif+cdm%3Amanifestation_manifests_expression+%3Fexpr%3B%0D%0Acdm%3Amanifestation_type+%3Fformat.%0D%0A%3Fitem+cdm%3Aitem_belongs_to_manifestation+%3Fmanif.%0D%0AFILTER%28str%28%3FlangCode%29%3D%22NLD%22+%26%26+str%28%3Fformat%29%3D%22fmx4%22%29%0D%0A%7D+LIMIT+100&format=application%2Fjson&timeout=0&debug=on&run=+Run+Query+",
+      "file": "cellar/sparql-eli-reg-2018-1805.json"
+    }
+  ],
+  "cvdr": [
+    {
+      "url": "https://zoekservice.overheid.nl/sru/Search?x-connection=cvdr&operation=searchRetrieve&version=2.0&maximumRecords=1&query=dcterms.identifier=CVDR677883_*%20and%20overheidrg.inwerkingtredingDatum%3C=2026-12-01%20sortby%20overheidrg.inwerkingtredingDatum/descending",
+      "file": "cvdr/sru-CVDR677883.json"
+    },
+    {
+      "url": "https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR677883/1/xml/CVDR677883_1.xml",
+      "file": "cvdr/CVDR677883_1.json"
+    }
+  ],
+  "dso": [
+    {
+      "url": "https://service.omgevingswet.overheid.nl/publiek/toepasbare-regels/api/toepasbareregelsuitvoerengegevens/v1/toepasbareRegels/14",
+      "accept": "application/hal+json",
+      "file": "dso/14.json"
+    },
+    {
+      "url": "https://service.omgevingswet.overheid.nl/publiek/toepasbare-regels/api/toepasbareregelsuitvoerengegevens/v1/toepasbareRegels/14/sttrBestand",
+      "accept": "application/xml",
+      "file": "dso/14-sttr.json"
+    },
+    {
+      "url": "https://service.omgevingswet.overheid.nl/publiek/toepasbare-regels/api/toepasbareregelsuitvoerengegevens/v1/toepasbareRegels/999999999/sttrBestand",
+      "accept": "application/xml",
+      "file": "dso/unknown-sttr.json"
+    }
+  ],
+  "iou": [
+    {
+      "url": "https://acc.backend.linkeddata.open-regels.nl/v2/norms/?rulesetid=BWBR0015703&valid-on=2026-01-01",
+      "file": "iou/norms-BWBR0015703.json"
+    }
+  ],
+  "operaton": [
+    {
+      "url": "https://operaton.open-regels.nl/engine-rest/deployment/e62cb254-0e74-11f1-a5e9-f68ed60940f5/resources/e62cb255-0e74-11f1-a5e9-f68ed60940f5/data",
+      "file": "operaton/e62cb255-data.json"
+    },
+    {
+      "url": "https://operaton.open-regels.nl/engine-rest/decision-definition?key=RONL_BijstandsnormBedragen&withoutTenantId=true&sortBy=version&sortOrder=desc",
+      "accept": "application/json",
+      "file": "operaton/key-versions.json"
+    },
+    {
+      "url": "https://operaton.open-regels.nl/engine-rest/decision-definition?key=RONL_BijstandsnormBedragen&withoutTenantId=true&deployedAfter=2026-01-01T00%3A00%3A00.000%2B0100",
+      "accept": "application/json",
+      "file": "operaton/key-deployed-after-2025-12-31.json"
+    },
+    {
+      "url": "https://operaton.open-regels.nl/engine-rest/decision-definition?key=RONL_BijstandsnormBedragen&withoutTenantId=true&deployedAfter=2025-01-02T00%3A00%3A00.000%2B0100",
+      "accept": "application/json",
+      "file": "operaton/key-deployed-after-2025-01-01.json"
+    },
+    {
+      "url": "https://operaton.open-regels.nl/engine-rest/decision-definition?key=RONL_BijstandsnormBedragen&version=1&withoutTenantId=true",
+      "accept": "application/json",
+      "file": "operaton/key-version-1.json"
+    },
+    {
+      "url": "https://operaton.open-regels.nl/engine-rest/decision-definition?key=NoSuchDecision_Key&withoutTenantId=true&sortBy=version&sortOrder=desc",
+      "accept": "application/json",
+      "file": "operaton/no-such-key.json"
+    },
+    {
+      "url": "https://operaton.open-regels.nl/engine-rest/deployment/5bf935d7-f236-11f0-bc99-36e23e836f83",
+      "accept": "application/json",
+      "file": "operaton/5bf935d7-deployment.json"
+    },
+    {
+      "url": "https://operaton.open-regels.nl/engine-rest/deployment/5bf935d7-f236-11f0-bc99-36e23e836f83/resources",
+      "accept": "application/json",
+      "file": "operaton/5bf935d7-resources.json"
+    },
+    {
+      "url": "https://operaton.open-regels.nl/engine-rest/deployment/4812cd4f-8a6f-11f0-ae3d-16c17641fb98",
+      "accept": "application/json",
+      "file": "operaton/4812cd4f-deployment.json"
+    },
+    {
+      "url": "https://operaton.open-regels.nl/engine-rest/deployment/4812cd4f-8a6f-11f0-ae3d-16c17641fb98/resources",
+      "accept": "application/json",
+      "file": "operaton/4812cd4f-resources.json"
+    },
+    {
+      "url": "https://operaton.open-regels.nl/engine-rest/deployment/5bf935d7-f236-11f0-bc99-36e23e836f83/resources/5bf935d8-f236-11f0-bc99-36e23e836f83/data",
+      "file": "operaton/5bf935d8-data.json"
+    },
+    {
+      "url": "https://operaton.open-regels.nl/engine-rest/deployment/4812cd4f-8a6f-11f0-ae3d-16c17641fb98/resources/4812f460-8a6f-11f0-ae3d-16c17641fb98/data",
+      "file": "operaton/4812f460-data.json"
+    },
+    {
+      "url": "https://operaton.open-regels.nl/engine-rest/decision-definition?key=RONL_BijstandsnormBedragen&withoutTenantId=true&deployedAfter=2026-01-16T00%3A00%3A00.000%2B0100",
+      "accept": "application/json",
+      "file": "operaton/key-deployed-after-2026-01-15.json"
+    }
+  ],
+  "roo": [
+    {
+      "url": "https://api-organisaties.overheid.nl/v1/overheidsorganisaties/identificatie-uitgebreid?organisatiecode=gm1926",
+      "accept": "application/json",
+      "file": "roo/gm1926.json"
+    },
+    {
+      "url": "https://api-organisaties.overheid.nl/v1/overheidsorganisaties/identificatie-uitgebreid?oin=00000001003214345000",
+      "accept": "application/json",
+      "file": "roo/oin-00000001003214345000.json"
+    }
+  ],
+  "roo-catalogue": [
+    {
+      "url": "https://api-organisaties.overheid.nl/v1/overheidsorganisaties",
+      "accept": "application/json",
+      "file": "roo/catalogue.json"
+    },
+    {
+      "url": "https://standaarden.overheid.nl/tooi/sparql?query=PREFIX+tooiont%3A+%3Chttps%3A%2F%2Fidentifier.overheid.nl%2Ftooi%2Fdef%2Font%2F%3E+SELECT+%3Forg+%3Fbegin+%3Fend+WHERE+%7B+%7B+%3Forg+tooiont%3Abegindatum+%3Fbegin+%7D+UNION+%7B+%3Forg+tooiont%3Aeinddatum+%3Fend+%7D+%7D",
+      "accept": "application/sparql-results+json",
+      "file": "roo/tooi-dates.json"
+    }
+  ],
+  "roo-lookups": [
+    {
+      "url": "https://api-organisaties.overheid.nl/v1/overheidsorganisaties/identificatie-uitgebreid?organisatiecode=gm0344",
+      "accept": "application/json",
+      "file": "roo/gm0344.json"
+    },
+    {
+      "url": "https://api-organisaties.overheid.nl/v1/overheidsorganisaties/identificatie-uitgebreid?oin=00000001002220647000",
+      "accept": "application/json",
+      "file": "roo/oin-00000001002220647000.json"
+    },
+    {
+      "url": "https://api-organisaties.overheid.nl/v1/overheidsorganisaties/https%3A%2F%2Fidentifier.overheid.nl%2Ftooi%2Fid%2Fgemeente%2Fgm0344/contact",
+      "accept": "application/json",
+      "file": "roo/gm0344-contact.json"
+    }
+  ],
+  "dso-services": [
+    {
+      "url": "https://service.omgevingswet.overheid.nl/publiek/toepasbare-regels/api/toepasbareregelsuitvoerengegevens/v1/toepasbareRegels?oin=00000001002220647000&datum=21-12-2026&pageSize=500&page=1",
+      "accept": "application/hal+json",
+      "file": "dso/list-gm0344-2026-12-21.json"
+    }
+  ]
+}

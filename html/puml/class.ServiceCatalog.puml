@@ -6,9 +6,9 @@ left to right direction
     object "ServiceCatalog" as ServiceCatalog {
     }
     object "RuleSet" as RuleSet
-    object "ServiceRegister" as ServiceRegister
+    object "RuleMethod" as RuleMethod
     ServiceCatalog --|> RuleSet
-    ServiceCatalog --> "1..*" ServiceRegister : hasMethod
+    ServiceCatalog --> "1..*" RuleMethod : hasMethod
 
 @enduml
 ```

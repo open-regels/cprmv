@@ -1,5 +1,6 @@
 from core_web import core_web
-from utils.constants import CPRMVSERVE, COREAPI
+from utils.errors import MissingApiKey
+from utils.constants import COREAPI
 from rdflib.namespace import RDF
 
 # core publication method that downloads a publication from an api using a given URL in which parts of publication id's are contained
@@ -26,13 +27,9 @@ class core_api(core_web):
         result = {}
         header = cprmvMethods.value(predicate=COREAPI["api-headers"], subject=thismethod, any=False)
         while header is not None and header != RDF.nil:
-            try:
-                item = cprmvMethods.value(header, RDF.first)
-                key = cprmvMethods.value(item, RDF.first)
-                value = cprmvMethods.value(cprmvMethods.value(item, RDF.rest), RDF.first)
-            except:
-                print("unexpected structure in api-headers knowledge for method id:"+str(cprmvMethods.value(thismethod, CPRMVSERVE["id"])))
-                return {}
+            item = cprmvMethods.value(header, RDF.first)
+            key = cprmvMethods.value(item, RDF.first)
+            value = cprmvMethods.value(cprmvMethods.value(item, RDF.rest), RDF.first)
             result[str(key)] = str(value)
             header = cprmvMethods.value(header, RDF.rest)
         return result
@@ -42,6 +39,8 @@ class core_api(core_web):
 
         for header in self.headers.keys():
             if header == 'x-api-key' and self.headers[header] == 'pass_on_from_request':
+                if header not in incoming:
+                    raise MissingApiKey("This method needs an x-api-key header, which it passes on to the source.")
                 req.add_header(header, incoming[header])
             else:
                 req.add_header(header, self.headers[header])

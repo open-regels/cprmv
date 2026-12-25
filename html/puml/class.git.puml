@@ -5,6 +5,8 @@ left to right direction
 
     object "git" as git {
     }
+    object "core-web" as core_web
+    git --|> core_web
 
 @enduml
 ```

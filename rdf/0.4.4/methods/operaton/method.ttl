@@ -1,0 +1,18 @@
+@base <http://example.com/> .
+@prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
+@prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
+@prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
+
+cprmvmethods:operaton a cprmvmethods:module;
+    dct:spatial <http://sws.geonames.org/6295630/>;
+    a cprmv-serve:core-web;
+    a cprmvmethods:dmn13;
+    a cprmv:RuleMethod;
+    cprmv:methodKind cprmv:ExecutionMethod;
+    cprmv:id "Operaton"@nl;
+    cprmv:label "Operaton";
+    cprmv:comment "DMN decision models in an Operaton engine. A rule set is a DMN file, referenced by the key of a decision in it and the version of that key (DMN1.3_{key}_{date}_{index}), or by its deployment and resource id. An instance names its engine with cprmv-serve:operaton-engine-rest-url."@en;
+    cprmvmethods:hasMethods (
+        cprmvmethods:operaton
+    ).

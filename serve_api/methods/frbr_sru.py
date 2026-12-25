@@ -1,4 +1,5 @@
 from datetime import datetime
+from utils.errors import SourceFailed
 from core_web import core_web
 import ciso8601
 import shutil
@@ -7,11 +8,11 @@ from urllib.error import URLError
 import tempfile
 from lxml import etree
 from parse import parse
-from utils.constants import CPRMV, CPRMVSERVE
+from utils.constants import CPRMV, CPRMVSERVE, CPRMVMETHODS
 from rdflib import Namespace
 import os
 
-FRBR_SRU = Namespace("https://cprmv.open-regels.nl/0.4.3/methods/frbr-sru/")
+FRBR_SRU = Namespace(f"{CPRMVMETHODS}frbr-sru/")
 
 class frbr_sru(core_web):
 
@@ -22,9 +23,9 @@ class frbr_sru(core_web):
             return False
         return True
 
-    # as_seen_on (zichtdatum) argument not implemented. Always defaults to default used in SRU service which is "today" ..
+    # A zichtdatum (the date the publications are seen as on) is not implemented: the SRU service applies its own "today" (#66).
     # only implemented for AnalysisMethods, not the non-FRBR methods
-    def find_publication_version_valid_on_date(self, publication, as_seen_on=datetime.now().strftime('%Y-%m-%d')):
+    def find_publication_version_valid_on_date(self, publication):
         date = str(publication[CPRMVSERVE['id_parts']]['valid-on'])
         print(f"OK date {date}")
         cprmvMethods = self.app.cprmvsettings["CPRMVMETHODS_KG"]
@@ -65,7 +66,7 @@ class frbr_sru(core_web):
                     xml = etree.parse(open(tmp_file.name))
                 except Exception as e:
                     print('Exception parsing sru response: '+str(e))
-                    raise Exception(f"error parsing retrieved publication versioning information.")
+                    raise SourceFailed(f"error parsing retrieved publication versioning information.")
                 print("succesfull parse of sru response")
                 try:
                     found_date = 'unknown'
@@ -94,20 +95,14 @@ class frbr_sru(core_web):
                     print('Processed SRU response. valid-from date and index found')
                 except Exception as e:
                     print("Exception processing SRU response: "+str(e))
-                    raise Exception(f'error processing retrieved publication versioning information..'+str(e))
+                    raise SourceFailed(f'error processing retrieved publication versioning information..'+str(e))
                 print(f"latest version found: {found_date}_{found_index}")
                 os.remove(tmp_file.name)
                 return {"date" : found_date, "index" : found_index}
         except URLError as e:
-            if hasattr(e, "reason"):
-                print("We failed to reach a server.")
-                print("Reason: ", e.reason)
-                raise e
-            elif hasattr(e, "code"):
-                print("The server couldn't fulfill the request.")
-                print("Error code: ", e.code)
-                raise e
+            print("We failed to reach a server.")
+            print("Reason: ", e.reason)
+            raise e
         except Exception as e:
             print("Error finding publication versioning information: "+str(e))
             raise e
-        raise Exception(f"unknown error finding publication versioning information...")

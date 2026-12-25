@@ -22,6 +22,8 @@ RUN pip install --no-cache-dir --timeout=300 --retries=3 --require-hashes --no-d
 
 # Copy the entire src directory including any subdirectories like utils
 COPY src/ ./src/
+# The API's version, read by src/utils/constants.py (the one place it is written).
+COPY pyproject.toml ./
 COPY data/ ./data/
 COPY respec/ ./respec/
 COPY methods/ ./methods/
@@ -34,6 +36,9 @@ COPY certs/ ./certs/
 # Build metadata, reported by GET /health. BUILD_RELEASE is the release number
 # (vYYYY.MM.N) from serve_api/RELEASE, passed by CI on both tiers; empty before
 # the first release and in local builds, which /health reports as null.
+# VERSION, from pyproject.toml (scripts/read-version.sh), is only the image's
+# version label; empty in a local build. The API reads pyproject.toml itself.
+ARG VERSION
 ARG BUILD_SHA
 ARG BUILD_RUN
 ARG BUILD_RELEASE
@@ -42,7 +47,7 @@ ENV BUILD_SHA=$BUILD_SHA BUILD_RUN=$BUILD_RUN BUILD_RELEASE=$BUILD_RELEASE
 # Image metadata (OCI labels); the image is published to ghcr.io/open-regels/cprmv-api.
 LABEL maintainer="Bas.Kaptijn@ictu.nl"
 LABEL description="CPRMV Rules Serve API - Experimental API for fetching CPRMV Rules from RuleSets"
-LABEL org.opencontainers.image.version="0.4.3"
+LABEL org.opencontainers.image.version=$VERSION
 LABEL org.opencontainers.image.source="https://github.com/open-regels/cprmv"
 LABEL org.opencontainers.image.revision=$BUILD_SHA
 

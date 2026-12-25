@@ -1,0 +1,5 @@
+{
+  "error": "HTTPError",
+  "status": 500,
+  "reason": "Internal Server Error"
+}

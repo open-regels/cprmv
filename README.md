@@ -80,11 +80,15 @@ Docker: `cd serve_api && make install && fastapi dev src/serve.py`.
 
 ### Run the tests
 
-The API tests run from `serve_api/` with `pytest`, as CI runs them. In a container:
+The API tests run from `serve_api/` with `pytest`, as CI runs them. In a container,
+from the root of the repository:
 
 ```
-MSYS_NO_PATHCONV=1 docker run --rm -e PIP_ROOT_USER_ACTION=ignore -e PIP_DISABLE_PIP_VERSION_CHECK=1 -v "$PWD/serve_api:/s" -w /s python:3.14-bookworm sh -c "pip install -q --require-hashes -r requirements-dev.txt && pytest"
+MSYS_NO_PATHCONV=1 docker run --rm -e PIP_ROOT_USER_ACTION=ignore -e PIP_DISABLE_PIP_VERSION_CHECK=1 -v "$PWD:/r" -w /r/serve_api python:3.14-bookworm sh -c "pip install -q --require-hashes -r requirements-dev.txt && pytest"
 ```
+
+The whole repository is mounted, not only `serve_api/`: `test_live_suite.py` runs the
+live tests from the root of the repository, and fails when it is not there.
 
 `python:3.14-bookworm` is the image that `serve_api/Dockerfile` and `PY_IMAGE` in
 `serve_api/Makefile` pin by digest; the tag is enough here, because
@@ -93,6 +97,55 @@ MSYS_NO_PATHCONV=1 docker run --rm -e PIP_ROOT_USER_ACTION=ignore -e PIP_DISABLE
 The two `PIP_` settings only silence pip's root-user and upgrade notices.
 `MSYS_NO_PATHCONV=1` stops Git Bash rewriting the container paths; elsewhere it
 does nothing.
+
+The unit tests run offline. `serve_api/test/sources.py` answers the API's outgoing
+requests from recordings in `serve_api/test/fixtures/<source>/`, and the `today`
+fixture fixes the date. A request with no recording fails the test, rather than
+reaching the source.
+
+**Coverage.** CI requires 90% branch coverage of every file in `serve_api/src/`
+and `serve_api/methods/`. To see the same report, run `pytest` with coverage and
+check it as CI does:
+
+```
+MSYS_NO_PATHCONV=1 docker run --rm -e PIP_ROOT_USER_ACTION=ignore -e PIP_DISABLE_PIP_VERSION_CHECK=1 -v "$PWD:/r" -w /r/serve_api python:3.14-bookworm sh -c "pip install -q --require-hashes -r requirements-dev.txt && pytest --cov=src --cov=methods --cov-branch --cov-report=term --cov-report=json:coverage.json && python ../scripts/check-coverage.py coverage.json coverage-ratchet.json"
+```
+
+A file below the floor is allowed only while it is listed in
+`serve_api/coverage-ratchet.json`, at no less than its recorded figure. The list
+is empty now; it can only shrink, and a listed figure can only rise.
+
+**Re-recording a source.** The requests are listed in
+`serve_api/test/fixtures/requests.json`. To record them again from the real
+source, after it has changed:
+
+```
+python scripts/record-fixtures.py <source>
+```
+
+DSO needs a key: set `DSO_API_KEY` in your shell first. The key is sent, never
+written to a fixture. Look at the diff of `serve_api/test/fixtures/` before you
+commit it.
+
+**End-to-end tests** (`serve_api/test/e2e/`) run the built image in its tier's
+stack, with Caddy, answering from the same recordings. CI's `e2e` job does this
+on every pull request; the steps that start the stack are in the job in
+`.github/workflows/ci.yml`, and it needs ports 80 and 8000 free. With that stack
+up, run the tests from a container with:
+
+```
+MSYS_NO_PATHCONV=1 docker run --rm -e E2E_BASE_URL=http://host.docker.internal -e E2E_API_URL=http://host.docker.internal:8000 -e PIP_ROOT_USER_ACTION=ignore -e PIP_DISABLE_PIP_VERSION_CHECK=1 -v "$PWD:/r" -w /r python:3.14-bookworm sh -c "pip install -q --require-hashes -r serve_api/requirements-dev.txt && pytest -p no:cacheprovider --confcutdir=serve_api/test/e2e serve_api/test/e2e"
+```
+
+**Live tests** (`serve_api/test/live/`) run against
+`https://acc.cprmv.open-regels.nl`, with the real sources, after each deploy of
+`acc`. To run them yourself:
+
+```
+MSYS_NO_PATHCONV=1 docker run --rm -e DSO_API_KEY -e PIP_ROOT_USER_ACTION=ignore -e PIP_DISABLE_PIP_VERSION_CHECK=1 -v "$PWD:/r" -w /r python:3.14-bookworm sh -c "pip install -q --require-hashes -r serve_api/requirements-dev.txt && pytest -p no:cacheprovider --confcutdir=serve_api/test/live serve_api/test/live"
+```
+
+Without `DSO_API_KEY` in your shell, the DSO test is skipped.
 
 The shell scripts have [bats](https://github.com/bats-core/bats-core) tests. CI
 runs `bats scripts/test deployment/vm/reconciler/test` on a runner that has `git`,
@@ -116,20 +169,86 @@ Windows is rejected.
 
 ### Build the ReSpec
 
-The specification is built in `html/` with `npm run build` (after `npm ci` and
-`npm run get-plantuml` for the PlantUML jar). The build also needs Python, Java and
-pandoc (the build script's `sed -i ''` is macOS syntax; on Linux or Git Bash adapt
-it, see [#24](https://github.com/open-regels/cprmv/issues/24)). It writes the result to
-`html/public/<version>/` and copies it into `serve_api/respec/`, so the API serves
-the same pages. Both are committed: GitLab Pages publishes `html/public` as is and
-does not build.
+From the repository root, on any machine with Docker (Git Bash on Windows too):
+
+```
+sh scripts/build-spec.sh
+```
+
+It builds the image of `html/build.Dockerfile`, which holds every tool the build
+needs at a pinned version (Node, Chromium for ReSpec, Java and PlantUML, pandoc and
+LaTeX for the PDF, rdflib), and runs `html/build.sh` in it as your own user. That
+script installs the npm packages from `html/package-lock.json`, regenerates the
+Markdown and diagrams from `rdf/<version>/` (`html/shaclgen.py`), renders the HTML,
+the diagrams and the PDF, and writes:
+
+- `html/public/<version>/`, which GitLab Pages publishes as is;
+- `serve_api/respec/<version>/` and the top level of `serve_api/respec/`, which the
+  API serves.
+
+`<version>` is the one in `html/package.json`. The folders of earlier versions are
+never written. All of it is committed. The first run builds the image (several
+minutes); after that a build takes under a minute.
+
+The `spec` check (`.github/workflows/spec.yml`) runs the same build on every pull
+request that touches the specification and fails when the result differs from what
+is committed (the PDF aside, which embeds the build time). The built specification
+is kept as the run's `specification` artifact for 30 days.
 
 ### Add or change a method
 
 Methods are defined in RDF under `rdf/<version>/methods/<module>/` and implemented
 as Python modules in `serve_api/methods/`. After changing the RDF, run
-`make methods` in `serve_api/` to refresh `serve_api/data/`. The naming rules
+`make -B methods` in `serve_api/` to refresh `serve_api/data/` (`-B`: the target has
+the name of the `methods/` folder). Never edit `serve_api/data/` by hand: the `test`
+check fails unless it is what `rdf/<version>/` defines (`python
+scripts/check-method-data.py`). The naming rules
 between the two are in [METHODS.md](METHODS.md).
+
+The specification's Markdown and diagrams are generated from the same RDF, and the
+`test` check compares them. Regenerate them as described in
+[html/README.md](html/README.md) ("Tests van shaclgen.py").
+
+Every method in `cprmvmethods` states where it is deemed applicable with
+`dct:spatial`: a country (`http://publications.europa.eu/resource/authority/country/NLD`),
+the European Union (`…/country/EUR`) or the whole world
+(`http://sws.geonames.org/6295630/`). A test checks that each acknowledged method has
+one.
+
+### Configure an instance
+
+An API instance supports the whole catalog by default. To support part of it, or to
+set something differently from the catalog, give it a folder of Turtle files in
+`CPRMV_CONFIG_DIR` (mounted into the container, for example). The API reads them
+after the catalog, at start-up:
+
+```turtle
+@prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
+@prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
+@prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix core-api: <https://cprmv.open-regels.nl/0.4.4/methods/core-api#> .
+
+# Supported: the Dutch and worldwide methods, Formex 4, but not FLINT.
+cprmv-serve:instance
+    cprmv-serve:selectsArea <http://publications.europa.eu/resource/authority/country/NLD>,
+                            <http://sws.geonames.org/6295630/> ;
+    cprmv-serve:selectsMethod cprmvmethods:fmx4 ;
+    cprmv-serve:excludesMethod cprmvmethods:flint .
+
+# Replaces the catalog's value: for each subject and property stated here.
+cprmvmethods:roo core-api:api-base-url <https://roo.test.example/v1/> .
+```
+
+- No `selectsArea` and no `selectsMethod`: every method is supported, less the
+  excluded ones.
+- The API's own `core-*` methods are always supported, and so is every method a
+  supported one needs, whatever its area and even if excluded: the methods it is `a`
+  (`iou-operaton` brings `operaton` and the worldwide `dmn13`) and the methods it
+  `cprmv-serve:utilizes` (`dso` brings `dso-service-register` and `roo`).
+- A subject with a `cprmv:id` the catalog lacks is a method of the instance's own; it
+  is loaded if a Python class for it is in the image.
+- A method not supported is not loaded, but stays in `/methods`, which states
+  `cprmv-serve:instance cprmv-serve:supports` for each method the instance loaded.
 
 ## From pull request to production
 
@@ -173,12 +292,16 @@ reads. A merge into `acc` or `main` is therefore a deploy.
 | --------- | -------------------------------------------------------------- | ------------ |
 | `audit`   | zizmor, Renovate config, requirements in step and hashed       | yes          |
 | `scan`    | Semgrep Code and Supply Chain                                  | yes          |
-| `test`    | compile and import the API, `pytest`, shellcheck, bats         | yes (note 1) |
+| `test`    | compile and import the API, `pytest` with the coverage floor, shellcheck, bats | yes (note 1) |
 | `build`   | build the image and check `/health`                            | yes (note 1) |
+| `requirements-review` | the Python requirements against the dependency register, PyPI's hashes and the 14-day cooldown | yes (note 1) |
+| `e2e`     | the image in its tier's stack, against recorded sources        | on `acc` (note 2) |
 | `publish` | push the image to GHCR and attest it; after a merge only       | no           |
 | `deploy`  | wait for the tier's VM to run the commit; after a merge only   | no           |
+| `e2e-live` | live tests against acceptance, after each deploy of `acc`; a failure opens an issue | no |
 
 Note 1: required on both `acc` and `main`.
+Note 2: required on `acc`; on `main` once it has reported on a release pull request (see SECURITY-PIPELINE.md).
 
 A daily **dependency audit** runs `pip-audit` over the pinned requirements of `acc`
 and `main` and keeps a tracking issue open while anything is found. **Renovate**
@@ -196,7 +319,7 @@ For detail, read:
 A release has a **release number**, `vYYYY.MM.N` (CalVer: `.0` is the first
 release in a month, `.1`, `.2`, ... follow in the same month, and the count
 restarts each month). It sits **next to** the version, not in place of it: the
-version (0.4.3) is the vocabulary version, which stays the same across releases
+version (in `serve_api/pyproject.toml`) is the vocabulary version, which stays the same across releases
 that differ in dependencies, fixes or deployment. No git tags and no GitHub
 Releases.
 
@@ -249,26 +372,36 @@ container image carries its own SBOM attestation (BuildKit, `sbom: true` in
 `ci.yml`) in GHCR.
 
 **Raising the vocabulary version** is a separate, occasional change, made through
-its own pull request into `acc` (with an entry in `CHANGELOG.md`) before a
-release; `/bump-release` asks whether one is due but does not make it. The
-version is written in two groups of places:
-
-- **The API and image version:** `version` in `serve_api/pyproject.toml` (the
-  `<version>` image tag is read from here), `version=` in
-  `serve_api/src/serve.py`, and the `org.opencontainers.image.version` label in
-  `serve_api/Dockerfile`.
-- **The vocabulary:** `html/package.json`, the `rdf/<version>/` folder, and the
-  remaining hard-coded occurrences: the `/<version>/methods` route in
-  `serve_api/src/serve.py`, the namespaces in `serve_api/src/utils/constants.py`
-  and in some method modules, the `methods` target in `serve_api/Makefile`, and
-  the tests. `serve_api/data/` and `serve_api/respec/` are regenerated by
-  `make methods` and the ReSpec build.
-
-To find them all, with the old version escaped (here `0.4.3`):
+its own pull request into `acc`. A released version is frozen: everything new goes
+into the next one. From the repository root:
 
 ```
-grep -rln "0\.4\.3" serve_api html/package.json --exclude-dir=data --exclude-dir=respec --exclude-dir=__pycache__ --exclude='requirements*.txt'
+python scripts/bump-vocabulary.py <new version>
 ```
+
+It refuses, before writing anything, unless every place agrees on the current
+version, the new one is higher, `serve_api/data/` is what `rdf/<old>/` defines (run
+`make methods` first if not) and Python can import rdflib, which the generator
+needs. Then it:
+
+- copies `rdf/<old>/` to `rdf/<new>/` and renumbers it, as static files (whole
+  versions only);
+- freezes the old method definitions in `serve_api/data/<old>/`, so the method
+  IRIs of the old version keep resolving (`/<old>/methods/<name>`);
+- sets the new version in `serve_api/pyproject.toml` (the API's version, read by
+  the code, the image label and tag, and the Makefile), `html/package.json` (the
+  specification's, read by `shaclgen.py`), `html/js/config.js`,
+  `html/js/organisation-config.js` and the API's test fixture;
+- regenerates `serve_api/data/` (as `make methods` does) and the specification's
+  Markdown and diagrams.
+
+In `html/js/config.js` the old version and its `publishDate` become
+`previousPublishVersion` and `previousPublishDate`. Left by hand: the new
+`publishDate` and the ReSpec build (`sh scripts/build-spec.sh`, see "Build the
+ReSpec"), when the new version is published, and its entry in `CHANGELOG.md`; both
+are done at the release that ships it (`/bump-release` steps 2 and 3).
+`scripts/test/test_vocabulary_version.py` checks that
+the places agree.
 
 ## Contributing
 

@@ -3,67 +3,65 @@
 !pragma layout elk
 left to right direction
 
-package cprmv {
-    object "Method" as Method {
-    }
-    object "RuleMethod" as RuleMethod {
-        id
-    }
-    object "AnalysisMethod" as AnalysisMethod {
-    }
-    object "FormalisationMethod" as FormalisationMethod {
-    }
-    object "SerialisationMethod" as SerialisationMethod {
-    }
-    object "CodificationMethod" as CodificationMethod {
-    }
-    object "ExecutionMethod" as ExecutionMethod {
-    }
-    object "ExplanationMethod" as ExplanationMethod {
-    }
-    object "TestMethod" as TestMethod {
-    }
-    object "PublicationMethod" as PublicationMethod {
-    }
-    object "ReferenceMethod" as ReferenceMethod {
-    }
-    object "Echelon" as Echelon {
-    }
-    object "NaturalEchelon" as NaturalEchelon {
-    }
-    object "SemanticEchelon" as SemanticEchelon {
-    }
-    object "OntologicEchelon" as OntologicEchelon {
-    }
-    object "LogicEchelon" as LogicEchelon {
-    }
-    object "OperableEchelon" as OperableEchelon {
-    }
-    object "SupportEchelon" as SupportEchelon {
-    }
-    object "Instrument" as Instrument
-    object "Resource" as Resource
-    Method --|> Instrument
-    RuleMethod --|> Method
-    RuleMethod --> "0..*" Resource : comment
-    RuleMethod --> "0..*" Echelon : refinesTowards
-    RuleMethod --> "0..*" Echelon : refinesFrom
-    AnalysisMethod --|> RuleMethod
-    FormalisationMethod --|> RuleMethod
-    SerialisationMethod --|> RuleMethod
-    CodificationMethod --|> RuleMethod
-    ExecutionMethod --|> RuleMethod
-    ExplanationMethod --|> RuleMethod
-    TestMethod --|> RuleMethod
-    PublicationMethod --|> RuleMethod
-    ReferenceMethod --|> PublicationMethod
-    NaturalEchelon --|> Echelon
-    SemanticEchelon --|> Echelon
-    OntologicEchelon --|> Echelon
-    LogicEchelon --|> Echelon
-    OperableEchelon --|> Echelon
-    SupportEchelon --|> Echelon
-
+package "MethodKinds" {
+    object "AnalysisMethod" as AnalysisMethod
+    object "FormalisationMethod" as FormalisationMethod
+    object "SerialisationMethod" as SerialisationMethod
+    object "CodificationMethod" as CodificationMethod
+    object "ExecutionMethod" as ExecutionMethod
+    object "ExplanationMethod" as ExplanationMethod
+    object "TestMethod" as TestMethod
+    object "PublicationMethod" as PublicationMethod
+    object "OrganisationRegister" as OrganisationRegister
+    object "ServiceRegister" as ServiceRegister
+    object "ReferenceMethod" as ReferenceMethod
 }
+package "Echelons" {
+    object "NaturalEchelon" as NaturalEchelon
+    object "SemanticEchelon" as SemanticEchelon
+    object "OntologicEchelon" as OntologicEchelon
+    object "LogicEchelon" as LogicEchelon
+    object "OperableEchelon" as OperableEchelon
+    object "SupportEchelon" as SupportEchelon
+}
+    AnalysisMethod --> NaturalEchelon : refinesFrom
+    AnalysisMethod --> SemanticEchelon : refinesFrom
+    AnalysisMethod --> OntologicEchelon : refinesFrom
+    AnalysisMethod --> NaturalEchelon : refinesTowards
+    AnalysisMethod --> SemanticEchelon : refinesTowards
+    AnalysisMethod --> OntologicEchelon : refinesTowards
+    FormalisationMethod --> NaturalEchelon : refinesFrom
+    FormalisationMethod --> SemanticEchelon : refinesFrom
+    FormalisationMethod --> OntologicEchelon : refinesFrom
+    FormalisationMethod --> LogicEchelon : refinesFrom
+    FormalisationMethod --> LogicEchelon : refinesTowards
+    FormalisationMethod --> OperableEchelon : refinesTowards
+    CodificationMethod --> NaturalEchelon : refinesFrom
+    CodificationMethod --> SemanticEchelon : refinesFrom
+    CodificationMethod --> OntologicEchelon : refinesFrom
+    CodificationMethod --> LogicEchelon : refinesFrom
+    CodificationMethod --> OperableEchelon : refinesTowards
+    ExecutionMethod --> NaturalEchelon : refinesFrom
+    ExecutionMethod --> LogicEchelon : refinesFrom
+    ExecutionMethod --> OperableEchelon : refinesFrom
+    ExecutionMethod --> OperableEchelon : refinesTowards
+    ExplanationMethod --> NaturalEchelon : refinesFrom
+    ExplanationMethod --> SemanticEchelon : refinesFrom
+    ExplanationMethod --> OntologicEchelon : refinesFrom
+    ExplanationMethod --> LogicEchelon : refinesFrom
+    ExplanationMethod --> OperableEchelon : refinesFrom
+    ExplanationMethod --> OperableEchelon : refinesTowards
+    TestMethod --> OperableEchelon : refinesFrom
+    TestMethod --> SupportEchelon : refinesTowards
+    PublicationMethod --> NaturalEchelon : refinesFrom
+    PublicationMethod --> SemanticEchelon : refinesFrom
+    PublicationMethod --> OntologicEchelon : refinesFrom
+    PublicationMethod --> LogicEchelon : refinesFrom
+    PublicationMethod --> OperableEchelon : refinesFrom
+    PublicationMethod --> OperableEchelon : refinesTowards
+    OrganisationRegister --|> PublicationMethod
+    ServiceRegister --|> PublicationMethod
+    ReferenceMethod --|> PublicationMethod
+
 @enduml
 ```

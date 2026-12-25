@@ -5,6 +5,10 @@ left to right direction
 
     object "regalgo" as regalgo {
     }
+    object "RuleMethod" as RuleMethod
+    object "FormalisationMethod" as FormalisationMethod
+    regalgo --|> RuleMethod
+    regalgo ..> FormalisationMethod : methodKind
 
 @enduml
 ```

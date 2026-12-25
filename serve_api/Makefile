@@ -4,11 +4,18 @@ install:
 	pip install pip-tools==7.6.2
 	pip install -r requirements-dev.txt
 
+# The API's version, [project] version in pyproject.toml (the one place it is written).
+VERSION := $(shell python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+
+# Phony: serve_api/methods/ is a folder, so make would otherwise call the target up to date.
+.PHONY: methods
 methods:
-	cp ../rdf/0.4.3/cprmv.ttl ./data/
-	cp ../rdf/0.4.3/cprmvmethods.ttl ./data/
-	ls ../rdf/0.4.3/methods/*/method.ttl | xargs cat >> ./data/cprmvmethods.ttl
-	cp ../rdf/0.4.3/methods/*/*.xsl ./data
+	cp ../rdf/$(VERSION)/cprmv.ttl ./data/
+	cp ../rdf/$(VERSION)/cprmvmethods.ttl ./data/
+	# Byte order, as scripts/bump-vocabulary.py concatenates them: GNU ls sorts by
+	# the locale, and en_US puts openfisca before open-regels.nl (#64).
+	LC_ALL=C ls ../rdf/$(VERSION)/methods/*/method.ttl | xargs cat >> ./data/cprmvmethods.ttl
+	cp ../rdf/$(VERSION)/methods/*/*.xsl ./data
 
 # Recompile the hashed requirements (Linux container, as CI does).
 deps: deps-linux
@@ -40,4 +47,4 @@ deps-upgrade:
 	$(MAKE) deps-linux ARGS=--upgrade
 
 tests:
-	pytest test
+	pytest

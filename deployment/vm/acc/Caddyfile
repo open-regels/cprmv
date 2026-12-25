@@ -31,3 +31,8 @@ acc.cprmv.open-regels.nl {
 :80 {
 	import app
 }
+
+# Other services on this VM bring their own site blocks (for instance the
+# acceptance Keycloak of ronl-business-api). /etc/caddy/sites.d is mounted
+# read-only from the host; a glob that matches nothing is not an error.
+import /etc/caddy/sites.d/*.caddy

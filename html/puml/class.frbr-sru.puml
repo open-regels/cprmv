@@ -3,13 +3,15 @@
 !pragma layout elk
 left to right direction
 
-    object "frbr-sru" as frbr-sru {
-        
-        
-        
-        
-        
+    object "frbr-sru" as frbr_sru {
+        url
+        response-publication-location-term-namespace
+        response-publication-location-term
+        response-from-date-term-namespace
+        response-from-date-term
     }
+    object "core-web" as core_web
+    frbr_sru --|> core_web
 
 @enduml
 ```
