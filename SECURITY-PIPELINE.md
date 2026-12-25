@@ -113,7 +113,7 @@ Dashboard approval) needs the requirements recompiled on the new Python
 | Check              | Workflow               | Covers                                                                                                                         |
 | ------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `audit`            | `zizmor.yml`           | Workflow analysis, Renovate config, requirements match `pyproject.toml`, every requirement hashed, pins                        |
-| `requirements-review` | `zizmor.yml`        | The register gate (see "Dependency register gate"): script tests and the register's shape on every run; on a pull request that changes `serve_api/requirements.txt`, `requirements-dev.txt`, `pyproject.toml` or `dependency-register.json`, the requirements diff, new direct dependencies against the register, and the 14-day cooldown. One comment (`<!-- requirements-review -->`), posted by `requirements-review-comment`. Required on `acc` and `main` (see "Branch rulesets") |
+| `requirements-review` | `zizmor.yml`        | The register gate (see "Dependency register gate"): script tests, the list of dependency files, that they are regular files, and the register's shape on every run; on a pull request that changes `serve_api/requirements.txt`, `requirements-dev.txt`, `pyproject.toml` or `dependency-register.json`, the requirements diff, new direct dependencies against the register, the hashes and wheels against PyPI, and the 14-day cooldown. One comment (`<!-- requirements-review -->`), posted by `requirements-review-comment`. Required on `acc` and `main` (see "Branch rulesets") |
 | `dependency-review` | `dependency-review.yml` | Quarterly (2 January, April, July, October), on demand, and on a pull request that changes the review, the gate scripts, their tests, the register or the serve_api requirements (no issue is opened then): the evidence for every direct dependency, opened as one issue per quarter labelled `dependencies`; not a merge check |
 | `scan`             | `semgrep.yml`          | Semgrep Code and Supply Chain                                                                                                  |
 | `dependency-audit` | `dependency-audit.yml` | Daily `pip-audit` of the Python requirements and `npm audit` of `html/package-lock.json` (the ReSpec build toolchain), on `acc` and `main`; not a merge check. Also runs on a pull request that changes the audit or that lockfile, but still audits `acc` and `main`, not the pull request's own lockfile |
@@ -157,20 +157,22 @@ every repository links to. The scripts are stdlib only and tested under pytest
 in `scripts/test/` with no network:
 
 - `scripts/requirements_review.py` compares the base and head copies of both
-  requirements files: pins added, removed, updated and downgraded. A pin without
-  hashes or from anywhere but PyPI blocks. Every added pin is looked up on PyPI,
-  and a licence off the allow-list in `serve_api/lockfile-review.json` or a pin
-  with no wheel for the image is listed, not blocking.
+  requirements files: pins added, removed, updated and downgraded. "What the
+  requirements files may contain" (below) says what blocks. Every added or changed
+  pin is looked up on PyPI. A licence off the allow-list in
+  `serve_api/lockfile-review.json` (added pins only), a pin with no wheel for the
+  image, a yanked version and an environment marker are listed.
 - `scripts/dependency_gate.py` judges every direct dependency that is new to a
   group of `serve_api/pyproject.toml` (`runtime`, `dev`, `tools`), and every entry
   `serve_api/dependency-register.json` adds or changes, against PyPI and GitHub
   evidence. A criterion the entry says holds while the evidence says it does not,
   a missing or short `why`, an assessed major other than the locked one, a cited
   issue that is not an open issue, or a missing `licence`/`repository` field
-  where PyPI cannot supply one blocks. It also enforces the cooldown (below).
+  where PyPI cannot supply one blocks. It also compares the hashes and wheels of
+  every added or changed pin with PyPI, and enforces the cooldown (both below).
 - Ways through, each written into the comment and the job summary: a committed
-  override (`status: "override"` with an open issue, or a `cooldownOverrides`
-  entry with an open issue), or a Renovate security pull request: author
+  override (`status: "override"` with an open issue, or a `cooldownOverrides` or
+  `sourceOverrides` entry with an open issue), or a Renovate security pull request: author
   `renovate[bot]` and the `security` label put on by `renovate[bot]`, read from
   the issues API (waiting up to 60 s for Renovate's labels), never from the
   event payload. A Renovate security pull request also passes a missing register
@@ -178,30 +180,84 @@ in `scripts/test/` with no network:
 - Exit codes: 0 clean, 1 blocking, 2 could not evaluate. A PyPI or GitHub
   failure, or a malformed file, is 2 and fails the check; it never reads as clean.
 
-The job runs the script tests and `--check-register` on every run, so a broken
-register fails even a pull request that touches nothing else. On a pull request
+The job runs the script tests, the two checks on the files and `--check-register`
+on every run, so a broken register fails even a pull request that touches nothing
+else. On a pull request
 whose serve_api files differ, it exports the base copies with `git show`, runs
 the review and the gate, combines them with `--combine` (verdicts at the top,
 which a cut to GitHub's comment limit never removes; the full text in the job
 summary) and exits with the worst status. Values reach the scripts through
 `env:` only; the comment job holds the only write token and runs no repository
-code. There is no `labeled` trigger. Fork pull requests get the job summary, no
-comment.
+code. When the check stops before it has a report, the comment says that it could
+not run, with a link to the run. There is no `labeled` trigger. Fork pull requests
+get the job summary, no comment.
 
 `scripts/dependency_review.py` runs quarterly in `dependency-review.yml`
 (ICTU recommendation 11): every register entry and direct dependency with its
 evidence and signals gathered again, entries whose locked major has moved past
 `assessed.version`, `replace` and `override` entries with the state of their
-issue, the `cooldownOverrides`, and the previous quarter's merged Renovate pull
+issue, the `cooldownOverrides` and `sourceOverrides`, and the previous quarter's merged Renovate pull
 requests: those labelled `security`, and the young pins the gate logged on
 them. A person records keep, replace or accept per finding in the issue.
+
+## What the requirements files may contain
+
+`requirements-review` fails on:
+
+- a line in a requirements file that pip-compile does not write for a package from
+  PyPI: an option such as `--index-url` or `--no-binary`, another file (`-r`, `-c`),
+  a URL or path, a version that is not exact, a package without a sha256 hash, or a
+  package that is there twice;
+- a requirements file that is not plain ASCII text, has a control character or
+  declares an encoding, or that is cut off; a `pyproject.toml` that is not plain
+  UTF-8 text;
+- a hash that PyPI does not have for exactly that name and version;
+- a package without the hash of a wheel that fits the image while PyPI has such a
+  wheel. pip would then build the package from source, which runs its code;
+- a version without any wheel that fits the image, for the same reason, unless the
+  register has a `sourceOverrides` entry for it (below);
+- a dependency in `serve_api/pyproject.toml` that the requirements do not have, or
+  that is not a name with version limits. pip-compile leaves out a dependency whose
+  environment marker is false on Linux, such as `sys_platform == "win32"`; remove
+  that dependency, because the image never installs it;
+- settings for pip-compile: `[tool.pip-tools]` in `pyproject.toml`. The options are
+  in `serve_api/pip-compile.sh`, which passes `--no-config`. The same goes for a
+  `pyproject.toml` that leaves the project name or the dependencies to its build
+  backend;
+- another file with the usual name of one for Python dependencies, such as
+  `setup.cfg` or a second `requirements.txt`, or for the settings of pip or
+  pip-tools, such as `.pip-tools.toml` or `pip.conf`, anywhere in the repository
+  except `scripts/test/fixtures/`;
+- one of the five compared files in `serve_api/` (`pyproject.toml`, both
+  requirements files, `dependency-register.json`, `lockfile-review.json`) that is
+  not a regular file in git, but a symbolic link for example
+  (`scripts/check-regular-files.sh`).
+
+The rules about hashes and wheels apply to the pins that the pull request adds or
+changes, also when only the hashes of a version change; the others apply to the
+whole file. They hold for Renovate's pull requests too, security updates included.
+A pin that nothing asks for is found by `audit`, which recompiles.
+
+**A version without a wheel for the image.** Installing it runs the build code of the
+package, also in the image build. Look for another version or package first. If there
+is none, read that code, open an issue that says why it is acceptable, and add a line
+to `sourceOverrides` in `serve_api/dependency-register.json`:
+
+```json
+{ "package": "some-package", "version": "1.2.4", "reason": "Only published as source; build code read", "issue": 123 }
+```
+
+The issue must stay open until the version is on `main`, because the promotion is
+checked too.
 
 ## Cooldown
 
 Every pin a pull request adds or changes in either requirements file must have
 been uploaded to PyPI at least 14 days before the run (`minReleaseAgeDays` in
 `serve_api/lockfile-review.json`, the same 14 days as Renovate's
-`minimumReleaseAge`). "Uploaded" is the earliest upload of that version's files.
+`minimumReleaseAge`). "Uploaded" is the upload of the newest file that fits the
+image and has its hash in the requirements, because files can be added to a version
+later.
 A younger pin blocks `requirements-review` on a person's pull request unless a
 `cooldownOverrides` entry with an open issue covers it.
 

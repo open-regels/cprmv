@@ -71,14 +71,14 @@ jobs:
   # What a pull request's requirements change contains (scripts/requirements_review.py)
   # and the dependency gate (scripts/dependency_gate.py) on the same change: a new
   # direct dependency needs a register entry that holds against PyPI and GitHub
-  # evidence, and every pin either requirements file adds or changes must be at least
-  # 14 days old (docs/superpowers/specs/2026-11-28-dependency-register-gate-design.md,
+  # evidence, and every pin either requirements file adds or changes must have PyPI's own
+  # hashes and a wheel for the image, and be at least 14 days old (docs/superpowers/specs/2026-11-28-dependency-register-gate-design.md,
   # §4.5-4.7). The Python counterpart of lvg's `lockfile-review`.
   #
   # It runs on every pull request, because this workflow has no paths filter, and
   # decides inside the job whether anything relevant changed: a required check must
-  # always report. The script tests and the register's shape are checked every time;
-  # the review and the gate only when requirements.txt, requirements-dev.txt,
+  # always report. The script tests, the list of files, that they are regular files and
+  # the register's shape are checked every time; the review and the gate only when requirements.txt, requirements-dev.txt,
   # pyproject.toml or dependency-register.json differ from the base (every register
   # change is judged against evidence, §4.3). On a push there is no pull request to
   # judge, so the gate step writes a note and succeeds.
@@ -122,6 +122,27 @@ jobs:
         run: |
           python -m pip install pytest==9.1.1
           python -m pytest scripts/test
+      - name: Every file with Python dependencies is one of the reviewed
+        # Also the files of other tools, those that setuptools reads next to a
+        # pyproject.toml, and the settings of pip and pip-tools. The fixtures belong to
+        # the tests of scripts/audit-requirements.sh; nothing is installed from them.
+        run: |
+          found=$(git ls-files -- '*requirements*.txt' '*requirements*.in' '*constraints*.txt' \
+            '*pyproject.toml' '*setup.py' '*setup.cfg' '*Pipfile*' '*pylock*.toml' '*poetry.lock' '*uv.lock' \
+            '*pip-tools*.toml' '*pip.conf' '*pip.ini' ':!:scripts/test/fixtures/')
+          expected='serve_api/pyproject.toml
+          serve_api/requirements-dev.txt
+          serve_api/requirements.txt'
+          if [ "$found" != "$expected" ]; then
+            printf '::error::The files with Python dependencies are not the reviewed ones.\nExpected:\n%s\n\nand found:\n%s\n' "$expected" "$found"
+            exit 1
+          fi
+      - name: Every reviewed file is a regular file
+        # For a symbolic link git compares the name it points to, and not the file that
+        # pip reads. A file that is not there fails too.
+        run: |
+          sh scripts/check-regular-files.sh serve_api/pyproject.toml serve_api/requirements.txt \
+            serve_api/requirements-dev.txt serve_api/dependency-register.json serve_api/lockfile-review.json
       - name: Check the register
         # Before the comparison step, which skips a pull request that changes none
         # of the files: a malformed register must fail the check even then, or it
@@ -229,13 +250,10 @@ jobs:
     needs: requirements-review
     # !cancelled(), not always(): a red check still gets the comment that says why,
     # but a run superseded by a newer push does not overwrite the newer report with
-    # its own. A report must exist: an empty body would fail the job and leave the
-    # previous comment standing. Same-repository branches only: a fork's token is
-    # read-only, and its summary suffices.
+    # its own. Same-repository branches only: a fork's token is read-only, and its
+    # summary suffices.
     if: >-
       !cancelled() && github.event_name == 'pull_request' &&
-      needs.requirements-review.outputs.changed == 'true' &&
-      needs.requirements-review.outputs.report != '' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     permissions:
@@ -249,12 +267,24 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           REPORT: ${{ needs.requirements-review.outputs.report }}
+          RESULT: ${{ needs.requirements-review.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           marker='<!-- requirements-review -->'
+          # Without a report: the check stopped before the comparison, or no requirements
+          # differ from the base. The second needs a text only when an earlier push left
+          # a comment.
+          create=true
+          if [ -z "$REPORT" ] && [ "$RESULT" = success ]; then
+            create=false
+            REPORT=$(printf '%s\n### Requirements review\n\nThis pull request does not change the Python requirements of serve_api.' "$marker")
+          elif [ -z "$REPORT" ]; then
+            REPORT=$(printf '%s\n### Requirements review\n\n**✗ The requirements review could not run** — the check fails. See the [job log](%s).' "$marker" "$RUN_URL")
+          fi
           id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
             --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n1)
           if [ -n "$id" ]; then
             gh api --method PATCH "repos/$REPO/issues/comments/$id" -f body="$REPORT" > /dev/null
-          else
+          elif [ "$create" = true ]; then
             gh api --method POST "repos/$REPO/issues/$PR/comments" -f body="$REPORT" > /dev/null
           fi

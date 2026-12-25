@@ -18,9 +18,17 @@ excuses that last one. A project status other than active, a yanked locked
 version or an archived repository fails outright unless the outcome is
 replace with an open follow-up.
 
-Every pin either requirements file adds or changes must have been uploaded
-at least minReleaseAgeDays (lockfile-review.json) before the run, counted from
-the earliest upload of that version's files. The ways through, each logged in
+For every pin either requirements file adds, moves to another version or gives
+other hashes, each hash must be the hash of a file PyPI has for that name and
+version. When PyPI has a wheel for the image, the pin must have the hash of one:
+without it pip builds the package from source, which runs the package's own
+code. Nothing excuses these two. A version without any wheel for the image is
+refused for the same reason, unless a sourceOverrides entry with an open issue
+allows it; being a Renovate pull request does not.
+
+The files pip would choose from on the image must all have been on PyPI for at
+least minReleaseAgeDays (lockfile-review.json) before the run. A maintainer can
+add a file to an old version, so the newest counts. The ways through, each logged in
 the report: a cooldownOverrides entry with an open issue; a Renovate security
 update (author renovate[bot] and the `security` label applied by
 renovate[bot]); and, the owner's decision (b) of spec §4.5, any pull request
@@ -58,7 +66,6 @@ import re
 import sys
 import time
 import traceback
-import urllib.parse
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -199,44 +206,6 @@ def issue_states(numbers, env, *, fetch, sleep) -> dict[int, str]:
     return states
 
 
-# --- PyPI upload times -----------------------------------------------------
-
-
-def _earliest(files) -> datetime | None:
-    stamps = [E._time(f.get("upload_time_iso_8601")) for f in files or [] if isinstance(f, dict)]
-    stamps = [t for t in stamps if t]
-    return min(stamps) if stamps else None
-
-
-class UploadTimes:
-    """When each version could first be installed: the earliest upload over
-    its files, from the project endpoint's `releases`, else the version
-    endpoint. Project documents are fetched once per package."""
-
-    def __init__(self, *, fetch, sleep):
-        self.fetch, self.sleep = fetch, sleep
-        self.projects: dict[str, dict] = {}
-
-    def get(self, name: str, version: str) -> datetime | None:
-        pkg = urllib.parse.quote(name, safe="")
-        if name not in self.projects:
-            try:
-                self.projects[name] = E.fetch_json(f"{E.PYPI}/pypi/{pkg}/json", fetch=self.fetch, sleep=self.sleep)
-            except E.FetchError as err:
-                raise E.FetchError(f"PyPI {name}: {err}", err.status, err.url) from err
-        found = _earliest((self.projects[name].get("releases") or {}).get(version))
-        if found:
-            return found
-        ver = urllib.parse.quote(version, safe="")
-        try:
-            doc = E.fetch_json(f"{E.PYPI}/pypi/{pkg}/{ver}/json", fetch=self.fetch, sleep=self.sleep)
-        except E.FetchError as err:
-            if err.status in (404, 410):
-                return None  # not on PyPI: no upload time, which blocks
-            raise E.FetchError(f"PyPI {name} {version}: {err}", err.status, err.url) from err
-        return _earliest(doc.get("urls"))
-
-
 # --- evaluation ------------------------------------------------------------
 
 
@@ -306,6 +275,24 @@ def evaluate(name: str, group: str, entry: dict | None, sig: dict | None, locked
     return blocking, warnings
 
 
+def evaluate_files(pin: G.Pin, release: E.Release | None) -> list[str]:
+    """Whether the hashes of a pin are those of its own files on PyPI."""
+    what = f"{G.code(pin.name)} {G.code(pin.version)}"
+    if release is None:
+        return [f"{what}: PyPI does not have this version"]
+    blocking = []
+    published = {f.hash for f in release.files}
+    foreign = [h for h in pin.hashes if h not in published]
+    if foreign:
+        blocking.append(f"{what}: PyPI has no file of this version with {G.code(', '.join(foreign))}")
+    wheel = release.target_wheel
+    if wheel and not any(E.target_compatible(f.name) for f in release.usable(pin.hashes)):
+        blocking.append(
+            f"{what}: no hash of a wheel for the image, though PyPI has {G.code(wheel)}: pip would build it from source"
+        )
+    return blocking
+
+
 @dataclass
 class Young:
     name: str
@@ -316,36 +303,65 @@ class Young:
     issue: int | None = None
 
 
-def evaluate_cooldown(changed, times: dict, now: datetime, min_days: int, overrides: list, ctx: Ctx):
-    """(blocking, exceptions) for the changed pins: each must be at least
-    `min_days` old, unless excepted. A missing upload time blocks."""
+def upload_time(pin: G.Pin, release: E.Release) -> datetime | None:
+    """When the newest file pip could choose on the image was uploaded, or None when
+    PyPI does not say so for every one of them."""
+    stamps = [f.uploaded for f in release.usable(pin.hashes)]
+    return max(stamps) if stamps and all(stamps) else None
+
+
+def find_override(overrides: list, name: str, version: str, ctx: Ctx):
+    """(override, None) for an exception that holds, otherwise (None, why not)."""
+    for o in overrides:
+        if G.normalise(o["package"]) == name and o["version"] == version:
+            problem = ctx.issue_problem(o["issue"])
+            return (None, f"override issue {problem}") if problem else (o, None)
+    return None, "no exception"
+
+
+def evaluate_source(releases: dict, overrides: list, ctx: Ctx):
+    """(blocking, exceptions) for the changed versions that have no wheel for the
+    image, so that installing them runs their own build code."""
+    blocking: list[str] = []
+    exceptions: list[dict] = []
+    for (name, version), release in sorted(releases.items()):
+        if release is None or release.target_wheel:
+            continue  # not on PyPI, or with a wheel: evaluate_files judges those
+        override, why = find_override(overrides, name, version, ctx)
+        if override:
+            exceptions.append(override)
+        else:
+            blocking.append(
+                f"{G.code(name)} {G.code(version)}: no wheel for {E.TARGET}, so pip would run its build code ({why})"
+            )
+    return blocking, exceptions
+
+
+def evaluate_cooldown(times: dict, now: datetime, min_days: int, overrides: list, ctx: Ctx):
+    """(blocking, exceptions) for the upload time per (name, version): each must be
+    at least `min_days` ago, unless excepted. A missing upload time blocks."""
     blocking: list[str] = []
     exceptions: list[Young] = []
-    for name, version in changed:
-        uploaded = times.get((name, version))
+    for (name, version), uploaded in sorted(times.items()):
+        what = f"{G.code(name)} {G.code(version)}"
         if uploaded is None:
-            blocking.append(f"{G.code(name)} {G.code(version)}: no upload time to check the cooldown against")
+            blocking.append(f"{what}: no upload time to check the cooldown against")
             continue
         age = now - uploaded
         if age.total_seconds() >= min_days * 86400:
             continue
         young = Young(name, version, day(uploaded), age.days)
-        override = next(
-            (o for o in overrides if G.normalise(o["package"]) == name and o["version"] == version),
-            None,
-        )
-        problem = ctx.issue_problem(override["issue"]) if override else None
+        override, why = find_override(overrides, name, version, ctx)
         if ctx.renovate_security:
             young.via = "Renovate security update"
-        elif override and not problem:
-            young.via, young.issue = f"override: {G.code(override['reason'])}", override["issue"]
+        elif override:
+            young.via = f"override: {G.code(override['reason'])}"
+            young.issue = override["issue"]
         elif ctx.renovate:
             young.via = "Renovate pull request: logged, not blocked (owner's decision (b), spec §4.5)"
         else:
-            why = f"override issue {problem}" if override else "no exception"
             blocking.append(
-                f"{G.code(name)} {G.code(version)}: uploaded {young.uploaded}, {young.age} days ago, "
-                f"under the {min_days}-day cooldown ({why})"
+                f"{what}: uploaded {young.uploaded}, {young.age} days ago, under the {min_days}-day cooldown ({why})"
             )
             continue
         exceptions.append(young)
@@ -388,7 +404,7 @@ def facts_of(e: E.Evidence) -> dict[str, str]:
     elif e.target_wheel:
         footprint = f"wheel {G.code(e.target_wheel)}"
     else:
-        footprint = "no wheel for CPython 3.14 on manylinux x86_64: builds from source"
+        footprint = f"no wheel for {E.TARGET}: builds from source"
     yanked = (
         f"locked version yanked{f': {G.code(e.yanked_reason)}' if e.yanked_reason else ''}"
         if e.yanked
@@ -439,7 +455,7 @@ def evidence_table(row: Row) -> list[str]:
     return [*lines, ""]
 
 
-def render(rows: list[Row], cooldown_blocking, exceptions, ctx: Ctx) -> str:
+def render(rows: list[Row], files_blocking, from_source, cooldown_blocking, exceptions, ctx: Ctx) -> str:
     lines = [f"#### {TITLE}", ""]
     if ctx.renovate_security:
         lines += [
@@ -464,6 +480,14 @@ def render(rows: list[Row], cooldown_blocking, exceptions, ctx: Ctx) -> str:
         lines += [f"- warning: {flat(w)}" for w in row.warnings]
         if row.blocking or row.warnings:
             lines.append("")
+    if files_blocking:
+        lines += ["##### Files", "", *[f"- ✗ {flat(b)}" for b in files_blocking], ""]
+    if from_source:
+        lines += ["##### Built from source by exception", ""]
+        for o in from_source:
+            name, version = G.code(G.normalise(o["package"])), G.code(o["version"])
+            lines.append(f"- {name} {version} — {G.code(o['reason'])} (#{o['issue']})")
+        lines.append("")
     lines += ["##### Cooldown", ""]
     if not cooldown_blocking:
         lines.append("Every changed pin is old enough or excepted.")
@@ -552,9 +576,7 @@ def run(args, env, now: datetime, *, fetch, sleep) -> tuple[int, str]:
     base_dir, head_dir = (Path(p) for p in pos)
     config = Path(R.option(args, "--config") or head_dir / POLICY)
     policy = G.parse_policy(R.read_text(config.parent, config.name, "config"), str(config))
-    base_groups = G.direct_groups(R.read_text(base_dir, "pyproject.toml", "base"))
-    head_groups = G.direct_groups(R.read_text(head_dir, "pyproject.toml", "head"))
-    base_scan, head_scan = R.scan_dir(base_dir, "base"), R.scan_dir(head_dir, "head")
+    base, head = R.read_side(base_dir, "base"), R.read_side(head_dir, "head")
     base_reg = load_register(base_dir / REGISTER)
     head_reg = load_register(Path(R.option(args, "--register") or head_dir / REGISTER))
 
@@ -567,20 +589,15 @@ def run(args, env, now: datetime, *, fetch, sleep) -> tuple[int, str]:
     base_entries = {key(e): e for e in base_reg.dependencies}
     head_entries = {key(e): e for e in head_reg.dependencies}
     reasons: dict[tuple[str, str], str] = {}
-    for name, group in G.new_direct(base_groups, head_groups):
+    for name, group in G.new_direct(base.groups, head.groups):
         reasons[(name, group)] = "new direct dependency"
     for k, e in head_entries.items():
         if k not in reasons and base_entries.get(k) != e:
             reasons[k] = "register entry added" if k not in base_entries else "register entry changed"
 
-    changed: list[tuple[str, str]] = []
-    for f in R.FILES:
-        d = R.diff_pins(base_scan[f].pins, head_scan[f].pins)
-        for pin in d.added:
-            changed.append((pin.name, pin.version))
-        for u in d.updated:
-            changed.append((u.name, u.new))
-    changed = sorted(set(changed))
+    # One pin per file it is in: the two files can give a version different hashes.
+    changed = [pin for f in R.FILES for pin in R.diff_pins(base.scans[f].pins, head.scans[f].pins).changed]
+    versions = sorted({(p.name, p.version) for p in changed})
 
     issues: set[int] = set()
     for k in reasons:
@@ -589,8 +606,8 @@ def run(args, env, now: datetime, *, fetch, sleep) -> tuple[int, str]:
             issues.add(e["followUp"])
         if e and e.get("status") == "override":
             issues.add(e["override"]["issue"])
-    for o in head_reg.cooldown_overrides:
-        if (G.normalise(o["package"]), o["version"]) in changed:
+    for o in [*head_reg.cooldown_overrides, *head_reg.source_overrides]:
+        if (G.normalise(o["package"]), o["version"]) in versions:
             issues.add(o["issue"])
     ctx.issues = issue_states(issues, env, fetch=fetch, sleep=sleep)
 
@@ -599,15 +616,15 @@ def run(args, env, now: datetime, *, fetch, sleep) -> tuple[int, str]:
     for (name, group), reason in sorted(reasons.items(), key=lambda kv: (kv[0][1], kv[0][0])):
         row = Row(name, group, reason, head_entries.get((name, group)))
         rows.append(row)
-        if name not in head_groups.get(group, set()):
+        if name not in head.groups.get(group, set()):
             row.warnings.append(
                 f"{G.code(name)} is not a direct dependency of {G.code(group)} in pyproject.toml: entry not judged"
             )
             continue
-        file = "requirements.txt" if group == "runtime" else "requirements-dev.txt"
-        pin = head_scan[file].pins.get(name)
+        file = G.lock_file(group)
+        pin = head.scans[file].pins.get(name)
         if pin is None:
-            row.blocking.append(f"{G.code(name)} has no pin in {G.code(file)}: recompile the requirements")
+            row.blocking.append(f"{G.code(name)} has no pin in {G.code(file)}: {R.RECOMPILE}")
             continue
         row.locked = pin.version
         repository = row.entry["repository"] if row.entry and "repository" in row.entry else E.UNSET
@@ -615,17 +632,25 @@ def run(args, env, now: datetime, *, fetch, sleep) -> tuple[int, str]:
         sig = E.signals(row.evidence, row.entry, now, policy)
         row.blocking, row.warnings = evaluate(name, group, row.entry, sig, pin.version, ctx)
 
-    upload = UploadTimes(fetch=fetch, sleep=sleep)
-    times = {}
-    for name, version in changed:
-        gathered = next((r.evidence for r in rows if r.evidence and r.name == name), None)
-        found = gathered.upload_time(version) if gathered else None
-        times[(name, version)] = found or upload.get(name, version)
+    releases = {v: E.fetch_release(*v, fetch=fetch, sleep=sleep) for v in versions}
+    files_blocking: list[str] = []
+    times: dict[tuple[str, str], datetime | None] = {}
+    for pin in changed:
+        version = (pin.name, pin.version)
+        release = releases[version]
+        files_blocking += evaluate_files(pin, release)
+        if release is None or not release.usable(pin.hashes):
+            continue  # blocked above, or by the review: a pin without a hash
+        found = upload_time(pin, release)
+        known = times.get(version, found)
+        times[version] = max(known, found) if known and found else None
+    source_blocking, from_source = evaluate_source(releases, head_reg.source_overrides, ctx)
+    files_blocking = [*dict.fromkeys(files_blocking), *source_blocking]
     cooldown_blocking, exceptions = evaluate_cooldown(
-        changed, times, now, policy.min_release_age_days, head_reg.cooldown_overrides, ctx
+        times, now, policy.min_release_age_days, head_reg.cooldown_overrides, ctx
     )
-    report = render(rows, cooldown_blocking, exceptions, ctx)
-    blocking = any(r.blocking for r in rows) or bool(cooldown_blocking)
+    report = render(rows, files_blocking, from_source, cooldown_blocking, exceptions, ctx)
+    blocking = any(r.blocking for r in rows) or bool(files_blocking) or bool(cooldown_blocking)
     return (1 if blocking else 0), report
 
 
@@ -647,7 +672,10 @@ def main(argv, *, env=None, now: datetime | None = None, fetch=E.urllib_fetch, s
                 print(f"no {REGISTER} at {path}")
                 return 0
             reg = load_register(path)
-            print(f"{path}: {len(reg.dependencies)} entries, {len(reg.cooldown_overrides)} cooldown overrides")
+            print(
+                f"{path}: {len(reg.dependencies)} entries, {len(reg.cooldown_overrides)} cooldown "
+                f"and {len(reg.source_overrides)} source overrides"
+            )
             return 0
         if "--combine" in argv:
             status, comment, full = combine(argv)

@@ -5,8 +5,9 @@ committed register entry agrees with registry and GitHub evidence, and blocks
 pins younger than the cooldown. This is its Python counterpart for
 serve_api/. Everything that reads a file or a string lives here, with no
 network and no git, so the gate and the cooldown script share one reading of
-requirements.txt, pyproject.toml, the register and the policy, and the tests
-need no fixtures beyond strings.
+pyproject.toml, the register and the policy, and the tests need no fixtures
+beyond strings. The compiled requirements files are read by
+scripts/requirements_review.py.
 
 Standard library only: the CI job runs it before anything is installed.
 
@@ -49,7 +50,17 @@ def code(s: str) -> str:
     return f"`{flat}`"
 
 
-# --- requirements.txt ------------------------------------------------------
+# --- files -----------------------------------------------------------------
+
+RUNTIME = "runtime"
+PYPROJECT = "pyproject.toml"
+SHIPPED = "requirements.txt"
+DEV = "requirements-dev.txt"
+
+
+def lock_file(group: str) -> str:
+    """The compiled file that holds the pins of a group."""
+    return SHIPPED if group == RUNTIME else DEV
 
 
 @dataclass
@@ -57,89 +68,64 @@ class Pin:
     name: str
     version: str
     hashes: list[str] = field(default_factory=list)
-    source: str | None = None
-
-
-_PIN = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?\s*==\s*([^\s;]+)")
-_HASH = re.compile(r"--hash=(\S+)")
-
-
-def _logical_lines(text: str) -> list[str]:
-    """Lines with `\\` continuations joined and comments dropped. pip-compile
-    writes `# via` blocks on their own lines, so a whole-line comment is the
-    only kind that needs handling; an inline ` #` is cut as well."""
-    out: list[str] = []
-    buf = ""
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not buf and (not line or line.startswith("#")):
-            continue
-        if line.startswith("#"):
-            # a comment inside a continuation ends nothing; skip it
-            continue
-        line = re.sub(r"\s+#.*$", "", line)
-        if line.endswith("\\"):
-            buf += line[:-1].rstrip() + " "
-            continue
-        out.append((buf + line).strip())
-        buf = ""
-    if buf.strip():
-        out.append(buf.strip())
-    return out
-
-
-def parse_requirements(text: str) -> dict[str, Pin]:
-    """The hash-locked pins of a pip-compile requirements file, keyed by the
-    normalised name. A line that is not `name==version` with at least one
-    `--hash` is an InputError: an unpinned or unhashed line is not locked."""
-    pins: dict[str, Pin] = {}
-    for line in _logical_lines(text):
-        if line.startswith("-"):
-            # --index-url, --extra-index-url and the like carry no pin
-            continue
-        m = _PIN.match(line)
-        if not m:
-            raise InputError(f"requirements: {code(line.split()[0])} is not pinned with ==")
-        name, version = m.group(1), m.group(2)
-        hashes = _HASH.findall(line)
-        if not hashes:
-            raise InputError(f"requirements: {code(name)} has no --hash")
-        source = None
-        index = re.search(r"--(?:extra-)?index-url[= ](\S+)", line)
-        if index:
-            source = index.group(1)
-        pins[normalise(name)] = Pin(normalise(name), version, hashes, source)
-    return pins
+    marker: str | None = None
 
 
 # --- pyproject.toml --------------------------------------------------------
 
-_REQ_NAME = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
+_NAME = r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?"
+_LIMIT = r"(?:===|~=|==|!=|<=|>=|<|>)\s*[^\s,;()@]+"
+# A name, extras, version limits and an environment marker. No "@": that is a URL.
+_REQUIREMENT = re.compile(
+    rf"\s*({_NAME})\s*(?:\[[^\[\]]*\])?\s*\(?\s*(?:{_LIMIT}(?:\s*,\s*{_LIMIT})*)?\s*,?\s*\)?\s*(?:;.*)?"
+)
 
 
-def _names(requirements: list[str]) -> set[str]:
+def _names(requirements) -> set[str]:
+    if not isinstance(requirements, list):
+        raise InputError(f"{PYPROJECT}: the dependencies must be a list")
     names = set()
     for req in requirements:
-        m = _REQ_NAME.match(req)
+        m = _REQUIREMENT.fullmatch(req) if isinstance(req, str) else None
         if not m:
-            raise InputError(f"pyproject.toml: cannot read a package name from {code(req)}")
+            raise InputError(f"{PYPROJECT}: {code(req)} is not a package name with version limits")
         names.add(normalise(m.group(1)))
     return names
 
 
 def direct_groups(pyproject_text: str) -> dict[str, set[str]]:
-    """{'runtime': {...}, 'dev': {...}, ...}: the direct dependencies per group,
-    names normalised, extras and version specifiers dropped. An absent table
-    gives no group."""
+    """{'runtime': {...}, 'dev': {...}}: the direct dependencies per group, names
+    normalised, extras and version limits dropped. An absent table gives no group.
+    What makes pip-compile read more than these lists is an InputError. Without a
+    project name, or with `dynamic = ["dependencies"]`, it asks the build backend for
+    them. [tool.pip-tools] holds options for pip-compile, among them other sources."""
     try:
         doc = tomllib.loads(pyproject_text)
     except tomllib.TOMLDecodeError as err:
-        raise InputError(f"pyproject.toml is not valid TOML: {err}") from err
-    project = doc.get("project", {})
+        raise InputError(f"{PYPROJECT} is not valid TOML: {err}") from err
+    project = doc.get("project")
+    if not isinstance(project, dict):
+        raise InputError(f"{PYPROJECT} has no [project] table")
+    if not isinstance(project.get("name"), str) or not project["name"]:
+        raise InputError(f"{PYPROJECT}: [project] has no name")
+    tool = doc.get("tool", {})
+    if not isinstance(tool, dict) or "pip-tools" in tool:
+        raise InputError(
+            f"{PYPROJECT}: [tool.pip-tools] is not allowed: serve_api/pip-compile.sh holds the options of pip-compile"
+        )
+    dynamic = project.get("dynamic", [])
+    for key in ("dependencies", "optional-dependencies"):
+        if not isinstance(dynamic, list) or key in dynamic:
+            raise InputError(f"{PYPROJECT}: {key} must be listed here, not be dynamic")
     groups: dict[str, set[str]] = {}
     if "dependencies" in project:
-        groups["runtime"] = _names(project["dependencies"])
-    for extra, reqs in project.get("optional-dependencies", {}).items():
+        groups[RUNTIME] = _names(project["dependencies"])
+    extras = project.get("optional-dependencies", {})
+    if not isinstance(extras, dict):
+        raise InputError(f"{PYPROJECT}: optional-dependencies must be a table")
+    for extra, reqs in extras.items():
+        if extra == RUNTIME:
+            raise InputError(f"{PYPROJECT}: an extra cannot be named {code(extra)}")
         groups[extra] = _names(reqs)
     return groups
 
@@ -164,6 +150,7 @@ def new_direct(
 class Register:
     dependencies: list[dict]
     cooldown_overrides: list[dict]
+    source_overrides: list[dict] = field(default_factory=list)
 
 
 @dataclass
@@ -233,6 +220,24 @@ def _parse_entry(raw, index: int, label: str) -> dict:
     return raw
 
 
+def _parse_overrides(doc: dict, key: str, label: str) -> list[dict]:
+    """A list of exceptions, each for one version of one package."""
+    overrides = doc.get(key, [])
+    if not isinstance(overrides, list):
+        raise InputError(f'{label}: "{key}" must be a list')
+    for i, o in enumerate(overrides):
+        if (
+            not _is_obj(o)
+            or not isinstance(o.get("package"), str)
+            or not isinstance(o.get("version"), str)
+            or not isinstance(o.get("reason"), str)
+            or not o["reason"]
+            or not _is_int(o.get("issue"))
+        ):
+            raise InputError(f"{label}: {key} #{i + 1} needs package, version, reason and an integer issue")
+    return overrides
+
+
 def parse_register(text: str, label: str = "dependency-register.json") -> Register:
     """Parse the register; any shape error names the entry and the field."""
     try:
@@ -250,22 +255,11 @@ def parse_register(text: str, label: str = "dependency-register.json") -> Regist
             raise InputError(f'{label}: duplicate entry for "{entry["name"]}" in "{entry["manifest"]}"')
         seen.add(key)
         dependencies.append(entry)
-    overrides = doc.get("cooldownOverrides", [])
-    if not isinstance(overrides, list):
-        raise InputError(f'{label}: "cooldownOverrides" must be a list')
-    for i, o in enumerate(overrides):
-        if (
-            not _is_obj(o)
-            or not isinstance(o.get("package"), str)
-            or not isinstance(o.get("version"), str)
-            or not isinstance(o.get("reason"), str)
-            or not o["reason"]
-            or not _is_int(o.get("issue"))
-        ):
-            raise InputError(
-                f"{label}: cooldownOverrides #{i + 1} needs package, version, reason and an integer issue"
-            )
-    return Register(dependencies, overrides)
+    return Register(
+        dependencies,
+        _parse_overrides(doc, "cooldownOverrides", label),
+        _parse_overrides(doc, "sourceOverrides", label),
+    )
 
 
 def parse_policy(text: str, label: str = "lockfile-review.json") -> Policy:
