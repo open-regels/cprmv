@@ -5,6 +5,7 @@ are written here, and every fetch goes through a fake."""
 import http.client
 import importlib.util
 import json
+import re
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -300,6 +301,15 @@ def test_lxml_without_target_wheel_builds_from_source():
         ("x-1-cp314-cp314-manylinux_2_17_x86_64.whl", True),
         ("x-1-cp314-cp314-manylinux1_x86_64.whl", True),
         ("x-1-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", True),
+        ("x-1-cp39-abi3-any.whl", False),
+        ("x-1-cp314-cp314-any.whl", False),
+        ("x-1-cp314-none-any.whl", True),
+        ("x-1-cp314-none-manylinux_2_17_x86_64.whl", True),
+        ("x-1-py3-none-manylinux_2_17_x86_64.whl", True),
+        ("x-1-py3-none-win_amd64.whl", False),
+        # pip knows manylinux on x86_64 from glibc 2.5
+        ("x-1-cp314-cp314-manylinux_2_5_x86_64.whl", True),
+        ("x-1-cp314-cp314-manylinux_2_4_x86_64.whl", False),
         ("x-1-cp314-cp314t-manylinux_2_17_x86_64.whl", False),
         ("x-1-cp314-cp314-manylinux_2_17_aarch64.whl", False),
         ("x-1-cp314-cp314-musllinux_1_2_x86_64.whl", False),
@@ -580,3 +590,70 @@ def test_months_between():
     a = datetime(2025, 11, 28, tzinfo=UTC)
     assert E.months_between(a, datetime(2026, 11, 28, tzinfo=UTC)) == 12
     assert E.months_between(a, datetime(2026, 11, 27, tzinfo=UTC)) == 11
+
+
+# --- the image -------------------------------------------------------------
+
+
+def test_target_is_the_python_of_the_image():
+    """TARGET_MINOR and TARGET_GLIBC describe the base image. When this fails after an
+    update of the image, change both."""
+    text = (SCRIPTS.parent / "serve_api" / "Dockerfile").read_text(encoding="utf-8")
+    found = re.findall(r"^FROM python:3\.(\d+)-bookworm@", text, re.M)
+    assert found == [str(E.TARGET_MINOR)]
+
+
+# --- releases --------------------------------------------------------------
+
+
+def pypi_file(name, day, yanked=False):
+    return {
+        "filename": name,
+        "digests": {"sha256": f"{len(name):064x}"},
+        "upload_time_iso_8601": f"2026-10-{day:02}T00:00:00Z",
+        "yanked": yanked,
+    }
+
+
+def release(*files, info=None):
+    url = "https://pypi.org/pypi/foo-bar/1.0/json"
+    fetch = FakeFetch({url: {"info": info or {}, "urls": list(files)}})
+    return E.fetch_release("Foo_Bar", "1.0", fetch=fetch, sleep=lambda s: None)
+
+
+def test_fetch_release_reads_hash_time_and_yanked():
+    found = release(pypi_file("foo_bar-1.0.tar.gz", 1, yanked=True))
+    (file,) = found.files
+    assert file.hash == f"sha256:{18:064x}"
+    assert file.uploaded == datetime(2026, 10, 1, tzinfo=UTC)
+    assert found.yanked
+
+
+def test_fetch_release_of_an_unknown_version_is_none():
+    assert E.fetch_release("foo", "9", fetch=FakeFetch(), sleep=lambda s: None) is None
+
+
+@pytest.mark.parametrize(
+    "doc",
+    [
+        {"info": {}},
+        {"info": {}, "urls": [{"filename": "foo-1.0.tar.gz"}]},
+        {"info": {}, "urls": [{"digests": {"sha256": "aa"}}]},
+    ],
+)
+def test_fetch_release_without_files_or_hashes_is_fetch_error(doc):
+    fetch = FakeFetch({"https://pypi.org/pypi/foo/1.0/json": doc})
+    with pytest.raises(E.FetchError):
+        E.fetch_release("foo", "1.0", fetch=fetch, sleep=lambda s: None)
+
+
+def test_usable_files_are_the_wheels_that_fit_then_the_sdist():
+    pure = pypi_file("foo_bar-1.0-py3-none-any.whl", 1)
+    mac = pypi_file("foo_bar-1.0-cp314-cp314-macosx_11_0_arm64.whl", 2)
+    sdist = pypi_file("foo_bar-1.0.tar.gz", 3)
+    found = release(pure, mac, sdist)
+    assert [f.name for f in found.usable()] == [pure["filename"]]
+    assert found.target_wheel == pure["filename"]
+    without = {f.hash for f in found.files if f.name != pure["filename"]}
+    assert [f.name for f in found.usable(without)] == [sdist["filename"]]
+    assert found.usable(set()) == []

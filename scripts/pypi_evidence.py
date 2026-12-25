@@ -21,6 +21,9 @@ dependency-gate.mjs): per criterion the reason it cannot hold, or None, plus
 gate checks) and `required` (register fields the evidence makes necessary;
 always blocking).
 
+`fetch_release()` gives the files of one version, with their hashes and upload times:
+what a pin is compared with.
+
 Standard library only; every fetch goes through an injectable `fetch(url,
 headers, timeout) -> (status, headers, body)`, so the tests need no network.
 A GitHub repository that answers 404 or 410 is evidence; any other failure
@@ -55,6 +58,7 @@ BACKOFF = (2, 5)
 # glibc 2.36, so a manylinux wheel that needs a newer glibc does not install.
 TARGET_MINOR = 14
 TARGET_GLIBC = (2, 36)
+TARGET = f"CPython 3.{TARGET_MINOR} on manylinux x86_64"
 LEGACY_MANYLINUX = {"manylinux1": (2, 5), "manylinux2010": (2, 12), "manylinux2014": (2, 17)}
 
 
@@ -396,7 +400,8 @@ def resolve_licence(info: dict) -> tuple[str | None, str | None]:
 def _manylinux_ok(plat: str) -> bool:
     m = re.fullmatch(r"manylinux_(\d+)_(\d+)_x86_64", plat)
     if m:
-        return (int(m.group(1)), int(m.group(2))) <= TARGET_GLIBC
+        # (2, 5) is where pip starts on x86_64.
+        return (2, 5) <= (int(m.group(1)), int(m.group(2))) <= TARGET_GLIBC
     m = re.fullmatch(r"(manylinux1|manylinux2010|manylinux2014)_x86_64", plat)
     return bool(m) and LEGACY_MANYLINUX[m.group(1)] <= TARGET_GLIBC
 
@@ -425,16 +430,19 @@ def _interpreter_ok(py: str, abi: str) -> bool:
 
 def target_compatible(filename: str) -> bool:
     """True when pip on the image (CPython 3.14, glibc 2.36, x86_64) would
-    install this wheel: a pure `py3` wheel, a `cp314` or `abi3` build for
-    manylinux x86_64, or a `py3`/`cp314` wheel with no ABI for any platform.
+    install this wheel: a `cp314` or `abi3` build for manylinux x86_64, or a
+    `py3`/`cp314` wheel without an ABI for that platform or for any.
     The free-threaded `cp314t` ABI and musllinux are not the image's."""
     tags = _wheel_tags(filename)
     if not tags:
         return False
     pys, abis, plats = tags
-    if not any(p == "any" or _manylinux_ok(p) for p in plats):
-        return False
-    return any(_interpreter_ok(py, abi) for py in pys for abi in abis)
+    return any(
+        _interpreter_ok(py, abi) and (_manylinux_ok(p) or p == "any" and abi == "none")
+        for py in pys
+        for abi in abis
+        for p in plats
+    )
 
 
 def is_pure(filename: str) -> bool:
@@ -458,6 +466,63 @@ def _time(value) -> datetime | None:
     except ValueError:
         return None
     return t if t.tzinfo else t.replace(tzinfo=UTC)
+
+
+@dataclass
+class File:
+    name: str
+    hash: str  # as in a requirements file: sha256:<hex>
+    uploaded: datetime | None
+    yanked: bool
+
+
+@dataclass
+class Release:
+    """One version on PyPI: its `info` and its files."""
+
+    info: dict
+    files: list[File]
+
+    def usable(self, hashes=None) -> list[File]:
+        """The files pip would choose from on the image, limited to `hashes` when
+        given: the wheels that fit, or else what is not a wheel, or else everything."""
+        files = [f for f in self.files if hashes is None or f.hash in hashes]
+        wheels = [f for f in files if target_compatible(f.name)]
+        return wheels or [f for f in files if not f.name.endswith(".whl")] or files
+
+    @property
+    def target_wheel(self) -> str | None:
+        """The first wheel for the image. pip installs a yanked file too when the
+        version is pinned with ==, so those count."""
+        return min((f.name for f in self.files if target_compatible(f.name)), default=None)
+
+    @property
+    def yanked(self) -> bool:
+        return bool(self.files) and all(f.yanked for f in self.files)
+
+
+def fetch_release(name: str, version: str, *, fetch, sleep) -> Release | None:
+    """The version endpoint, or None when PyPI does not have that version."""
+    pkg = urllib.parse.quote(normalise(name), safe="")
+    ver = urllib.parse.quote(version, safe="")
+    url = f"{PYPI}/pypi/{pkg}/{ver}/json"
+    try:
+        doc = fetch_json(url, fetch=fetch, sleep=sleep)
+    except FetchError as err:
+        if err.status in (404, 410):
+            return None
+        raise FetchError(f"PyPI {name} {version}: {err}", err.status, err.url) from err
+    info, urls = doc.get("info"), doc.get("urls")
+    if not isinstance(info, dict) or not isinstance(urls, list):
+        raise FetchError(f"PyPI {name} {version}: no info or files in the answer")
+    files = []
+    for f in urls:
+        sha256 = (f.get("digests") or {}).get("sha256")
+        if not f.get("filename") or not sha256:
+            raise FetchError(f"PyPI {name} {version}: a file without a name or sha256")
+        uploaded = _time(f.get("upload_time_iso_8601"))
+        files.append(File(f["filename"], f"sha256:{sha256}", uploaded, bool(f.get("yanked"))))
+    return Release(info, files)
 
 
 @dataclass
@@ -717,11 +782,7 @@ def signals(evidence: Evidence, entry: dict | None, now: datetime, policy) -> di
             "field (`owner/name`, or null with a repositoryWhy)"
         )
 
-    footprint = (
-        None
-        if e.target_wheel
-        else f"no wheel for CPython 3.14 on manylinux x86_64 for {code(e.version)}: builds from source"
-    )
+    footprint = None if e.target_wheel else f"no wheel for {TARGET} for {code(e.version)}: builds from source"
 
     return {
         "maintained": maintained,
