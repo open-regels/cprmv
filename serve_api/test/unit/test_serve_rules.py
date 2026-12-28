@@ -126,3 +126,7 @@ def test_a_second_date_as_version_part_is_400(today, sources):
     assert response.status_code == 400
     assert "is not supported: use a number, or latest" in response.json()["error"]
     assert not sources.requests
+
+
+def test_a_rule_id_path_shorter_than_six_characters_is_refused():
+    assert rules("SC_pv").status_code == 422

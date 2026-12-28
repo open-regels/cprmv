@@ -66,7 +66,7 @@ CPRMVSERVE, CPRMVMETHODS = method_namespaces(VERSION)
 COREAPI = Namespace(f"https://cprmv.open-regels.nl/{VERSION}/methods/core-api#")
 
 RULE_ID_PATH: str = Path(
-    min_length=10,
+    min_length=6,
     max_length=500,
     description=RULE_ID_PATH_DESCRIPTION,
     examples=["BWBR0015703_2025-07-01_0, Artikel 20, onderdeel a."],

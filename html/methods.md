@@ -26,6 +26,7 @@ properties:
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/elifmx4</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/juriconnect</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/cprmvapi</a> |
+| | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/git-service-repository</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/regelrecht</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/iou-operaton</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/iou-norms</a> |
@@ -169,6 +170,7 @@ properties:
 | Property | Type/Range | Cardinality | Definition |
 | --- | --- | --- | --- |
 | acknowledged |   | 0..1 | a list with RuleMethod's that are acknowledged as part of the rule methods value list. |
+| | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/git-service-repository</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/regelrecht</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/roo-catalogus</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/roo-uri</a> |

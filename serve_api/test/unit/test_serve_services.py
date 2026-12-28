@@ -84,8 +84,9 @@ def test_services_page_with_links():
 
 
 def test_without_an_organisation_the_dso_is_skipped():
+    # The service model repository lists its services without one (#113).
     body = services().json()
-    assert body["total"] == 0
+    assert [e["register"] for e in body["items"]] == ["git-service-repository"]
     assert body["skipped"] == [{"register": "dso-service-register",
                                 "reason": "The DSO lists services per organisation: give organisation=, an IRI or an OIN."}]
 

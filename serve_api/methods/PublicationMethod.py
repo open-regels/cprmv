@@ -102,6 +102,18 @@ class PublicationMethod(RuleMethod):
         found_index = 1
         return {"date" : found_date, "index" : found_index}
 
+    # The rule id path to follow in the graph get_cprmv_rule_set_from_publication loaded, given
+    # the path asked (its rule set id already the one found). By default that same path. A
+    # method whose ids address more than a rule set of its own, such as a rule set inside a
+    # package (git-service-repository, #113), says where the path leads in its graph.
+    def path_in_answer(self, publication, rule_id_path):
+        return rule_id_path
+
+    # Adds to out, the description of root in an RDF format, what more of graph the method
+    # counts as part of it. By default nothing: the description follows blank nodes only.
+    def complete_answer(self, graph, out, root):
+        return
+
     # retrieve the path to a single raw publication file (the publication exactly as published)
     def get_raw_publication(self, publication):
         return ""

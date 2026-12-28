@@ -9,6 +9,7 @@ Python in the same environment) pass through to the real urlopen.
 Never part of the image: only the e2e stack in CI mounts it.
 """
 import importlib.util
+import os
 import sys
 import urllib.request
 from pathlib import Path
@@ -22,4 +23,6 @@ _spec.loader.exec_module(_sources)
 
 RECORDED = _sources.RecordedSources(TEST / "fixtures")
 urllib.request.urlopen = RECORDED.urlopen
+# The git method reads the recorded repositories, git bundles, in place of the real ones (#113).
+os.environ.setdefault("CPRMV_GIT_MIRRORS", str(TEST / "fixtures" / "git" / "mirrors.json"))
 print(f"e2e shim: urlopen answers from {TEST / 'fixtures'}", file=sys.stderr)

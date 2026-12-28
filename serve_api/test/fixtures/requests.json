@@ -171,5 +171,12 @@
       "accept": "application/hal+json",
       "file": "dso/list-gm0344-2026-12-21.json"
     }
+  ],
+  "git-service-repository": [
+    {
+      "git": "https://github.com/open-regels/service-repository.git",
+      "branch": "main",
+      "file": "git/service-repository.bundle"
+    }
   ]
 }

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from ..src import serve  # noqa: F401  (loads the method modules into sys.modules)
-from .sources import RecordedSources
+from .sources import RecordedSources, UnrecordedRequest
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -24,6 +24,28 @@ def sources(monkeypatch):
     for name in URLOPEN_MODULES:
         monkeypatch.setattr(sys.modules[name], "urlopen", recorded.urlopen)
     return recorded
+
+
+@pytest.fixture(autouse=True)
+def git_repositories(monkeypatch, tmp_path_factory):
+    """The recorded git repositories (test/fixtures/git, as bundles) in place of the real
+    ones, for the git method (#113). Any other remote is refused, as a request without a
+    recording is."""
+    module = sys.modules["git"]
+    monkeypatch.setenv(module.MIRRORS_VARIABLE, str(FIXTURES / "git" / "mirrors.json"))
+    monkeypatch.setenv(module.CACHE_VARIABLE, str(tmp_path_factory.getbasetemp() / "git-cache"))
+    real = module.run_git
+
+    def recorded(args, allowed_protocols="https", **options):
+        remote = [a for a in args if str(a).startswith(("https://", "http://", "ssh://", "git@", "git://"))]
+        if remote:
+            raise UnrecordedRequest(f"git {args[0]} of a repository without a recording: {remote[0]}")
+        return real(args, allowed_protocols, **options)
+
+    monkeypatch.setattr(module, "run_git", recorded)
+    module.clear_cache()
+    yield module
+    module.clear_cache()
 
 
 @pytest.fixture

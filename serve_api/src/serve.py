@@ -725,12 +725,15 @@ def get_raw_publication(
     try:
         publication = detect_publication(rulesetid)
         if publication is not None:
+            # The whole path asked, for a method whose ids address more than a rule set
+            # (git-service-repository: a rule set in a package, #113).
+            publication['rule_id_path'], publication['path_delimiter'] = rule_id_path, path_delimiter
             pubfile = fetch_rule_set(publication)
             if pubfile == "":
                 # A method without a raw publication of its own answered 200 with an empty body (#67).
                 raise NotFound("This method has no raw publication to retrieve.")
             if pubfile is not None:
-                return pubfile, rulesetid
+                return pubfile, publication.get('raw_name', rulesetid)
             raise SourceFailed("An error occurred, either the publication does not exist or could not be retrieved...")
         raise NotFound("The reference to the Rule Set publication is not a valid reference...")
     except Exception as e:
@@ -768,9 +771,13 @@ def get_rules(
         print(f"Info: retrieving info for cprmv:RuleSet : {rulesetid}")
         publication = detect_publication(rulesetid)
         if publication is not None:
+            publication['rule_id_path'], publication['path_delimiter'] = rule_id_path, path_delimiter  # as for /raw (#113)
             g = load_rule_set(publication)
             print(f"replacing {rulesetid} with {publication[CPRMVSERVE['id_parts']]['cprmvid']} in {rule_id_path}")
             rule_id_path = rule_id_path.replace(rulesetid, publication[CPRMVSERVE["id_parts"]]['cprmvid']) # the actual latest rulesetid might have been searched and found
+            # The path to follow in the graph the method loaded: the same path, unless the
+            # method's ids address something else than a rule set of their own (#113).
+            rule_id_path = publication['method_module'].path_in_answer(publication, rule_id_path)
         else:
             raise NotFound(
                 "No supported publication repository use identifiers with the format of the given Ruleset Id."
@@ -831,6 +838,9 @@ def get_rules(
         # copied: it is optional and RuleMethodShape constrains it to xsd:string,
         # which the language-tagged method comments would violate.
         out = iterative_cbd(g,r) #g.cbd(r)
+        # What more of g the method counts as part of the answer, such as parts it names
+        # by IRI, which the description above does not follow (#113).
+        publication['method_module'].complete_answer(g, out, r)
         describe_methods_of(out)
         # A rule set based on an IRI that is not a RuleSet is based on the file it was
         # published as: its FRBR Item, as the shapes accept (#99). Stated here, in the
