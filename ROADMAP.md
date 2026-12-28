@@ -23,6 +23,7 @@ Expected by 31 December 2026:
 - **A rule set id with a version part the method does not support (such as a second date) is refused, instead of another version being served under the requested id** (#87)
 - **Small fixes from the review of 0.4.4: an unsupported format answered with 200, the method file order, a default argument computed at import** (#64, #66)
 - **A git method that reads a service model repository, the git repository the CPSV editor publishes service descriptions, their catalog versions and their rule sets to, as a service register and a publication** (#113)
+- **The PRA's explanation methods, pra-explanation and pra-qa, of kind ExplanationMethod, for the explanation rule sets the CPSV editor publishes** (#115)
 
 Expected by 31 January 2027:
 

@@ -1,0 +1,3 @@
+# PRA
+
+The PRA (Persoonlijke Regelingen Assistent, https://github.com/open-regels/pra) is an app that shows people which government schemes fit their situation, checks them against the official decision rules, and explains the outcome. This module defines its two explanation methods, both of kind ExplanationMethod: explanation texts keyed by the codes a decision model produces (pra-explanation), and a Q&A model for a service (pra-qa). The CPSV editor publishes rule sets of both next to a service's decision model, in the service's package in a service model repository. Neither method has a publication of its own: such a rule set is published by the method that holds it, today git-service-repository.

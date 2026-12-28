@@ -52,6 +52,7 @@
         cprmvmethods:open-regels.nl,
         cprmvmethods:openfisca,
         cprmvmethods:operaton,
+        cprmvmethods:pra,
         cprmvmethods:dso,
         cprmvmethods:roo,
         cprmvmethods:regalgo,
@@ -70,6 +71,7 @@ cprmvmethods:acknowledged a owl:ObjectProperty;
             cprmvmethods:serialisationmethods
             cprmvmethods:codificationmethods
             cprmvmethods:testmethods
+            cprmvmethods:explanationmethods
             cprmvmethods:executionmethods
             cprmvmethods:publicationmethods
             cprmvmethods:referencemethods
@@ -111,6 +113,8 @@ cprmvmethods:rulemethods a owl:Class;
         cprmvmethods:catala
         cprmvmethods:openfisca
         cprmvmethods:regalgo
+        cprmvmethods:pra-explanation
+        cprmvmethods:pra-qa
         cprmv-serve:core-json
         cprmv-serve:core-markdown
         cprmv-serve:core-python
@@ -168,6 +172,14 @@ cprmvmethods:testmethods a owl:Class;
     skos:prefLabel "testmethods"@en;
     skos:definition "Value list of acknowledged test methods."@en;
     cprmvmethods:acknowledged ().
+
+cprmvmethods:explanationmethods a owl:Class;
+    skos:prefLabel "explanationmethods"@en;
+    skos:definition "Value list of acknowledged explanation methods."@en;
+    cprmvmethods:acknowledged (
+        cprmvmethods:pra-explanation
+        cprmvmethods:pra-qa
+    ).
 
 cprmvmethods:executionmethods a owl:Class;
     skos:prefLabel "executionmethods"@en;
@@ -912,6 +924,42 @@ cprmvmethods:operaton a cprmvmethods:module;
     cprmvmethods:hasMethods (
         cprmvmethods:operaton
     ).
+@base <http://example.com/> .
+@prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
+@prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix dct: <http://purl.org/dc/terms/> .
+
+# The explanation methods of the PRA (#115). The CPSV editor publishes rule sets of both
+# next to a service's decision model, in the service's package in a service model
+# repository. Neither has a publication of its own: such a rule set is published by the
+# method that holds it, today git-service-repository. They are defined here so that an
+# answer naming them can describe them.
+cprmvmethods:pra a cprmvmethods:module;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
+    cprmv:id "PRA"@en;
+    cprmv:id "PRA"@nl;
+    cprmv:label "PRA (Persoonlijke Regelingen Assistent)";
+    cprmv:comment "Explanation methods of the PRA (Persoonlijke Regelingen Assistent), an app that shows people which government schemes fit their situation and explains the decisions of the official decision rules: see https://github.com/open-regels/pra"@en;
+    cprmvmethods:hasMethods (
+        cprmvmethods:pra-explanation
+        cprmvmethods:pra-qa
+    ).
+
+cprmvmethods:pra-explanation a cprmv:RuleMethod;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
+    cprmv:methodKind cprmv:ExplanationMethod;
+    cprmv:id "pra-explanation"@en;
+    cprmv:id "pra-explanation"@nl;
+    cprmv:label "PRA explanation";
+    cprmv:comment "Explanation texts in the PRA's format, in one language. Each part is a cprmv:Rule whose cprmv:id is a code the decision model produces (a reason, a missing data item, an action, a sub-decision) and whose cprmv:definition is the text. The rule set and its parts are cprmv:isBasedOn the decision model and its decisions."@en.
+
+cprmvmethods:pra-qa a cprmv:RuleMethod;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
+    cprmv:methodKind cprmv:ExplanationMethod;
+    cprmv:id "pra-qa"@en;
+    cprmv:id "pra-qa"@nl;
+    cprmv:label "PRA Q&A model";
+    cprmv:comment "A Q&A model for a public service in the PRA's format, in one language: the questions people ask about the service, with their answers, based on its rules."@en.
 @base <http://example.com/> .
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .

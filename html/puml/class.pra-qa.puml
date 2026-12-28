@@ -1,0 +1,14 @@
+```puml
+@startuml
+!pragma layout elk
+left to right direction
+
+    object "pra-qa" as pra_qa {
+    }
+    object "RuleMethod" as RuleMethod
+    object "ExplanationMethod" as ExplanationMethod
+    pra_qa --|> RuleMethod
+    pra_qa ..> ExplanationMethod : methodKind
+
+@enduml
+```
