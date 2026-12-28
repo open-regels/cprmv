@@ -118,3 +118,25 @@ def test_fixture_and_index_files_are_written_with_lf(tmp_path):
 def test_a_body_is_written_byte_for_byte(tmp_path):
     R.record("bwb", REQUESTS, tmp_path, opener({BWB: Answer(b"<wet>\r\n</wet>", "application/xml")}, []))
     assert (tmp_path / "bwb/BWB1.xml").read_bytes() == b"<wet>\r\n</wet>"
+
+
+GIT = "https://git.example.org/service-repository.git"
+
+
+def test_a_git_repository_is_recorded_as_a_bundle_and_listed_as_its_mirror(tmp_path):
+    # #113: the git method reads the bundle in place of the repository.
+    ran = []
+
+    def run(args, **kwargs):
+        ran.append(args)
+        if args[3] == "bundle":
+            Path(args[5]).write_bytes(b"# v2 git bundle\n")
+
+    requests = {"repo": [{"git": GIT, "branch": "main", "file": "git/repo.bundle"}]}
+    (written,) = R.record("repo", requests, tmp_path, run=run)
+    assert written == tmp_path / "git/repo.bundle" and written.read_bytes().startswith(b"# v2 git bundle")
+    assert ran[0][:2] == ["git", "clone"] and GIT in ran[0] and "main" in ran[0]
+    assert json.loads((tmp_path / "git/mirrors.json").read_text(encoding="utf-8")) == {GIT: "repo.bundle"}
+    assert not (tmp_path / "index.json").exists()  # a bundle is no HTTP recording
+    R.record("repo", requests, tmp_path, run=run)  # again: still one mirror
+    assert json.loads((tmp_path / "git/mirrors.json").read_text(encoding="utf-8")) == {GIT: "repo.bundle"}

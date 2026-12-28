@@ -428,6 +428,34 @@ The git method is a well known base publication method for the publication of ru
 
 
 
+### <dfn>git-service-repository</dfn>
+ A git repository of service model packages as the CPSV editor publishes them: the versions of an organisation's service catalog (SC_...), the versions of a service's description (PS_...), and the rule sets the services own. A rule set in a package is addressed through its description version: PS_...,{rule set id}.
+
+
+subclass of: <a>RuleMethod</a>
+
+
+subclass of: <a>Git</a>
+
+
+method kind: <a>ServiceRegister</a>
+
+
+method kind: <a>PublicationMethod</a>
+
+
+applicable in: [worldwide](http://sws.geonames.org/6295630/)
+
+
+<figure id='concepts'><img src='./media/class.git-service-repository.png' alt='class diagram git-service-repository' /><figcaption>class diagram git-service-repository</figcaption></figure>
+properties:
+
+
+| Property | Type/Range | Cardinality | Definition |
+| --- | --- | --- | --- |
+
+
+
 ### <dfn>Git</dfn>
  Public Git repository as ruleset publication repository
 

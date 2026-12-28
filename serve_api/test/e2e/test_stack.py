@@ -65,6 +65,14 @@ def test_services_of_an_organisation_with_the_caller_s_key(stack):
     assert service["rulesets"] == ["DSO_40346_2026-12-21_1"]
 
 
+def test_the_service_model_repository_through_git(stack):
+    # #113: the image's git reads the recorded repository (a bundle) into its cache.
+    response = rules(stack, "SC_pv24_2026-03-01_2,thuisbatterij", format="turtle")
+    assert response.status_code == 200 and '"thuisbatterij"@nl' in response.text
+    package = stack.get(f"/raw/{quote('PS_pv24_thuisbatterij_2026-03-01_2', safe='')}")
+    assert package.status_code == 200 and package.content.startswith(b"PK")
+
+
 def test_a_rule_set_is_paged(stack):
     response = rules(stack, "BWBR0015703_2025-07-01_0", page=2, page_size=3)
     assert response.status_code == 200

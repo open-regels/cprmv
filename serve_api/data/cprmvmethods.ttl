@@ -103,6 +103,7 @@ cprmvmethods:rulemethods a owl:Class;
         cprmvmethods:iou-norms
         cprmvmethods:iou-operaton
         cprmvmethods:regelrecht
+        cprmvmethods:git-service-repository
         cprmvmethods:cprmvapi
         cprmvmethods:juriconnect
         cprmvmethods:elifmx4
@@ -191,6 +192,7 @@ cprmvmethods:publicationmethods a owl:Class;
         cprmvmethods:roo-uri
         cprmvmethods:roo-catalogus
         cprmvmethods:regelrecht
+        cprmvmethods:git-service-repository
     ).
 
 cprmvmethods:referencemethods a owl:Class;
@@ -697,7 +699,13 @@ frbr-sru:response-from-date-term a owl:ObjectProperty;
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
+@prefix cprmvtools: <https://cprmv.open-regels.nl/0.4.4/tools/> .
+@prefix git: <https://cprmv.open-regels.nl/0.4.4/methods/git#> .
 @prefix dct: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 cprmvmethods:git a cprmv-serve:core-web;
     a cprmvmethods:module;
@@ -707,7 +715,52 @@ cprmvmethods:git a cprmv-serve:core-web;
     cprmv:comment "Public Git repository as ruleset publication repository";
     cprmvmethods:hasMethods (
         cprmvmethods:git
+        cprmvmethods:git-service-repository
     ).
+
+# A service model repository (#113): the git repository the CPSV editor publishes to, one
+# pull request per publish. It holds, per organisation, the versions of its service catalog
+# ({organisation}/catalogs/{SC id}/catalog.ttl) and the versions of each service's
+# description, each a service model package ({organisation}/services/{service}/{PS id}/).
+# Every version is a folder of its own, so the method reads the head of the branch and
+# never the history.
+cprmvmethods:git-service-repository a cprmv:RuleMethod;
+    a cprmvmethods:git;
+    dct:spatial <http://sws.geonames.org/6295630/>;
+    cprmv:methodKind cprmv:ServiceRegister;
+    cprmv:methodKind cprmv:PublicationMethod;
+    cprmv:id "git-service-repository"@nl;
+    cprmv:label "Service model repository (git)";
+    cprmv:comment "A git repository of service model packages as the CPSV editor publishes them: the versions of an organisation's service catalog (SC_...), the versions of a service's description (PS_...), and the rule sets the services own. A rule set in a package is addressed through its description version: PS_...,{rule set id}."@en;
+    cprmv-serve:publication-id-format "SC_{organisation}_{date}_{index}";
+    cprmv-serve:normalized-id-format "SC_{organisation}_{date}_{index}";
+    git:description-id-format "PS_{organisation}_{service}_{date}_{index}";
+    git:repository-url <https://github.com/open-regels/service-repository.git>;
+    git:branch "main";
+    git:check-interval "300"^^xsd:integer.
+
+git:repository-url a owl:ObjectProperty;
+    skos:prefLabel "repository-url"@en;
+    skos:definition "The URL of the git repository a method reads, over https."@en.
+
+git:branch a owl:DatatypeProperty;
+    skos:prefLabel "branch"@en;
+    skos:definition "The branch of the repository whose head the method reads."@en.
+
+git:check-interval a owl:DatatypeProperty;
+    skos:prefLabel "check-interval"@en;
+    skos:definition "How many seconds the method serves the commit it read before it asks the repository for a newer one."@en.
+
+git:description-id-format a owl:DatatypeProperty;
+    skos:prefLabel "description-id-format"@en;
+    skos:definition "The id format of a version of a service's description, next to the catalog versions' publication-id-format."@en.
+
+# The CPSV editor is a tool, not a method: it uses the CPRMV API, and publishes the
+# service model packages this method reads. The API never calls it.
+cprmvtools:cpsv-editor a cprmv:Tool;
+    skos:prefLabel "CPSV editor"@en;
+    skos:definition "The editor of public service descriptions following CPSV-AP and CPRMV, which publishes service model packages to a service model repository."@en;
+    rdfs:seeAlso <https://github.com/open-regels/ttl-editor>.
 @base <http://example.com/> .
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .

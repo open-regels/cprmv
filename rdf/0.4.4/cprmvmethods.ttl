@@ -103,6 +103,7 @@ cprmvmethods:rulemethods a owl:Class;
         cprmvmethods:iou-norms
         cprmvmethods:iou-operaton
         cprmvmethods:regelrecht
+        cprmvmethods:git-service-repository
         cprmvmethods:cprmvapi
         cprmvmethods:juriconnect
         cprmvmethods:elifmx4
@@ -191,6 +192,7 @@ cprmvmethods:publicationmethods a owl:Class;
         cprmvmethods:roo-uri
         cprmvmethods:roo-catalogus
         cprmvmethods:regelrecht
+        cprmvmethods:git-service-repository
     ).
 
 cprmvmethods:referencemethods a owl:Class;

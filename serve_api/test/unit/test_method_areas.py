@@ -26,7 +26,8 @@ AREAS = {
     },
     EUR: {"fmx4", "eucellar-fmx4", "elifmx4"},
     FRA: {"regalgo"},
-    EARTH: {"dmn13", "operaton", "openfisca", "catala", "flint", "cprmvapi", "frbr-sru", "git"},
+    EARTH: {"dmn13", "operaton", "openfisca", "catala", "flint", "cprmvapi", "frbr-sru", "git",
+            "git-service-repository"},
 }
 
 

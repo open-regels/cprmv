@@ -1,0 +1,18 @@
+```puml
+@startuml
+!pragma layout elk
+left to right direction
+
+    object "git-service-repository" as git_service_repository {
+    }
+    object "RuleMethod" as RuleMethod
+    object "git" as git
+    object "ServiceRegister" as ServiceRegister
+    object "PublicationMethod" as PublicationMethod
+    git_service_repository --|> RuleMethod
+    git_service_repository --|> git
+    git_service_repository ..> ServiceRegister : methodKind
+    git_service_repository ..> PublicationMethod : methodKind
+
+@enduml
+```

@@ -13,11 +13,17 @@ DSO needs a key: DSO_API_KEY=... python scripts/record-fixtures.py dso (and dso-
 only as the x-api-key header. No request header is ever written to disk, so the key
 reaches no fixture; check with `git grep` before committing all the same.
 
+A source whose requests name a git repository ({"git": url, "branch": ..., "file": ...})
+is recorded as a git bundle of that branch, and listed in the folder's mirrors.json, which
+the git method reads in place of the repository (CPRMV_GIT_MIRRORS, #113).
+
 Standard library only.
 """
 import json
 import os
+import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -38,11 +44,32 @@ def body_name(fixture_file, content_type):
     return Path(fixture_file).stem + suffix
 
 
-def record(source, requests, fixtures_dir, opener=urllib.request.urlopen, api_key=None):
+def record_git(spec, fixtures_dir, run=subprocess.run):
+    """Writes the branch of the repository spec names as a git bundle, and lists it as the
+    mirror of the repository in mirrors.json next to it. Returns the bundle's path."""
+    bundle = Path(fixtures_dir) / spec["file"]
+    bundle.parent.mkdir(parents=True, exist_ok=True)
+    branch = spec.get("branch", "main")
+    with tempfile.TemporaryDirectory() as clone:
+        run(["git", "clone", "--quiet", "--bare", "--single-branch", "--branch", branch, spec["git"], clone],
+            check=True)
+        run(["git", "--git-dir", clone, "bundle", "create", str(bundle), f"refs/heads/{branch}"],
+            check=True, capture_output=True)
+    listed = bundle.parent / "mirrors.json"
+    mirrors = json.loads(listed.read_text(encoding="utf-8")) if listed.exists() else {}
+    mirrors[spec["git"]] = bundle.name
+    listed.write_text(json.dumps(dict(sorted(mirrors.items())), indent=2) + "\n", encoding="utf-8", newline="\n")
+    return bundle
+
+
+def record(source, requests, fixtures_dir, opener=urllib.request.urlopen, api_key=None, run=subprocess.run):
     """Fetches every request of source and writes its fixture; returns the fixture paths."""
     fixtures_dir = Path(fixtures_dir)
     written, entries = [], []
     for spec in requests[source]:
+        if "git" in spec:
+            written.append(record_git(spec, fixtures_dir, run))
+            continue
         headers = {}
         if spec.get("accept"):
             headers["Accept"] = spec["accept"]
@@ -67,7 +94,8 @@ def record(source, requests, fixtures_dir, opener=urllib.request.urlopen, api_ke
             entry["accept"] = spec["accept"]
         entry["file"] = spec["file"]
         entries.append(entry)
-    merge_index(fixtures_dir / "index.json", entries)
+    if entries:
+        merge_index(fixtures_dir / "index.json", entries)
     return written
 
 
