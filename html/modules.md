@@ -653,6 +653,56 @@ properties:
 
 
 
+## pra (method module)
+
+The PRA (Persoonlijke Regelingen Assistent, https://github.com/open-regels/pra) is an app that shows people which government schemes fit their situation, checks them against the official decision rules, and explains the outcome. This module defines its two explanation methods, both of kind ExplanationMethod: explanation texts keyed by the codes a decision model produces (pra-explanation), and a Q&A model for a service (pra-qa). The CPSV editor publishes rule sets of both next to a service's decision model, in the service's package in a service model repository. Neither method has a publication of its own: such a rule set is published by the method that holds it, today git-service-repository.
+
+
+
+### <dfn>pra-qa</dfn>
+ A Q&A model for a public service in the PRA's format, in one language: the questions people ask about the service, with their answers, based on its rules.
+
+
+subclass of: <a>RuleMethod</a>
+
+
+method kind: <a>ExplanationMethod</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
+
+
+<figure id='concepts'><img src='./media/class.pra-qa.png' alt='class diagram pra-qa' /><figcaption>class diagram pra-qa</figcaption></figure>
+properties:
+
+
+| Property | Type/Range | Cardinality | Definition |
+| --- | --- | --- | --- |
+
+
+
+### <dfn>pra-explanation</dfn>
+ Explanation texts in the PRA's format, in one language. Each part is a cprmv:Rule whose cprmv:id is a code the decision model produces (a reason, a missing data item, an action, a sub-decision) and whose cprmv:definition is the text. The rule set and its parts are cprmv:isBasedOn the decision model and its decisions.
+
+
+subclass of: <a>RuleMethod</a>
+
+
+method kind: <a>ExplanationMethod</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
+
+
+<figure id='concepts'><img src='./media/class.pra-explanation.png' alt='class diagram pra-explanation' /><figcaption>class diagram pra-explanation</figcaption></figure>
+properties:
+
+
+| Property | Type/Range | Cardinality | Definition |
+| --- | --- | --- | --- |
+
+
+
 ## digitaal-stelsel-omgevingswet (method module)
 
 

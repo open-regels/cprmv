@@ -52,6 +52,7 @@
         cprmvmethods:open-regels.nl,
         cprmvmethods:openfisca,
         cprmvmethods:operaton,
+        cprmvmethods:pra,
         cprmvmethods:dso,
         cprmvmethods:roo,
         cprmvmethods:regalgo,
@@ -70,6 +71,7 @@ cprmvmethods:acknowledged a owl:ObjectProperty;
             cprmvmethods:serialisationmethods
             cprmvmethods:codificationmethods
             cprmvmethods:testmethods
+            cprmvmethods:explanationmethods
             cprmvmethods:executionmethods
             cprmvmethods:publicationmethods
             cprmvmethods:referencemethods
@@ -111,6 +113,8 @@ cprmvmethods:rulemethods a owl:Class;
         cprmvmethods:catala
         cprmvmethods:openfisca
         cprmvmethods:regalgo
+        cprmvmethods:pra-explanation
+        cprmvmethods:pra-qa
         cprmv-serve:core-json
         cprmv-serve:core-markdown
         cprmv-serve:core-python
@@ -168,6 +172,14 @@ cprmvmethods:testmethods a owl:Class;
     skos:prefLabel "testmethods"@en;
     skos:definition "Value list of acknowledged test methods."@en;
     cprmvmethods:acknowledged ().
+
+cprmvmethods:explanationmethods a owl:Class;
+    skos:prefLabel "explanationmethods"@en;
+    skos:definition "Value list of acknowledged explanation methods."@en;
+    cprmvmethods:acknowledged (
+        cprmvmethods:pra-explanation
+        cprmvmethods:pra-qa
+    ).
 
 cprmvmethods:executionmethods a owl:Class;
     skos:prefLabel "executionmethods"@en;

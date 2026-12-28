@@ -23,6 +23,7 @@ AREAS = {
         "repository-overheid-nl-cvdr", "dso", "dso-service-register", "sttr", "roo",
         "roo-catalogus", "roo-uri", "jas", "regelspraak", "regelrecht", "iou-norms",
         "iou-operaton", "norms-backend.linkeddata.open-regels.nl", "operaton.open-regels.nl",
+        "pra", "pra-explanation", "pra-qa",
     },
     EUR: {"fmx4", "eucellar-fmx4", "elifmx4"},
     FRA: {"regalgo"},
