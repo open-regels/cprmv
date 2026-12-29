@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 import json
 import re
 
+import competent_authority
 from core_web import core_web
 from dmn13 import dmn13
 from utils.constants import CPRMVSERVE
@@ -15,6 +16,8 @@ UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 DEPLOYMENT_FORM = re.compile(rf"^{UUID}R{UUID}(_|$)")
 # The last two parts of a key-based id: a date and a version (a number, or latest).
 DATE_AND_VERSION = re.compile(r"^(?P<key>.+)_(?P<date>\d{4}-\d{2}-\d{2})_(?P<index>\d+|latest)$")
+# A deployment's source that names a service: its IRI (the CPSV editor's convention).
+SERVICE_IRI = re.compile(r"^https?://\S+$")
 # Operaton reports and filters deployment times in this form.
 OPERATON_TIME = "%Y-%m-%dT%H:%M:%S.%f%z"
 # A deployment's date is its date in the Netherlands, where the DMNs are deployed.
@@ -95,10 +98,35 @@ class operaton(core_web, dmn13):
             "index": str(found['version']),
             "deploymentid": found['deploymentId'],
             "resourceid": resource['id'],
+            # The deployment's source: the IRI of the service it was deployed for, if any.
+            "source": deployment.get('source'),
         }
         id_parts["rulesetid"] = key
         id_parts["cprmvid"] = key_format.format_map(id_parts)
         return {CPRMVSERVE['id_parts']: id_parts}
+
+    # The service the DMN is an output of, when its deployment's source names one by its IRI.
+    # Otherwise it stays the blank service the transformation gives: which service produced
+    # it, Operaton does not tell.
+    def complete_output_of(self, g, xml, publication):
+        source = self.deployment_source(publication[CPRMVSERVE['id_parts']])
+        if source and SERVICE_IRI.match(source):
+            competent_authority.output_of_service(g, source)
+
+    def deployment_source(self, id_parts):
+        if 'source' in id_parts:
+            return id_parts['source']
+        cprmvMethods = self.app.cprmvsettings["CPRMVMETHODS_KG"]
+        engine = cprmvMethods.value(self.config, CPRMVSERVE["operaton-engine-rest-url"])
+        deploymentid = id_parts.get('deploymentid')
+        if engine is None or not deploymentid:
+            return None
+        try:
+            deployment = self.read_json(f"{str(engine).rstrip('/')}/deployment/{quote(deploymentid)}")
+        except (OSError, SourceFailed) as e:
+            print(f"the deployment {deploymentid} could not be read: {e}")
+            return None
+        return deployment.get('source') if isinstance(deployment, dict) else None
 
     # The latest version of the key deployed by the end of the given date (Dutch time),
     # or of all if no date is given.

@@ -21,10 +21,7 @@
     cprmv:validFrom "</xsl:text>2026-01-01<xsl:text xml:space="preserve">"^^xsd:date;
     cprmv:hasMethod cprmvmethods:dmn13;
     cprmv:isOutputOf [
-        a cpsv:PublicService;
-        cprmv:id &lt;https://identifier.overheid.nl/tooi/id/upl/provincie/flevoland/thuisbatterij/</xsl:text><xsl:text xml:space="preserve">&gt;;
-        cprmv:providedBy [ overheid:authority "Provincie Flevoland (oid)" ];
-        cpsv:produces &lt;</xsl:text><xsl:value-of select="$cprmvid"/><xsl:text xml:space="preserve">&gt;
+        a cpsv:PublicService
     ];
     cprmv:hasPart (</xsl:text><xsl:apply-templates select="./*"/><xsl:text xml:space="preserve">).
 </xsl:text>

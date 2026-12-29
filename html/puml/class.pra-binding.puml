@@ -1,0 +1,14 @@
+```puml
+@startuml
+!pragma layout elk
+left to right direction
+
+    object "pra-binding" as pra_binding {
+    }
+    object "RuleMethod" as RuleMethod
+    object "ExecutionMethod" as ExecutionMethod
+    pra_binding --|> RuleMethod
+    pra_binding ..> ExecutionMethod : methodKind
+
+@enduml
+```

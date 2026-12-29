@@ -24,10 +24,7 @@
     cprmv:validFrom "</xsl:text><xsl:value-of select="./cvdr:meta/cvdr:cvdripm/overheidrg:inwerkingtredingDatum"/><xsl:text xml:space="preserve">"^^xsd:date;
     cprmv:hasMethod cprmvmethods:cvdr;
     cprmv:isOutputOf [
-        a cpsv:PublicService;
-        cprmv:id &lt;https://identifier.overheid.nl/tooi/id/upl/cvdr/</xsl:text><xsl:value-of select="./cvdr:meta/cvdr:owmskern/dcterms:identifier"/><xsl:text xml:space="preserve">&gt;;
-        cprmv:providedBy [ overheid:authority [ </xsl:text><xsl:value-of select="./cvdr:meta/cvdr:owmskern/dcterms:creator/@scheme"/><xsl:text xml:space="preserve"> "</xsl:text><xsl:value-of select="./cvdr:meta/cvdr:owmskern/dcterms:creator"/><xsl:text xml:space="preserve">" ]];
-        cpsv:produces &lt;http://opencatalogi.open-regels.nl/</xsl:text><xsl:value-of select="./cvdr:meta/cvdr:owmskern/dcterms:identifier"/><xsl:text xml:space="preserve">&gt;
+        a cpsv:PublicService
     ];
     tooicvdr:id "</xsl:text><xsl:value-of select="./cvdr:meta/cvdr:owmskern/dcterms:identifier"/><xsl:text xml:space="preserve">";
     tooicvdr:title "</xsl:text><xsl:value-of select="./cvdr:meta/cvdr:owmskern/dcterms:title"/><xsl:text xml:space="preserve">";

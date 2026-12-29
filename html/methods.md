@@ -19,6 +19,7 @@ properties:
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/serve-api/core-python</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/serve-api/core-markdown</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/serve-api/core-json</a> |
+| | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/pra-binding</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/pra-qa</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/pra-explanation</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/regalgo</a> |
@@ -172,6 +173,7 @@ properties:
 | Property | Type/Range | Cardinality | Definition |
 | --- | --- | --- | --- |
 | acknowledged |   | 0..1 | a list with RuleMethod's that are acknowledged as part of the rule methods value list. |
+| | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/pra-binding</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/regelrecht</a> |
 | | | | <a>https://cprmv.open-regels.nl/0.4.4/methods/operaton</a> |
 

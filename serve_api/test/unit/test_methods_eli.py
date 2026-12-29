@@ -5,7 +5,7 @@ from pathlib import Path
 from ...src.serve import app
 
 INDEX = json.loads((Path(__file__).resolve().parents[1] / "fixtures/index.json").read_text(encoding="utf-8"))
-(SPARQL,) = [entry["url"] for entry in INDEX if "/webapi/rdf/sparql" in entry["url"]]
+(SPARQL,) = [entry["url"] for entry in INDEX if "/webapi/rdf/sparql" in entry["url"] and "resource_legal_eli" in entry["url"]]
 ELI = "http://data.europa.eu/eli/reg/2018/1805/oj"
 
 

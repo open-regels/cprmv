@@ -23,4 +23,11 @@ class core_xml(SerialisationMethod):
         result = str(transform(xml, cprmvid=etree.XSLT.strparam(cprmvid)))
         print("Loading transformed publication into KG ...: "+result)
         g.parse(data=result, format="turtle")
+        self.complete_output_of(g, xml, publication)
+        return
+
+    # The transformation gives the rule set a blank cpsv:PublicService it is the output of:
+    # which service produced it, the publication does not say. A method that can tell who is
+    # responsible for it, or which service produced it, adds that here (competent_authority.py).
+    def complete_output_of(self, g, xml, publication):
         return

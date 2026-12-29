@@ -112,6 +112,11 @@
   },
   {
     "method": "GET",
+    "url": "https://operaton.open-regels.nl/engine-rest/deployment/e62cb254-0e74-11f1-a5e9-f68ed60940f5",
+    "file": "operaton/e62cb254-deployment.json"
+  },
+  {
+    "method": "GET",
     "url": "https://operaton.open-regels.nl/engine-rest/deployment/e62cb254-0e74-11f1-a5e9-f68ed60940f5/resources/e62cb255-0e74-11f1-a5e9-f68ed60940f5/data",
     "file": "operaton/e62cb255-data.json"
   },
@@ -124,6 +129,11 @@
     "method": "GET",
     "url": "https://publications.europa.eu/webapi/rdf/sparql?default-graph-uri=&query=prefix+cdm%3A+%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E+%0D%0Aprefix+purl%3A+%3Chttp%3A%2F%2Fpurl.org%2Fdc%2Felements%2F1.1%2F%3E+%0D%0Aselect+distinct+%3Fitem%0D%0Awhere+%7B%0D%0A%3Fwork+cdm%3Aresource_legal_eli+%22http://data.europa.eu/eli/reg/2018/1805/oj%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23anyURI%3E+.%0D%0A%3Fexpr+cdm%3Aexpression_belongs_to_work+%3Fwork+%3B%0D%0Acdm%3Aexpression_uses_language+%3Flang+.%0D%0A%3Flang+purl%3Aidentifier+%3FlangCode+.%0D%0A%3Fmanif+cdm%3Amanifestation_manifests_expression+%3Fexpr%3B%0D%0Acdm%3Amanifestation_type+%3Fformat.%0D%0A%3Fitem+cdm%3Aitem_belongs_to_manifestation+%3Fmanif.%0D%0AFILTER%28str%28%3FlangCode%29%3D%22NLD%22+%26%26+str%28%3Fformat%29%3D%22fmx4%22%29%0D%0A%7D+LIMIT+100&format=application%2Fjson&timeout=0&debug=on&run=+Run+Query+",
     "file": "cellar/sparql-eli-reg-2018-1805.json"
+  },
+  {
+    "method": "GET",
+    "url": "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX+cdm%3A+%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E+SELECT+%3Fagent+WHERE+%7B+%3Chttp%3A%2F%2Fpublications.europa.eu%2Fresource%2Fcellar%2F83e4752e-f2e5-11e8-9982-01aa75ed71a1%3E+cdm%3Awork_created_by_agent+%3Fagent+%7D&format=application%2Fsparql-results%2Bjson",
+    "file": "cellar/authors-83e4752e.json"
   },
   {
     "method": "GET",
@@ -174,6 +184,16 @@
     "url": "https://standaarden.overheid.nl/tooi/sparql?query=PREFIX+tooiont%3A+%3Chttps%3A%2F%2Fidentifier.overheid.nl%2Ftooi%2Fdef%2Font%2F%3E+SELECT+%3Forg+%3Fbegin+%3Fend+WHERE+%7B+%7B+%3Forg+tooiont%3Abegindatum+%3Fbegin+%7D+UNION+%7B+%3Forg+tooiont%3Aeinddatum+%3Fend+%7D+%7D",
     "accept": "application/sparql-results+json",
     "file": "roo/tooi-dates.json"
+  },
+  {
+    "method": "GET",
+    "url": "https://zoekservice.overheid.nl/sru/Search?x-connection=BWB&operation=searchRetrieve&version=2.0&maximumRecords=1&query=dcterms.identifier=BWBR0015703%20and%20overheidbwb.geldigheidsdatum=2025-07-01",
+    "file": "bwb/sru-BWBR0015703_2025-07-01.json"
+  },
+  {
+    "method": "GET",
+    "url": "https://zoekservice.overheid.nl/sru/Search?x-connection=BWB&operation=searchRetrieve&version=2.0&maximumRecords=1&query=dcterms.identifier=BWBR0015703%20and%20overheidbwb.geldigheidsdatum=2026-07-01",
+    "file": "bwb/sru-BWBR0015703_2026-07-01.json"
   },
   {
     "method": "GET",

@@ -115,6 +115,7 @@ cprmvmethods:rulemethods a owl:Class;
         cprmvmethods:regalgo
         cprmvmethods:pra-explanation
         cprmvmethods:pra-qa
+        cprmvmethods:pra-binding
         cprmv-serve:core-json
         cprmv-serve:core-markdown
         cprmv-serve:core-python
@@ -187,6 +188,7 @@ cprmvmethods:executionmethods a owl:Class;
     cprmvmethods:acknowledged (
         cprmvmethods:operaton
         cprmvmethods:regelrecht
+        cprmvmethods:pra-binding
     ).
 
 cprmvmethods:publicationmethods a owl:Class;
@@ -929,11 +931,12 @@ cprmvmethods:operaton a cprmvmethods:module;
 @prefix cprmvmethods: <https://cprmv.open-regels.nl/0.4.4/methods/> .
 @prefix dct: <http://purl.org/dc/terms/> .
 
-# The explanation methods of the PRA (#115). The CPSV editor publishes rule sets of both
-# next to a service's decision model, in the service's package in a service model
-# repository. Neither has a publication of its own: such a rule set is published by the
-# method that holds it, today git-service-repository. They are defined here so that an
-# answer naming them can describe them.
+# The methods of the PRA (#115): its two explanation methods, and its decision binding,
+# which says what data fills a decision model's inputs. The CPSV editor publishes rule sets
+# of each next to a service's decision model, in the service's package in a service model
+# repository. None has a publication of its own: such a rule set is published by the method
+# that holds it, today git-service-repository. They are defined here so that an answer
+# naming them can describe them.
 cprmvmethods:pra a cprmvmethods:module;
     dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     cprmv:id "PRA"@en;
@@ -943,6 +946,7 @@ cprmvmethods:pra a cprmvmethods:module;
     cprmvmethods:hasMethods (
         cprmvmethods:pra-explanation
         cprmvmethods:pra-qa
+        cprmvmethods:pra-binding
     ).
 
 cprmvmethods:pra-explanation a cprmv:RuleMethod;
@@ -960,6 +964,16 @@ cprmvmethods:pra-qa a cprmv:RuleMethod;
     cprmv:id "pra-qa"@nl;
     cprmv:label "PRA Q&A model";
     cprmv:comment "A Q&A model for a public service in the PRA's format, in one language: the questions people ask about the service, with their answers, based on its rules."@en.
+
+# A temporary method (#119): the PRA needs its bindings now, and CPRMV has no method of its
+# own for what data fills a decision model's inputs. To be replaced by one.
+cprmvmethods:pra-binding a cprmv:RuleMethod;
+    dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
+    cprmv:methodKind cprmv:ExecutionMethod;
+    cprmv:id "pra-binding"@en;
+    cprmv:id "pra-binding"@nl;
+    cprmv:label "PRA decision binding";
+    cprmv:comment "A decision binding in the PRA's format (pra:DecisionBinding): which decision of a decision model the PRA evaluates, and what fills each of its inputs, a field the person answers, a constant or a value of the system. Each field is a cprmv:Rule whose cprmv:id is the field's id. The rule set is cprmv:isBasedOn the decision model. Temporary, until CPRMV has a method of its own for bindings."@en.
 @base <http://example.com/> .
 @prefix cprmv: <https://standaarden.open-regels.nl/standards/cprmv/0.4.4#> .
 @prefix cprmv-serve: <https://cprmv.open-regels.nl/0.4.4/serve-api/> .
@@ -1018,6 +1032,8 @@ cprmvmethods:repository-overheid-nl-bwb a cprmvmethods:frbr-sru;
     dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     a cprmvmethods:bwb;
     cprmv:id "repository.overheid.nl-bwb"@nl;
+    # The register the competent authority the publication names is looked up in (#119).
+    cprmv-serve:utilizes cprmvmethods:roo-catalogus;
     cprmv:label "BWB publicaties op repository.overheid.nl (NL)";
     cprmv:comment "zie repository.overheid.nl"@nl;
     cprmv-serve:repository-publication-location-format "https://repository.officiele-overheidspublicaties.nl/bwb/BWB{rulesetid}/{date}_{index}/xml/BWB{rulesetid}_{date}_{index}.xml";
@@ -1037,6 +1053,8 @@ cprmvmethods:repository-overheid-nl-cvdr a cprmvmethods:frbr-sru;
     dct:spatial <http://publications.europa.eu/resource/authority/country/NLD>;
     a cprmvmethods:cvdr;
     cprmv:id "repository.overheid.nl-cvdr"@nl;
+    # The register the competent authority the publication names is looked up in (#119).
+    cprmv-serve:utilizes cprmvmethods:roo-catalogus;
     cprmv:label "CVDR publicaties op repository.overheid.nl (NL)";
     cprmv:comment "zie repository.overheid.nl"@nl;
     cprmv-serve:repository-publication-location-format "https://repository.officiele-overheidspublicaties.nl/cvdr/CVD{rulesetid}/{index}/xml/CVD{rulesetid}_{index}.xml";

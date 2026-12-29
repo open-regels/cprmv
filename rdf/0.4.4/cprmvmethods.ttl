@@ -115,6 +115,7 @@ cprmvmethods:rulemethods a owl:Class;
         cprmvmethods:regalgo
         cprmvmethods:pra-explanation
         cprmvmethods:pra-qa
+        cprmvmethods:pra-binding
         cprmv-serve:core-json
         cprmv-serve:core-markdown
         cprmv-serve:core-python
@@ -187,6 +188,7 @@ cprmvmethods:executionmethods a owl:Class;
     cprmvmethods:acknowledged (
         cprmvmethods:operaton
         cprmvmethods:regelrecht
+        cprmvmethods:pra-binding
     ).
 
 cprmvmethods:publicationmethods a owl:Class;

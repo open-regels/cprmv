@@ -15,6 +15,14 @@
     {
       "url": "https://repository.officiele-overheidspublicaties.nl/bwb/BWBR9999999/2025-07-01_0/xml/BWBR9999999_2025-07-01_0.xml",
       "file": "bwb/unknown.json"
+    },
+    {
+      "url": "https://zoekservice.overheid.nl/sru/Search?x-connection=BWB&operation=searchRetrieve&version=2.0&maximumRecords=1&query=dcterms.identifier=BWBR0015703%20and%20overheidbwb.geldigheidsdatum=2025-07-01",
+      "file": "bwb/sru-BWBR0015703_2025-07-01.json"
+    },
+    {
+      "url": "https://zoekservice.overheid.nl/sru/Search?x-connection=BWB&operation=searchRetrieve&version=2.0&maximumRecords=1&query=dcterms.identifier=BWBR0015703%20and%20overheidbwb.geldigheidsdatum=2026-07-01",
+      "file": "bwb/sru-BWBR0015703_2026-07-01.json"
     }
   ],
   "cellar": [
@@ -177,6 +185,18 @@
       "git": "https://github.com/open-regels/service-repository.git",
       "branch": "main",
       "file": "git/service-repository.bundle"
+    }
+  ],
+  "cellar-authors": [
+    {
+      "url": "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX+cdm%3A+%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E+SELECT+%3Fagent+WHERE+%7B+%3Chttp%3A%2F%2Fpublications.europa.eu%2Fresource%2Fcellar%2F83e4752e-f2e5-11e8-9982-01aa75ed71a1%3E+cdm%3Awork_created_by_agent+%3Fagent+%7D&format=application%2Fsparql-results%2Bjson",
+      "file": "cellar/authors-83e4752e.json"
+    }
+  ],
+  "operaton-source": [
+    {
+      "url": "https://operaton.open-regels.nl/engine-rest/deployment/e62cb254-0e74-11f1-a5e9-f68ed60940f5",
+      "file": "operaton/e62cb254-deployment.json"
     }
   ]
 }
