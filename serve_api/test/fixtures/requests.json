@@ -15,6 +15,14 @@
     {
       "url": "https://repository.officiele-overheidspublicaties.nl/bwb/BWBR9999999/2025-07-01_0/xml/BWBR9999999_2025-07-01_0.xml",
       "file": "bwb/unknown.json"
+    },
+    {
+      "url": "https://zoekservice.overheid.nl/sru/Search?x-connection=BWB&operation=searchRetrieve&version=2.0&maximumRecords=1&query=dcterms.identifier=BWBR0015703%20and%20overheidbwb.geldigheidsdatum=2025-07-01",
+      "file": "bwb/sru-BWBR0015703_2025-07-01.json"
+    },
+    {
+      "url": "https://zoekservice.overheid.nl/sru/Search?x-connection=BWB&operation=searchRetrieve&version=2.0&maximumRecords=1&query=dcterms.identifier=BWBR0015703%20and%20overheidbwb.geldigheidsdatum=2026-07-01",
+      "file": "bwb/sru-BWBR0015703_2026-07-01.json"
     }
   ],
   "cellar": [

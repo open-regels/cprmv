@@ -120,7 +120,7 @@ def test_a_source_that_cannot_be_reached_leaves_the_authority_out(today, answers
     bwb = (FIXTURES / "bwb" / "BWBR0015703_2025-07-01_0.xml").read_bytes()
     answers({
         "https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0015703/2025-07-01_0/xml/BWBR0015703_2025-07-01_0.xml": bwb,
-        "https://zoekservice.overheid.nl/sru/Search?x-connection=BWB&operation=searchRetrieve&version=2.0&maximumRecords=1&query=dcterms.identifier=BWBR0015703%20and%20overheidbwb.geldigheidsdatum=2026-12-01":
+        "https://zoekservice.overheid.nl/sru/Search?x-connection=BWB&operation=searchRetrieve&version=2.0&maximumRecords=1&query=dcterms.identifier=BWBR0015703%20and%20overheidbwb.geldigheidsdatum=2025-07-01":
             {"error": "URLError", "reason": "connection refused"},
     })
     g = graph(BWB)
@@ -159,7 +159,7 @@ TOESTAND = b"""<?xml version="1.0" encoding="utf-8"?>
 def test_every_level_of_a_law_leads_to_its_articles(today, answers):
     answers({
         "https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0035474/2026-12-22_0/xml/BWBR0035474_2026-12-22_0.xml": TOESTAND,
-        "https://zoekservice.overheid.nl/sru/Search?x-connection=BWB&operation=searchRetrieve&version=2.0&maximumRecords=1&query=dcterms.identifier=BWBR0035474%20and%20overheidbwb.geldigheidsdatum=2026-12-01":
+        "https://zoekservice.overheid.nl/sru/Search?x-connection=BWB&operation=searchRetrieve&version=2.0&maximumRecords=1&query=dcterms.identifier=BWBR0035474%20and%20overheidbwb.geldigheidsdatum=2026-12-22":
             {"error": "URLError", "reason": "refused"},
     })
     path = "BWBR0035474_2026-12-22_0, Hoofdstuk 4, Titel 4.5, Paragraaf 4.5.1, Subparagraaf 4.5.1.1, Artikel 4.5.2"
@@ -327,3 +327,4 @@ def test_an_sru_answer_that_is_not_xml_is_no_record(answers):
 def test_an_operaton_method_without_an_engine_reads_no_deployment():
     method = bare("operaton", "operaton")
     assert method.deployment_source({"deploymentid": "d"}) is None
+

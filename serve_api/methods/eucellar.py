@@ -38,7 +38,7 @@ class eucellar_fmx4(core_web, fmx4):
             # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
             with web.urlopen(Request(authors_url(found.group(1))), context=self.app.SSL_CONTEXT) as response:
                 bindings = json.load(response)["results"]["bindings"]
-        except (URLError, ValueError, KeyError) as e:
+        except (OSError, ValueError, KeyError) as e:
             print(f"CELLAR did not say who made {found.group(1)}: {e}")
             return
         agents = [b["agent"]["value"] for b in bindings if b.get("agent", {}).get("type") == "uri"]

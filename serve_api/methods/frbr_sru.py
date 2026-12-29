@@ -38,7 +38,7 @@ class frbr_sru(core_web):
             # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
             with urlopen(req, context=self.app.SSL_CONTEXT) as response:
                 return etree.fromstring(response.read())
-        except (URLError, etree.XMLSyntaxError) as e:
+        except (OSError, etree.XMLSyntaxError) as e:  # URLError, and a timeout while reading
             print(f"the SRU record {url} could not be read: {e}")
             return None
 

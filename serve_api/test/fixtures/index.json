@@ -187,6 +187,16 @@
   },
   {
     "method": "GET",
+    "url": "https://zoekservice.overheid.nl/sru/Search?x-connection=BWB&operation=searchRetrieve&version=2.0&maximumRecords=1&query=dcterms.identifier=BWBR0015703%20and%20overheidbwb.geldigheidsdatum=2025-07-01",
+    "file": "bwb/sru-BWBR0015703_2025-07-01.json"
+  },
+  {
+    "method": "GET",
+    "url": "https://zoekservice.overheid.nl/sru/Search?x-connection=BWB&operation=searchRetrieve&version=2.0&maximumRecords=1&query=dcterms.identifier=BWBR0015703%20and%20overheidbwb.geldigheidsdatum=2026-07-01",
+    "file": "bwb/sru-BWBR0015703_2026-07-01.json"
+  },
+  {
+    "method": "GET",
     "url": "https://zoekservice.overheid.nl/sru/Search?x-connection=BWB&operation=searchRetrieve&version=2.0&maximumRecords=1&query=dcterms.identifier=BWBR0015703%20and%20overheidbwb.geldigheidsdatum=2026-12-01",
     "file": "bwb/sru-BWBR0015703.json"
   },
