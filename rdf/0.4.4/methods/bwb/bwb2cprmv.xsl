@@ -20,10 +20,7 @@
     cprmv:validFrom "</xsl:text><xsl:value-of select="./@inwerkingtreding"/><xsl:text xml:space="preserve">"^^xsd:date;
     cprmv:hasMethod cprmvmethods:bwb;
     cprmv:isOutputOf [
-        a cpsv:PublicService;
-        cprmv:id &lt;https://identifier.overheid.nl/tooi/id/upl/bwb/</xsl:text><xsl:value-of select="./@bwb-id"/><xsl:text xml:space="preserve">&gt;;
-        cprmv:providedBy [ overheid:authority "Sociale Zaken en Werkgelegenheid" ];
-        cpsv:produces &lt;http://opencatalogi.open-regels.nl/</xsl:text><xsl:value-of select="concat(./@bwb-id,'-',./@inwerkingtreding)"/><xsl:text xml:space="preserve">&gt;
+        a cpsv:PublicService
     ];
     tooibwb:id "</xsl:text><xsl:value-of select="./@bwb-id"/><xsl:text xml:space="preserve">";
     tooibwb:inwerkingtreding "</xsl:text><xsl:value-of select="./@inwerkingtreding"/><xsl:text xml:space="preserve">";
@@ -31,20 +28,17 @@
 </xsl:text>
   </xsl:template>
 
-  <xsl:template match="hoofdstuk"><xsl:text xml:space="preserve">[
+  <!-- A division of the text, at any level (boek, deel, hoofdstuk, titeldeel, afdeling,
+       paragraaf, sub-paragraaf, divisie): its title as its definition, and the divisions and
+       articles in it as its parts. A titeldeel was skipped before, and with it every article
+       under it (BWBR0035474, Hoofdstuk 4). -->
+  <xsl:template match="hoofdstuk|deel|boek|titeldeel|afdeling|paragraaf|sub-paragraaf|divisie"><xsl:text xml:space="preserve">[
         a cprmv:Rule;
-        cprmv:id "</xsl:text><xsl:value-of select="@label"/><xsl:text xml:space="preserve">"@nl</xsl:text><xsl:if test="./al"><xsl:text xml:space="preserve">;
-        cprmv:definition "</xsl:text><xsl:value-of select="translate(./al, '&quot;&#xA;', '')"/><xsl:text xml:space="preserve">"</xsl:text></xsl:if><xsl:if test="afdeling|paragraaf|artikel"><xsl:text xml:space="preserve">;
-        cprmv:hasPart (</xsl:text><xsl:apply-templates select="afdeling|paragraaf|artikel"/><xsl:text xml:space="preserve">)</xsl:text></xsl:if><xsl:text xml:space="preserve">
+        cprmv:id "</xsl:text><xsl:value-of select="@label"/><xsl:text xml:space="preserve">"@nl</xsl:text><xsl:choose><xsl:when test="./kop/titel"><xsl:text xml:space="preserve">;
+        cprmv:definition "</xsl:text><xsl:value-of select="translate(./kop/titel, '&quot;&#xA;', '')"/><xsl:text xml:space="preserve">"@nl</xsl:text></xsl:when><xsl:when test="./al"><xsl:text xml:space="preserve">;
+        cprmv:definition "</xsl:text><xsl:value-of select="translate(./al, '&quot;&#xA;', '')"/><xsl:text xml:space="preserve">"@nl</xsl:text></xsl:when></xsl:choose><xsl:if test="hoofdstuk|deel|boek|titeldeel|afdeling|paragraaf|sub-paragraaf|divisie|artikel"><xsl:text xml:space="preserve">;
+        cprmv:hasPart (</xsl:text><xsl:apply-templates select="hoofdstuk|deel|boek|titeldeel|afdeling|paragraaf|sub-paragraaf|divisie|artikel"><xsl:with-param name="indent" select="true()"/></xsl:apply-templates><xsl:text xml:space="preserve">)</xsl:text></xsl:if><xsl:text xml:space="preserve">
     ]</xsl:text>
-  </xsl:template>
-
-  <xsl:template match="afdeling"><xsl:text xml:space="preserve">[
-            a cprmv:Rule;
-            cprmv:id "</xsl:text><xsl:value-of select="@label"/><xsl:text xml:space="preserve">"@nl</xsl:text><xsl:if test="./kop/titel"><xsl:text xml:space="preserve">;
-            cprmv:definition "</xsl:text><xsl:value-of select="translate(./kop/titel, '&quot;&#xA;', '')"/><xsl:text xml:space="preserve">"@nl</xsl:text></xsl:if><xsl:if test="./artikel"><xsl:text xml:space="preserve">;
-            cprmv:hasPart (</xsl:text><xsl:apply-templates select="artikel"><xsl:with-param name="indent" select="true()"/></xsl:apply-templates><xsl:text xml:space="preserve">)</xsl:text></xsl:if><xsl:text xml:space="preserve">
-        ]</xsl:text>
   </xsl:template>
 
   <xsl:template match="circulaire.divisie"><xsl:text xml:space="preserve">[
@@ -52,14 +46,6 @@
             cprmv:id "</xsl:text><xsl:value-of select="@label"/><xsl:text xml:space="preserve">"@nl</xsl:text><xsl:if test="./kop/titel"><xsl:text xml:space="preserve">;
             cprmv:definition "</xsl:text><xsl:value-of select="translate(./kop/titel, '&quot;&#xA;', '')"/><xsl:text xml:space="preserve">"@nl</xsl:text></xsl:if><xsl:if test="./tekst|./circulaire.divisie"><xsl:text xml:space="preserve">;
             cprmv:hasPart (</xsl:text><xsl:apply-templates select="tekst|circulaire.divisie"><xsl:with-param name="indent" select="true()"/></xsl:apply-templates><xsl:text xml:space="preserve">)</xsl:text></xsl:if><xsl:text xml:space="preserve">
-        ]</xsl:text>
-  </xsl:template>
-
-  <xsl:template match="paragraaf"><xsl:text xml:space="preserve">[
-            a cprmv:Rule;
-            cprmv:id "</xsl:text><xsl:value-of select="@label"/><xsl:text xml:space="preserve">"@nl</xsl:text><xsl:if test="./al"><xsl:text xml:space="preserve">;
-            cprmv:definition "</xsl:text><xsl:value-of select="translate(./al, '&quot;&#xA;', '')"/><xsl:text xml:space="preserve">"@nl</xsl:text></xsl:if><xsl:if test="./artikel"><xsl:text xml:space="preserve">;
-            cprmv:hasPart (</xsl:text><xsl:apply-templates select="artikel"><xsl:with-param name="indent" select="true()"/></xsl:apply-templates><xsl:text xml:space="preserve">)</xsl:text></xsl:if><xsl:text xml:space="preserve">
         ]</xsl:text>
   </xsl:template>
 

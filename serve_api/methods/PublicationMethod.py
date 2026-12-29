@@ -1,10 +1,13 @@
 from datetime import datetime
 from parse import parse
 from RuleMethod import RuleMethod
+from rdflib import Namespace, URIRef
 from utils.constants import CPRMV, CPRMVSERVE
 from utils.method_kinds import has_method_kind
 from utils.errors import BadRequest
 import os
+
+CV = Namespace("http://data.europa.eu/m8g/")
 
 # publication method implementations must override / define the (abstract) methods in this class
 # The version part ({index}) of a rule set id is a number or "latest". Anything else,
@@ -110,9 +113,16 @@ class PublicationMethod(RuleMethod):
         return rule_id_path
 
     # Adds to out, the description of root in an RDF format, what more of graph the method
-    # counts as part of it. By default nothing: the description follows blank nodes only.
+    # counts as part of it. The description follows blank nodes only; by default this adds
+    # what graph says of the service a rule set is the output of and of its competent
+    # authorities, where those are named by IRI (competent_authority.py).
     def complete_answer(self, graph, out, root):
-        return
+        named = [o for o in out.objects(None, CPRMV.isOutputOf) if isinstance(o, URIRef)]
+        for service in list(out.objects(None, CPRMV.isOutputOf)):
+            named += [o for o in out.objects(service, CV.hasCompetentAuthority) if isinstance(o, URIRef)]
+        for node in named:
+            for p, o in graph.predicate_objects(node):
+                out.add((node, p, o))
 
     # retrieve the path to a single raw publication file (the publication exactly as published)
     def get_raw_publication(self, publication):

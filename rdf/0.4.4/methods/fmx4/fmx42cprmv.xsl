@@ -23,10 +23,7 @@
     cprmv:id "3</xsl:text><xsl:value-of select="BIB.INSTANCE/DOCUMENT.REF/YEAR"/><xsl:text xml:space="preserve">R</xsl:text><xsl:value-of select="BIB.INSTANCE/NO.DOC/NO.CURRENT"/><xsl:text xml:space="preserve">.NLD.fmx4.</xsl:text><xsl:value-of select="BIB.INSTANCE/DOCUMENT.REF/@FILE"/><xsl:text xml:space="preserve">"@nl;
     cprmv:hasMethod cprmvmethods:fmx4;
     cprmv:isOutputOf [
-        a cpsv:PublicService;
-        cprmv:id "some cpsv:PublicService instance ";
-        cprmv:providedBy "EU";
-        cpsv:produces &lt;http://publications.europa.eu/resource/celex/3</xsl:text><xsl:value-of select="BIB.INSTANCE/DOCUMENT.REF/YEAR"/><xsl:text xml:space="preserve">R</xsl:text><xsl:value-of select="BIB.INSTANCE/NO.DOC/NO.CURRENT"/><xsl:text xml:space="preserve">.NLD.fmx4.</xsl:text><xsl:value-of select="BIB.INSTANCE/DOCUMENT.REF/@FILE"/><xsl:text xml:space="preserve">&gt;
+        a cpsv:PublicService
     ];
     cprmv:hasPart
  (</xsl:text><xsl:apply-templates select="./ENACTING.TERMS/DIVISION|./CONS.DOC/ENACTING.TERMS/DIVISION"/><xsl:text xml:space="preserve">).

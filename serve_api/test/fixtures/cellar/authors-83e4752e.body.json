@@ -1,0 +1,5 @@
+
+{ "head": { "link": [], "vars": ["agent"] },
+  "results": { "distinct": false, "ordered": true, "bindings": [
+    { "agent": { "type": "uri", "value": "http://publications.europa.eu/resource/authority/corporate-body/CONSIL" }},
+    { "agent": { "type": "uri", "value": "http://publications.europa.eu/resource/authority/corporate-body/EP" }} ] } }

@@ -178,5 +178,17 @@
       "branch": "main",
       "file": "git/service-repository.bundle"
     }
+  ],
+  "cellar-authors": [
+    {
+      "url": "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX+cdm%3A+%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E+SELECT+%3Fagent+WHERE+%7B+%3Chttp%3A%2F%2Fpublications.europa.eu%2Fresource%2Fcellar%2F83e4752e-f2e5-11e8-9982-01aa75ed71a1%3E+cdm%3Awork_created_by_agent+%3Fagent+%7D&format=application%2Fsparql-results%2Bjson",
+      "file": "cellar/authors-83e4752e.json"
+    }
+  ],
+  "operaton-source": [
+    {
+      "url": "https://operaton.open-regels.nl/engine-rest/deployment/e62cb254-0e74-11f1-a5e9-f68ed60940f5",
+      "file": "operaton/e62cb254-deployment.json"
+    }
   ]
 }

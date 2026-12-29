@@ -23,6 +23,25 @@ class frbr_sru(core_web):
             return False
         return True
 
+    # Today, as the SRU service sees it (#66).
+    def today(self):
+        return datetime.now().strftime("%Y-%m-%d")
+
+    # The SRU record at url, parsed, or None when the service cannot be reached or answers
+    # with something that is not XML: what it was asked for is then left out of the answer.
+    def sru_record(self, url):
+        try:
+            req = Request(url)
+            # url is frbr-sru:url from data/cprmvmethods.ttl, a literal
+            # https://zoekservice.overheid.nl/ prefix whose query placeholders the
+            # rule set id fills, so it cannot change the scheme or the host.
+            # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
+            with urlopen(req, context=self.app.SSL_CONTEXT) as response:
+                return etree.fromstring(response.read())
+        except (URLError, etree.XMLSyntaxError) as e:
+            print(f"the SRU record {url} could not be read: {e}")
+            return None
+
     # A zichtdatum (the date the publications are seen as on) is not implemented: the SRU service applies its own "today" (#66).
     # only implemented for AnalysisMethods, not the non-FRBR methods
     def find_publication_version_valid_on_date(self, publication):

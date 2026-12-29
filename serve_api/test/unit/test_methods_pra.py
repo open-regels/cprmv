@@ -1,4 +1,5 @@
-"""The PRA's explanation methods, pra-explanation and pra-qa (#115).
+"""The PRA's methods: its explanation methods, pra-explanation and pra-qa (#115), and its
+decision binding, pra-binding.
 
 They are defined, not implemented: a rule set of either is published by the method that
 holds it. The CPSV editor publishes them in a service's package in a service model
@@ -24,6 +25,7 @@ KG = app.cprmvsettings["CPRMVMETHODS_KG"]
 
 EXPLANATION = CPRMVMETHODS["pra-explanation"]
 QA = CPRMVMETHODS["pra-qa"]
+BINDING = CPRMVMETHODS["pra-binding"]
 DESCRIPTION = "PS_pv24_thuisbatterij_2026-03-01_2"
 EXPL = "EXPL_thuisbatterij-nl_PLACEHOLDER_2026-03-01_1"
 PROPOSED = "https://standaarden.open-regels.nl/standards/cprmv/proposed#"
@@ -45,14 +47,23 @@ def test_both_are_acknowledged_rule_methods_and_explanation_methods():
     assert acknowledged("explanationmethods") == {EXPLANATION, QA}
 
 
-def test_the_module_lists_both():
+def test_the_binding_is_an_acknowledged_execution_method():
+    assert (BINDING, RDF.type, CPRMV.RuleMethod) in KG
+    assert set(KG.objects(BINDING, CPRMV.methodKind)) == {CPRMV.ExecutionMethod}
+    assert {str(i) for i in KG.objects(BINDING, CPRMV.id)} == {"pra-binding"}
+    assert BINDING in acknowledged("rulemethods")
+    assert BINDING in acknowledged("executionmethods")
+    assert BINDING not in acknowledged("explanationmethods")
+
+
+def test_the_module_lists_all_three():
     module = CPRMVMETHODS.pra
-    assert list(KG.items(KG.value(module, CPRMVMETHODS.hasMethods))) == [EXPLANATION, QA]
+    assert list(KG.items(KG.value(module, CPRMVMETHODS.hasMethods))) == [EXPLANATION, QA, BINDING]
 
 
-def test_methods_lists_both():
+def test_methods_lists_all_three():
     graph = Graph().parse(data=client.get("/methods", params={"format": "turtle"}).text, format="turtle")
-    assert {EXPLANATION, QA} <= set(graph.subjects(RDF.type, CPRMV.RuleMethod))
+    assert {EXPLANATION, QA, BINDING} <= set(graph.subjects(RDF.type, CPRMV.RuleMethod))
 
 
 @pytest.fixture
