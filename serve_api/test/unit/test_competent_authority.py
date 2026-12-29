@@ -328,3 +328,14 @@ def test_an_operaton_method_without_an_engine_reads_no_deployment():
     method = bare("operaton", "operaton")
     assert method.deployment_source({"deploymentid": "d"}) is None
 
+
+# ----------------------------------------------------------------- in the default format (#117)
+
+
+def test_the_default_format_names_the_competent_authority_by_its_iri(today):
+    body = client.get("/rules/CVDR677883_1").json()
+    (service,) = [v for k, v in body.items() if k == str(CPRMV.isOutputOf)]
+    assert "@id" not in service  # the service is unknown: a blank node
+    authority = service[str(CV.hasCompetentAuthority)]
+    assert authority["@id"] == f"{TOOI}gemeente/gm0765"
+    assert authority[str(SKOS.prefLabel)] == "gemeente Pekela"

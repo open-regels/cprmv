@@ -985,21 +985,53 @@ def get_rule(g, rule, includeSubRules=True):
                 subid = g.value(firstitem, CPRMV.id)
                 r[p][subid] = get_rule(g, firstitem)
                 item = g.value(item, RDF.rest)
+        elif p == CPRMV.hasMethod:
+            # The method by its IRI, as an answer whose graph does not describe it gives it:
+            # a description next to the rule set, such as a package's file, is the file's
+            # view of the method and not the API's; /methods/{name} gives that (#117).
+            add_value(r, p, o)
         else:
-            r[p] = cbd_cprmv_json(g, o)
+            add_value(r, p, cbd_cprmv_json(g, o))
     return r
 
 
-def cbd_cprmv_json(graph, node, visited=set()):
+def add_value(r, p, value):
+    """A property's value in cprmv-json: one value as it is, several as a list, as compacted
+    JSON-LD has them. Before, each value replaced the one before, so a method with two kinds
+    named one of them (#117). Values that read the same, such as a text in two languages, are
+    one value: cprmv-json drops the language tag."""
+    if p not in r:
+        r[p] = value
+        return
+    values = r[p] if isinstance(r[p], list) else [r[p]]
+    if all(json_key(value) != json_key(v) for v in values):
+        values.append(value)
+        values.sort(key=json_key)  # in a fixed order: the graph's order is not
+    r[p] = values if len(values) > 1 else values[0]
+
+
+def json_key(value):
+    return json.dumps(value, sort_keys=True, default=str)
+
+
+def cbd_cprmv_json(graph, node, visited=None):
+    # visited is per answer: as a default argument it was one set for every request, so
+    # a node described in an earlier answer came back as its bare IRI in a later one.
+    visited = set() if visited is None else visited
     r = {}
     for s, p, o in graph.triples((node, None, None)):
         if o not in visited:
             visited.add(o)
-            r[p] = cbd_cprmv_json(graph, o, visited)
+            add_value(r, p, cbd_cprmv_json(graph, o, visited))
         else:
-            r[p] = o
+            add_value(r, p, o)
     if not r:
         return node
+    # A named node the answer describes keeps its IRI, such as the TOOI IRI of a rule
+    # set's competent authority (#119) or the service a rule set is the output of (#117);
+    # a blank node has none to keep.
+    if isinstance(node, URIRef):
+        r["@id"] = node
     return r
 
 # This block must stay at the end of the module

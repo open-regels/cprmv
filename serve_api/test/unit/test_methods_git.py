@@ -135,6 +135,15 @@ def test_a_rule_set_of_a_package_under_its_own_id():
     assert (SERVICE, RDF.type, URIRef("http://purl.org/vocab/cpsv#PublicService")) in g
 
 
+def test_the_default_format_keeps_the_service_and_names_the_method_by_its_iri():
+    # #117: the JSON view nested the service and the package file's description of the
+    # method, each without its IRI.
+    response = client.get(f"/rules/{DESCRIPTION_2},{DMN}", params={"page": 1, "page_size": 1})
+    body = response.json()
+    assert body[str(CPRMV.isOutputOf)]["@id"] == str(SERVICE)
+    assert body[str(CPRMV.hasMethod)] == str(CPRMVMETHODS.dmn13)
+
+
 def test_a_rule_of_a_rule_set_of_a_package():
     g = turtle(f"rules/{DESCRIPTION_2},{DMN},BehaalbareHoogteSubsidie")
     (rule,) = parts(g, root_of(g, DMN))

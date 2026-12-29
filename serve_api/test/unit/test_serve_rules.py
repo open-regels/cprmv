@@ -4,7 +4,7 @@ from urllib.parse import quote
 
 import pytest
 from fastapi.testclient import TestClient
-from rdflib import Graph
+from rdflib import Graph, Literal
 
 from ...src.serve import app, CPRMV
 
@@ -17,8 +17,8 @@ DMN = "DMN1.3_e62cb254-0e74-11f1-a5e9-f68ed60940f5Re62cb255-0e74-11f1-a5e9-f68ed
 CASES = {
     "bwb": (f"{BWB}, Artikel 20, onderdeel a.", BWB, "onderdeel a."),
     "cvdr": (f"{CVDR}, Artikel 5", "CVDR677883_1", "Artikel 5."),
-    # A FMX4 rule set takes the file name of the document as its id; the article id has
-    # the publication's no-break space, which the path matches by ignoring it.
+    # A FMX4 rule set also has the file name of the document as an id; the article id
+    # has the publication's no-break space, which the path matches by ignoring it.
     "fmx4": (f"{FMX4}, Artikel 1", "32018R1805.NLD.fmx4.L_2018303NL.01000101.doc.xml", "Artikel\xa01"),
     "dmn": (f"{DMN}, LiteralExpression_2021", DMN, "LiteralExpression_2021"),
 }
@@ -48,8 +48,15 @@ def test_a_rule_set_in_an_rdf_format(today, source, fmt):
 def test_a_rule_set_in_the_default_format(today, source):
     path, ruleset, rule = CASES[source]
     body = rules(path).json()
-    assert body[str(CPRMV.id)] == ruleset
+    # Several ids are a list (#117): FMX4's file name and the id the rule set was asked by.
+    assert ruleset in [body[str(CPRMV.id)]] or ruleset in body[str(CPRMV.id)]
     assert str(CPRMV.hasPart) in body
+
+
+def test_every_value_of_a_property_is_in_the_default_format(today):
+    # One value replaced the other before (#117); now both, in a fixed order.
+    body = rules(f"{FMX4}, Artikel 1").json()
+    assert body[str(CPRMV.id)] == sorted([FMX4, "32018R1805.NLD.fmx4.L_2018303NL.01000101.doc.xml"])
 
 
 def test_the_rule_path_selects_the_sub_rule(today):
@@ -130,3 +137,14 @@ def test_a_second_date_as_version_part_is_400(today, sources):
 
 def test_a_rule_id_path_shorter_than_six_characters_is_refused():
     assert rules("SC_pv").status_code == 422
+
+
+def test_values_that_read_the_same_are_one_value():
+    # cprmv-json drops the language tag, so "dmn13"@en and "dmn13"@nl read the same (#117).
+    from ...src.serve import add_value
+    r = {}
+    for value in (Literal("dmn13", lang="en"), Literal("dmn13", lang="nl")):
+        add_value(r, "id", value)
+    assert r == {"id": Literal("dmn13", lang="en")}
+    add_value(r, "id", Literal("DMN 1.3"))
+    assert r["id"] == [Literal("DMN 1.3"), Literal("dmn13", lang="en")]
