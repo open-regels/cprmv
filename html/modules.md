@@ -659,6 +659,28 @@ The PRA (Persoonlijke Regelingen Assistent, https://github.com/open-regels/pra) 
 
 
 
+### <dfn>pra-binding</dfn>
+ A decision binding in the PRA's format (pra:DecisionBinding): which decision of a decision model the PRA evaluates, and what fills each of its inputs, a field the person answers, a constant or a value of the system. Each field is a cprmv:Rule whose cprmv:id is the field's id. The rule set is cprmv:isBasedOn the decision model. Temporary, until CPRMV has a method of its own for bindings.
+
+
+subclass of: <a>RuleMethod</a>
+
+
+method kind: <a>ExecutionMethod</a>
+
+
+applicable in: [the Netherlands](http://publications.europa.eu/resource/authority/country/NLD)
+
+
+<figure id='concepts'><img src='./media/class.pra-binding.png' alt='class diagram pra-binding' /><figcaption>class diagram pra-binding</figcaption></figure>
+properties:
+
+
+| Property | Type/Range | Cardinality | Definition |
+| --- | --- | --- | --- |
+
+
+
 ### <dfn>pra-qa</dfn>
  A Q&A model for a public service in the PRA's format, in one language: the questions people ask about the service, with their answers, based on its rules.
 
