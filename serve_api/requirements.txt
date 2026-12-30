@@ -41,9 +41,9 @@ attrs==26.1.0 \
     #   jsonschema
     #   jsonschema-path
     #   referencing
-authlib==1.9.5 \
-    --hash=sha256:3f031d5e9b6486089e91e8f7f1b68f36275f3151c66460d650fc90d420545fd7 \
-    --hash=sha256:e32a63e3d869196b61816b2602231862179a2ffc29358c009d1f022c8b86a8b2
+Authlib==1.9.12 \
+    --hash=sha256:a280b16ca395aedf037c8e0137349f2302369a8f0b07b66cf184c9b10f7108e0 \
+    --hash=sha256:b963a6dec9d0412ec1566432083d2772c7b06e6fc617192043381a031386b44e
     # via fastmcp-slim
 beartype==0.22.9 \
     --hash=sha256:8f82b54aa723a2848a56008d18875f91c1db02c32ef6a62319a002e3e25a975f \
